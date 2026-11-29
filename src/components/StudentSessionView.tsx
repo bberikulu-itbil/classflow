@@ -60,7 +60,7 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
   const taskRef = useRef<any>(null), slideIdxRef = useRef<number | null>(null), shortRef = useRef('');
   // «ask to go ahead» rule: a slide beyond the board the teacher allowed me (cf_participants.ahead_ok, migration 072)
   const [ahead, setAhead] = useState<number | null>(null);
-  const aheadRef = useRef<number | null>(null);
+  const aheadRef = useRef<number | null>(null), selfRef = useRef(false);
   const goAhead = (i: number | null) => { aheadRef.current = i; setAhead(i); setTimeout(() => refresh(), 0); };
   shortRef.current = shortAnswer;
 
@@ -72,7 +72,11 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
         setEnded(true);
         return;
       }
-      if (aheadRef.current !== null && sRes.data && sRes.data.current_slide >= aheadRef.current) { aheadRef.current = null; setAhead(null); } // the board caught up
+      // «өз бетімен» rule: my own position across the whole lesson, the board does not move me
+      if (sRes.data?.self_paced) { if (aheadRef.current === null) { aheadRef.current = sRes.data.current_slide; setAhead(aheadRef.current); } }
+      else if (selfRef.current) { aheadRef.current = null; setAhead(null); }
+      selfRef.current = !!sRes.data?.self_paced;
+      if (!selfRef.current && aheadRef.current !== null && sRes.data && sRes.data.current_slide >= aheadRef.current) { aheadRef.current = null; setAhead(null); } // the board caught up
       const prev = taskRef.current;
       if (aheadRef.current === null && prev && prev.status === 'open' && slideIdxRef.current !== null && sRes.data && sRes.data.current_slide !== slideIdxRef.current) {
         const [row, sent] = await Promise.all([
@@ -202,7 +206,7 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
   }, [popupsQueue, popupActive]);
 
   // Look-back: when the teacher allows it (cf_sessions.student_nav) a student may open the slides already shown, never one beyond the board.
-  const cur = currentSlideData?.index ?? 0, nav = !!session?.student_nav;
+  const cur = currentSlideData?.index ?? 0, self = !!session?.self_paced, nav = !!session?.student_nav && !self;
   const [viewIdx, setViewIdx] = useState<number | null>(null); // null = follow the board
   const [past, setPast] = useState<any>(null);
   const viewing = nav && viewIdx !== null && viewIdx < cur ? viewIdx : null;
@@ -306,8 +310,15 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
         </div>
       </header>
 
-      <LessonMap kinds={kinds} count={session.slide_count || 0} cur={cur} viewing={viewing} nav={nav} lang={lang} onPick={setViewIdx} />
-      {session.allow_ahead && viewing === null && (
+      <LessonMap kinds={kinds} count={session.slide_count || 0} cur={cur} viewing={viewing} nav={nav || self} all={self} lang={lang} onPick={self ? (i => i !== null && goAhead(i)) : setViewIdx} />
+      {self && (
+        <div data-testid="self-bar" className="flex flex-wrap items-center justify-center gap-2 border-b border-border bg-surface p-2 text-sm">
+          <button className={TOP} disabled={cur <= 0} onClick={() => goAhead(cur - 1)}>← {pick(lang, 'Алдыңғы', 'Назад', 'Back')}</button>
+          <span className="font-semibold text-emerald-700">{pick(lang, 'Өз бетіңше өт', 'Проходи сам', 'Self-paced')} · {cur + 1}/{session.slide_count || 0}{session.current_slide !== cur ? ` · ${pick(lang, 'тақтада', 'на доске', 'board')} ${session.current_slide + 1}` : ''}</span>
+          <button className={TOP + ' !border-emerald-700 !bg-emerald-700 !text-white'} disabled={cur >= (session.slide_count || 0) - 1} onClick={() => goAhead(cur + 1)}>{pick(lang, 'Келесі', 'Далее', 'Next')} →</button>
+        </div>
+      )}
+      {!self && session.allow_ahead && viewing === null && (
         <div data-testid="ahead-bar" className="flex flex-wrap items-center justify-center gap-2 border-b border-border bg-surface p-2 text-sm">
           {ahead !== null && <><span className="font-semibold text-emerald-700">{pick(lang, 'Сен алдағы слайдтасың', 'Ты на слайде впереди', 'You are ahead of the board')}</span>
             <button className={TOP} onClick={() => goAhead(null)}>{pick(lang, 'Тақтадағы слайдқа', 'К слайду на доске', 'Back to the board')}</button></>}

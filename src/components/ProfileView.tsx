@@ -8,12 +8,13 @@ import { ROLE_NAMES } from '../nav/config';
 import { Button, Card, Field, inputCls } from '../ui';
 import { DEFAULT_PREFS, getPrefs, quartersError, resetPrefs, setPrefs } from '../prefs';
 import type { Prefs, Span } from '../prefs';
+import { RULE_DEFS } from '../views/rules';
 
 // <input type="date"> needs a year; the stored value is only month-day, so any non-leap year works.
 const toDate = (md: string) => (md ? `${+md.slice(0, 2) >= 9 ? 2001 : 2002}-${md}` : '');
 const Msg = ({ m }: { m: { t: string; bad?: boolean } | null }) => (m ? <p role={m.bad ? 'alert' : 'status'} className={'text-sm ' + (m.bad ? 'text-danger' : 'text-success')}>{m.t}</p> : null);
 
-const RULE_LIST: [keyof Prefs['rules'], string, typeof Hand][] = [['ask', 'Сұрақ қою', MessageCircleQuestion], ['hand', 'Қол көтеру', Hand], ['ahead', 'Алға өту', FastForward], ['nav', 'Өз бетімен жылжу', History], ['auto', 'Авто-тапсырма', Zap], ['lang', 'Тілді ауыстыру', Languages]];
+const RULE_LIST = RULE_DEFS.map(r => [r.key, r.name, r.icon] as const);
 
 /** Teaching defaults: the quarter calendar (drives the quarter filters and the schedule) and two start values. Stored on this device. */
 function TeachingSettings() {
