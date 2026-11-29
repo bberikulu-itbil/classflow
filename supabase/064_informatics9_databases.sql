@@ -18,6 +18,8 @@ begin
   end if;
 
   select id into v_module from public.cf_curr_modules where course_id = v_course and title = $s9$Деректер қоры (2-тарау)$s9$ limit 1;
+  -- a teacher may have renamed the module: find it by the lessons it already holds, so a second copy is never made
+  if v_module is null then select cl.module_id into v_module from public.cf_curr_lessons cl join public.cf_lessons l on l.id = cl.lesson_id join public.cf_curr_modules m on m.id = cl.module_id where m.course_id = v_course and l.plan->>'gen' like 'inf9db-%' group by cl.module_id order by count(*) desc limit 1; end if;
   if v_module is null then
     insert into public.cf_curr_modules (course_id, title, position, kind, quarter, grade)
     values (v_course, $s9$Деректер қоры (2-тарау)$s9$, 1, 'lesson', 2, 9) returning id into v_module;
