@@ -30,6 +30,34 @@ const loadLesson = async (id: string): Promise<Lesson> => {
   const r = await sb.rpc('cf_course_lesson', { p_lesson: id }); if (r.error) throw new Error(r.error.message); return r.data as Lesson;
 };
 
+/** My practice of the past lessons (091): lesson → tasks done right / all tasks. */
+const loadProgress = async (): Promise<Record<string, { done: number; total: number }>> => {
+  if (DEMO) return {};
+  const r = await sb.rpc('cf_practice_progress'); if (r.error) return {};
+  return Object.fromEntries(((r.data ?? []) as any[]).map(x => [x.lesson_id, { done: x.done, total: x.total }]));
+};
+/** Opens a past lesson as practice: my own copy where every task is open; it never changes the lesson's results. */
+export async function practice(lessonId: string) {
+  const r = await sb.rpc('cf_practice_session', { p_lesson: lessonId });
+  if (r.error) { alert(r.error.message); return; }
+  window.location.hash = 's/' + r.data;
+}
+
+/** A lesson the class has had: read it, or do its tasks again (Khan Academy style), with my progress. */
+function LessonItem({ l, prog, onRead }: { l: L; prog?: { done: number; total: number }; onRead: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const full = prog && prog.total > 0 && prog.done >= prog.total;
+  return (
+    <div className="flex min-h-[48px] w-full items-stretch overflow-hidden rounded-lg border border-border bg-surface">
+      <button type="button" disabled={!l.n} onClick={onRead} className="flex min-w-0 flex-1 items-center justify-between gap-2 px-3 py-2 text-left hover:bg-surface-2 disabled:opacity-50">
+        <span className="min-w-0 break-words font-medium">{l.title}</span><span className="shrink-0 text-xs text-text-secondary">{l.n ? `${l.n} бет` : 'бос'}</span></button>
+      {!!l.n && !DEMO && <button type="button" disabled={busy} onClick={async () => { setBusy(true); await practice(l.id); setBusy(false); }} title="Тапсырмаларды өз бетіңше орында. Сабақтағы нәтижең өзгермейді."
+        className={`shrink-0 border-l border-border px-3 text-sm font-semibold ${full ? 'bg-success-soft text-success' : 'text-accent hover:bg-surface-2'} disabled:opacity-50`}>
+        {prog && prog.total ? `${full ? '✓ ' : ''}${prog.done}/${prog.total}` : 'Жаттығу'}</button>}
+    </div>
+  );
+}
+
 /** Pages a student has opened in this lesson, kept in this browser. shortcut: per device, move to the DB if teachers need to see it. */
 const seenKey = (id: string) => 'cf-read-' + id;
 const loadSeen = (id: string): number[] => { try { return JSON.parse(localStorage.getItem(seenKey(id)) || '[]'); } catch { return []; } };
@@ -86,6 +114,7 @@ export function Reader({ lesson, back }: { lesson: Pick<L, 'id' | 'title'>; back
           <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label="Оқылды" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-full rounded-full bg-accent" style={{ width: pct + '%' }} /></div>
           <span className="text-sm font-semibold tabular-nums text-text-secondary">{i + 1} / {slides.length}</span></div>}
         {slides.some((x: any) => x.ru || x.en) && <button type="button" onClick={flip} aria-label={`Слайд тілі / Язык: ${LANG_LABEL[lang]}`} className="inline-flex min-h-[44px] items-center gap-1 rounded-md border border-border bg-surface px-3 text-sm font-semibold hover:bg-surface-2"><Languages size={16} aria-hidden="true" />{LANG_LABEL[lang]}</button>}
+        {!DEMO && <button type="button" onClick={() => practice(lesson.id)} className="inline-flex min-h-[44px] items-center gap-1 rounded-md bg-accent px-3 text-sm font-semibold text-on-accent hover:opacity-90">Тапсырмаларды орындау</button>}
       </div>
       {!s ? <EmptyState text="Бұл дәрісте әзірге бет жоқ." /> : (
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
@@ -114,6 +143,7 @@ const read = (course: string, lesson: string) => { try { sessionStorage.setItem(
 
 export function StudentCourses() {
   const { data, error, loading, reload } = useLoad(loadCourses, []);
+  const prog = useLoad(loadProgress, []);
   // The home page can send the student straight to a course (and an exam in it): sessionStorage cf_open = {course, lesson?}.
   const [want] = useState<{ course?: string; lesson?: string }>(() => { try { const v = JSON.parse(sessionStorage.getItem('cf_open') || '{}'); sessionStorage.removeItem('cf_open'); return v; } catch { return {}; } });
   const [cid, setCid] = useState(want.course || ''), [les, setLes] = useState<L | null>(null);
@@ -129,7 +159,7 @@ export function StudentCourses() {
       {course.modules.length === 0 ? <EmptyState text="Бұл курста әзірге модуль жоқ." /> : course.modules.map(m => (
         <section key={m.id} aria-label={m.title} className="space-y-2"><h3 className="font-semibold">{m.title}{m.quarter ? <span className="ml-2 text-sm font-normal text-text-secondary">{m.quarter}-тоқсан</span> : null}</h3>
           {m.lessons.length === 0 ? <p className="text-sm text-text-secondary">Дәріс жоқ.</p> : <ul className="grid gap-2 sm:grid-cols-2">{m.lessons.map(l => (
-            <li key={l.id}>{l.exam ? <ExamItem l={l} onTake={() => { window.location.hash = 'exam-take/' + l.id; }} /> : l.open === false ? <div className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-lg border border-dashed border-border bg-surface-2/50 px-3 py-2 text-text-muted" title="Сыныпта өтілгеннен кейін ашылады"><span className="min-w-0 truncate">{l.title}</span><Lock size={15} aria-hidden="true" className="shrink-0" /><span className="sr-only">сыныпта өткен соң ашылады</span></div> : <button type="button" disabled={!l.n} onClick={() => read(course.id, l.id)} className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-left hover:bg-surface-2 disabled:opacity-50"><span className="min-w-0 break-words font-medium">{l.title}</span><span className="shrink-0 text-xs text-text-secondary">{l.n ? `${l.n} бет` : 'бос'}</span></button>}</li>))}</ul>}
+            <li key={l.id}>{l.exam ? <ExamItem l={l} onTake={() => { window.location.hash = 'exam-take/' + l.id; }} /> : l.open === false ? <div className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-lg border border-dashed border-border bg-surface-2/50 px-3 py-2 text-text-muted" title="Сыныпта өтілгеннен кейін ашылады"><span className="min-w-0 truncate">{l.title}</span><Lock size={15} aria-hidden="true" className="shrink-0" /><span className="sr-only">сыныпта өткен соң ашылады</span></div> : <LessonItem l={l} prog={prog.data?.[l.id]} onRead={() => read(course.id, l.id)} />}</li>))}</ul>}
         </section>))}
     </div>
   );

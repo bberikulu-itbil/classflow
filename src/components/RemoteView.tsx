@@ -16,7 +16,7 @@ import { StageClock } from './StageClock';
 import { RULE_DEFS } from '../views/rules';
 
 const TYPE: Record<string, string> = { title: 'Тақырып', content: 'Мазмұн', bullets: 'Тізім', quiz: 'Тест', task: 'Тапсырма', code: 'Код', flashcards: 'Карточка', matching: 'Сәйкестендіру', logic: 'Логика', sim: 'Симулятор', leaderboard: 'Рейтинг', summary: 'Қорытынды' };
-const PRESENCE: Record<string, string> = { online: 'онлайн', away: 'беттен шықты', offline: 'офлайн' };
+const PRESENCE: Record<string, string> = { online: 'онлайн', away: 'беттен шықты', offline: 'офлайн', left: 'сабақтан шықты' };
 const TABS = [{ key: 'class', label: 'Сынып', icon: LayoutGrid }, { key: 'subs', label: 'Жауаптар', icon: ClipboardList }, { key: 'rules', label: 'Ережелер', icon: SlidersHorizontal }];
 const RULES = [...RULE_DEFS, { key: 'lock', icon: Lock, name: 'Экрандарды бұғаттау', hint: 'Барлық оқушының экраны жабылады' }];
 const slideText = (s: any) => (s.bullets && s.bullets.join(' · ')) || s.prompt || s.subtitle || '';

@@ -21,7 +21,7 @@ export async function loadCtx(me: { id: string }, year: number): Promise<Ctx> {
   const [tt, cls, ses, kmj, slots] = await Promise.all([
     sb.from('cf_timetable').select('class_id,course_id,weekday,period').eq('owner_id', me.id).order('weekday').order('period'),
     sb.from('classes').select('id,name'),
-    sb.from('cf_sessions').select('class_id,lesson_id').eq('teacher_id', me.id).not('mode', 'in', '(demo,try)').gte('started_at', from).lt('started_at', to),
+    sb.from('cf_sessions').select('class_id,lesson_id').eq('teacher_id', me.id).not('mode', 'in', '(demo,try,practice)').gte('started_at', from).lt('started_at', to),
     sb.from('cf_kmj').select('lesson_id,ready'),
     sb.from('cf_slots').select('lesson_id').eq('school_year', year).not('lesson_id', 'is', null),
   ]);

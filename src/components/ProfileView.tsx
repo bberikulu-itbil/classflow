@@ -209,7 +209,7 @@ export function ProfileCard({ me, onLogout }: { me: any; onLogout: () => void })
       if (staff) {
         const c = (q: any) => q.then((r: any) => r.count ?? '—', () => '—');
         const [ses, crs, kmj, tt] = await Promise.all([
-          c(sb.from('cf_sessions').select('id', { count: 'exact', head: true }).eq('teacher_id', me.id).not('mode', 'in', '(demo,try)')),
+          c(sb.from('cf_sessions').select('id', { count: 'exact', head: true }).eq('teacher_id', me.id).not('mode', 'in', '(demo,try,practice)')),
           c(sb.from('cf_curr_courses').select('id', { count: 'exact', head: true }).eq('owner_id', me.id)),
           c(sb.from('cf_kmj').select('id', { count: 'exact', head: true }).eq('ready', true)),
           sb.from('cf_timetable').select('class_id').eq('owner_id', me.id).then((r: any) => new Set((r.data || []).map((x: any) => x.class_id).filter(Boolean)).size, () => '—'),

@@ -5,15 +5,15 @@ import { DEFAULT_PREFS, getPrefs, type Rules } from '../prefs';
 /** Besides a real class a lesson can start as a demo (deleted when it ends) or for guests (any student joins, kept). Their ids sit in the class pickers. */
 export const MODES = [{ id: 'demo', name: 'Демо сынып (сақталмайды)' }, { id: 'guest', name: 'Қонақ' }];
 /** `classId` is a class id, 'demo' or 'guest'; an empty one is refused by the server (a lesson needs a class). */
-export async function createSession(lessonId: string, classId: string, groups: number, rules?: Rules): Promise<string> {
+export async function createSession(lessonId: string, classId: string, groups: number, rules?: Rules, keep = false): Promise<string> {
   if (!rules) { // every start passes the dialog first: the class, the groups and the rules of this lesson
     const { askStart } = await import('./StartDialog');
     const c = await askStart(classId, groups);
     if (!c) throw new Error('Бастау тоқтатылды');
-    ({ classId, groups, rules } = c);
+    ({ classId, groups, rules, keep } = c);
   }
   const mode = classId === 'demo' || classId === 'guest' ? classId : 'class';
-  const { data, error } = await sb.rpc('cf_start_session', { p_lesson: lessonId, p_class: mode === 'class' ? classId || null : null, p_groups: groups, p_mode: mode });
+  const { data, error } = await sb.rpc('cf_start_session', { p_lesson: lessonId, p_class: mode === 'class' ? classId || null : null, p_groups: groups, p_mode: mode, ...(keep ? { p_keep: true } : {}) });
   if (error) throw new Error(error.message);
   // the rules picked in the start dialog, else the teacher's own defaults (Профиль → Сабақ баптаулары), where they differ from the server's
   const r = rules || getPrefs().rules, base = DEFAULT_PREFS.rules;

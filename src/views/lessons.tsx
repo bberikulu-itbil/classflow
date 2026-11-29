@@ -9,7 +9,7 @@ export function PastSessions({ meId }: { meId: string }) {
   const { data, error, loading, reload } = useLoad(async () => {
     if (DEMO) return null;
     const [s, c] = await Promise.all([
-      sb.from('cf_sessions').select('*').eq('teacher_id', meId).neq('status', 'live').neq('mode', 'try'),
+      sb.from('cf_sessions').select('*').eq('teacher_id', meId).neq('status', 'live').not('mode', 'in', '(try,practice)'),
       sb.from('classes').select('id,name'),
     ]);
     if (s.error) throw new Error(s.error.message);

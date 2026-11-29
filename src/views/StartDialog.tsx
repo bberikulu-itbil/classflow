@@ -7,12 +7,12 @@ import { loadClasses } from '../journal/store';
 import { getPrefs, type Rules } from '../prefs';
 import { RULE_DEFS } from './rules';
 
-export interface StartChoice { classId: string; groups: number; rules: Rules }
+export interface StartChoice { classId: string; groups: number; rules: Rules; keep: boolean }
 const MODE_OPTS = [{ id: 'demo', name: 'Демо (сақталмайды)' }, { id: 'guest', name: 'Қонақ' }];
 
 function StartDialog({ classId, groups, done }: { classId: string; groups: number; done: (c: StartChoice | null) => void }) {
   const [classes, setClasses] = useState<{ id: string; name: string }[] | null>(null);
-  const [cls, setCls] = useState(classId), [n, setN] = useState(groups), [rules, setRules] = useState<Rules>({ ...getPrefs().rules });
+  const [keep, setKeep] = useState(false), [cls, setCls] = useState(classId), [n, setN] = useState(groups), [rules, setRules] = useState<Rules>({ ...getPrefs().rules });
   useEffect(() => { loadClasses().then(setClasses, () => setClasses([])); }, []);
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && done(null); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [done]);
   const chip = (on: boolean) => `min-h-[40px] rounded-full px-3.5 text-sm font-semibold cursor-pointer ${on ? 'bg-accent text-on-accent' : 'border border-border bg-surface-2 text-text hover:bg-surface'}`;
@@ -37,6 +37,10 @@ function StartDialog({ classId, groups, done }: { classId: string; groups: numbe
             <h3 className="text-sm font-semibold text-text-secondary">Топ саны</h3>
             <input type="number" min={1} max={8} value={n} aria-label="Топ саны" onChange={e => setN(Math.min(8, Math.max(1, +e.target.value || 1)))} className="h-10 w-20 rounded-md border border-border-input bg-surface px-2" />
           </section>
+          <label className="flex cursor-pointer items-start gap-2 text-sm">
+            <input type="checkbox" checked={keep} onChange={e => setKeep(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0" />
+            <span><b>Ашық сабақтарды жаппау</b><span className="block text-xs text-text-secondary">Екі сабақ қатар ашық тұрады: тапсырманы бітірген оқушы бірінші сабақтан шығып, осы сабаққа кіреді.</span></span>
+          </label>
           <section>
             <h3 className="mb-2 text-sm font-semibold text-text-secondary">Ережелер</h3>
             <div className="space-y-1.5">
@@ -56,7 +60,7 @@ function StartDialog({ classId, groups, done }: { classId: string; groups: numbe
         </div>
         <div className="flex gap-2 border-t border-border p-3">
           <Button variant="secondary" className="flex-1" onClick={() => done(null)}>Болдырмау</Button>
-          <Button variant="success" className="flex-[2]" disabled={!cls} onClick={() => done({ classId: cls, groups: n, rules })}><Play size={16} aria-hidden="true" />Бастау</Button>
+          <Button variant="success" className="flex-[2]" disabled={!cls} onClick={() => done({ classId: cls, groups: n, rules, keep })}><Play size={16} aria-hidden="true" />Бастау</Button>
         </div>
       </div>
     </div>

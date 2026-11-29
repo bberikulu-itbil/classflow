@@ -285,6 +285,11 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
     <div className="min-h-screen bg-bg text-text flex flex-col">
       {bannerShow && <div className="bg-red-600 text-center font-bold p-2">{bannerText}</div>}
       {hold && <HoldTimer until={hold} lang={lang} onEnd={autoSend} />}
+      {session.mode === 'practice' && (
+        <div role="note" data-testid="practice-bar" className="bg-accent-soft px-3 py-1.5 text-center text-sm font-semibold text-accent">
+          {pick(lang, 'Жаттығу: өткен дәрістің тапсырмаларын өз бетіңше орында. Сабақтағы нәтижең өзгермейді, қайта жіберуге болады.', 'Тренировка: выполняй задания прошедшего урока сам. Результат урока не меняется, ответ можно отправить снова.', 'Practice: do the tasks of a past lesson at your own pace. Your lesson result does not change, and you may resend.')}
+        </div>
+      )}
       {session.mode === 'try' && (
         <div role="note" data-testid="try-bar" className="flex flex-wrap items-center justify-center gap-2 bg-accent-soft px-3 py-1.5 text-sm font-semibold text-accent">
           <Icon n="eye" />{pick(lang, 'Оқушы көзімен: жауаптар сыныпқа жетпейді, журналға жазылмайды', 'Глазами ученика: ответы не видны классу и не идут в журнал', 'Student view: answers stay private, nothing goes to the gradebook')}
@@ -320,6 +325,10 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
           ) : (
             <span className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-100 px-3 text-xs font-semibold text-emerald-900"><Icon n="shield" /><span className="hidden sm:inline">{pick(lang, 'Focus қосулы', 'Focus включён', 'Focus on')}</span></span>
           )}
+          {session.mode !== 'try' && <button data-testid="leave" className={TOP} aria-label={pick(lang, 'Сабақтан шығу', 'Выйти из урока', 'Leave the lesson')}
+            onClick={async () => { if (session.mode !== 'practice') await sb.rpc('cf_leave', { p_session: sid }).then(() => {}, () => {}); window.location.hash = session.mode === 'practice' ? 'courses' : ''; }}>
+            <Icon n="x" /><span className="hidden sm:inline">{pick(lang, 'Шығу', 'Выйти', 'Leave')}</span>
+          </button>}
         </div>
       </header>
 
