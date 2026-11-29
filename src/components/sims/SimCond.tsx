@@ -58,9 +58,9 @@ export function SimCond({ w, lang }: { w: any; lang: Lang }) {
             return <tr key={i} className={i === cur ? 'outline outline-2 outline-amber-300 -outline-offset-2' : ''}>
               <td className="border border-slate-700 bg-slate-800 text-sm text-slate-400">{i + 2}</td>
               <td className="border border-slate-700 bg-slate-950 px-2 text-left">{tr(lang, names[i]) || `${t('Оқушы', 'Ученик', 'Student')} ${i + 1}`}</td>
-              <td className="border border-slate-700 p-1" style={{ background: c || '#020617' }}>
+              <td className="border border-slate-700 p-1" style={{ background: c || 'var(--color-bg)' }}>
                 <input aria-label={t(`${i + 2}-жолдың балы`, `Балл в строке ${i + 2}`, `Score in row ${i + 2}`)} value={v} inputMode="decimal" onChange={e => edit(i, e.target.value)}
-                  className={`h-10 w-20 rounded-lg bg-transparent text-center font-mono text-lg font-black ${c ? 'text-slate-950' : 'text-slate-100'}`} /></td>
+                  className={`h-10 w-20 rounded-lg bg-transparent text-center font-mono text-lg font-black ${c ? 'text-black' : 'text-slate-100'}`} /></td>
               <td className="border border-slate-700 bg-slate-950 px-2 font-mono text-sm">{!on ? '' : mode === 'scale' ? `${Math.round(k(nums[i]) * 100)}%` : `${v} ${op} ${x} → ${yes ? 'TRUE' : 'FALSE'}`}</td>
             </tr>; })}</tbody>
         </table>

@@ -287,12 +287,12 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2 text-sm sm:px-5">
         <b className="min-w-0 truncate">{session.title}</b>
         <div className="flex items-center gap-2">
-          <span data-testid="my-points" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-amber-100 px-3 font-bold text-amber-900"><Icon n="star" />{mineRow ? mineRow.points : 0}<span className="hidden sm:inline">{pick(lang, 'ұпай', 'балл', 'pts')}</span></span>
+          <span data-testid="my-points" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-warning-soft px-3 font-bold text-text"><Icon n="star" />{mineRow ? mineRow.points : 0}<span className="hidden sm:inline">{pick(lang, 'ұпай', 'балл', 'pts')}</span></span>
           {session.allow_lang !== false && <button className={TOP} onClick={flipLang} aria-label={pick(lang, 'Тілді ауыстыру', 'Сменить язык', 'Change language')}><Icon n="globe" />{LANG_LABEL[lang]}</button>}
           <ThemeMenu lang={lang} className={TOP} />
           {session.allow_hand !== false && (
           <button
-            className={TOP + (mePart && mePart.hand ? ' !border-amber-600 !bg-amber-100 !text-amber-900' : '')}
+            className={TOP + (mePart && mePart.hand ? ' !border-warning !bg-warning-soft !text-text' : '')}
             aria-pressed={!!(mePart && mePart.hand)}
             aria-label={pick(lang, 'Қол көтеру', 'Поднять руку', 'Raise hand')}
             onClick={async () => {
@@ -307,7 +307,7 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
             <Icon n="book" /><span className="hidden sm:inline">{pick(lang, 'Сөздік', 'Словарь', 'Glossary')}</span>
           </button>
           {fullscreenNeeded ? (
-            <button className={TOP + ' !border-blue-700 !bg-blue-700 !text-white'} onClick={() => { setFullscreenNeeded(false); document.documentElement.requestFullscreen().catch(() => {}); }}>
+            <button className={TOP + ' !border-accent !bg-accent !text-on-accent'} onClick={() => { setFullscreenNeeded(false); document.documentElement.requestFullscreen().catch(() => {}); }}>
               <Icon n="shield" />Focus
             </button>
           ) : (
@@ -321,21 +321,21 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
         <div data-testid="self-bar" className="flex flex-wrap items-center justify-center gap-2 border-b border-border bg-surface p-2 text-sm">
           <button className={TOP} disabled={cur <= 0} onClick={() => goAhead(cur - 1)}>← {pick(lang, 'Алдыңғы', 'Назад', 'Back')}</button>
           <span className="font-semibold text-success">{pick(lang, 'Өз бетіңше өт', 'Проходи сам', 'Self-paced')} · {cur + 1}/{session.slide_count || 0}{session.current_slide !== cur ? ` · ${pick(lang, 'тақтада', 'на доске', 'board')} ${session.current_slide + 1}` : ''}</span>
-          <button className={TOP + ' !border-emerald-700 !bg-emerald-700 !text-white'} disabled={cur >= (session.slide_count || 0) - 1} onClick={() => goAhead(cur + 1)}>{pick(lang, 'Келесі', 'Далее', 'Next')} →</button>
+          <button className={TOP + ' !border-accent !bg-accent !text-on-accent'} disabled={cur >= (session.slide_count || 0) - 1} onClick={() => goAhead(cur + 1)}>{pick(lang, 'Келесі', 'Далее', 'Next')} →</button>
         </div>
       )}
       {!self && session.allow_ahead && viewing === null && (
         <div data-testid="ahead-bar" className="flex flex-wrap items-center justify-center gap-2 border-b border-border bg-surface p-2 text-sm">
           {ahead !== null && <><span className="font-semibold text-emerald-700">{pick(lang, 'Сен алдағы слайдтасың', 'Ты на слайде впереди', 'You are ahead of the board')}</span>
             <button className={TOP} onClick={() => goAhead(null)}>{pick(lang, 'Тақтадағы слайдқа', 'К слайду на доске', 'Back to the board')}</button></>}
-          {(mePart?.ahead_ok ?? -1) > cur ? <button className={TOP + ' !border-emerald-700 !bg-emerald-700 !text-white'} onClick={() => goAhead(cur + 1)}>→ {cur + 2}-{pick(lang, 'слайдқа өту', 'й слайд', 'slide')}</button>
+          {(mePart?.ahead_ok ?? -1) > cur ? <button className={TOP + ' !border-accent !bg-accent !text-on-accent'} onClick={() => goAhead(cur + 1)}>→ {cur + 2}-{pick(lang, 'слайдқа өту', 'й слайд', 'slide')}</button>
             : mePart?.ahead_req != null ? <span className="text-text-secondary">⏳ {pick(lang, 'Сұрау жіберілді, мұғалімнің рұқсатын күт', 'Запрос отправлен, жди разрешения', 'Asked — wait for the teacher')}</span>
             : cur < (session.slide_count || 0) - 1 && <button className={TOP} onClick={() => quiet('cf_ask_ahead', { p_session: sid }).then(refresh)}>{pick(lang, 'Келесі слайдқа өтуге рұқсат сұрау', 'Попросить перейти дальше', 'Ask to go ahead')}</button>}
         </div>
       )}
       {viewing !== null && (
         <div data-testid="student-nav" className="flex flex-wrap items-center justify-center gap-2 border-b border-border bg-surface p-2 text-sm">
-          <button data-testid="to-live" className={TOP + ' !border-blue-700 !bg-blue-700 !text-white'} onClick={() => setViewIdx(null)}>{pick(lang, 'Тақтадағы слайдқа', 'К слайду на доске', 'To the board slide')}</button>
+          <button data-testid="to-live" className={TOP + ' !border-accent !bg-accent !text-on-accent'} onClick={() => setViewIdx(null)}>{pick(lang, 'Тақтадағы слайдқа', 'К слайду на доске', 'To the board slide')}</button>
         </div>
       )}
 

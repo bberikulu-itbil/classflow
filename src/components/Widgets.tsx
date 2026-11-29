@@ -541,7 +541,7 @@ function DemoSheetSlide({ s, ctx }: { s: any; ctx: any }) {
  *  `read` is text with blank lines between paragraphs (**bold**, `code` as in bullets); `figs` = [{ art | src, cap }]. */
 const inline = (t: string) => t.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((x, i) =>
   x.startsWith('**') && x.endsWith('**') ? <b key={i} className="font-extrabold">{x.slice(2, -2)}</b>
-    : x.startsWith('`') && x.endsWith('`') && x.length > 2 ? <code key={i} className="rounded bg-blue-50 px-1.5 py-0.5 font-mono text-[0.92em] text-blue-800">{x.slice(1, -1)}</code> : x);
+    : x.startsWith('`') && x.endsWith('`') && x.length > 2 ? <code key={i} className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[0.92em] text-accent">{x.slice(1, -1)}</code> : x);
 
 /** An explain slide written as a textbook page (it has `read`): the text with its headings and figures, the key points beside it.
  *  The same page on the board (large type), on the student's screen and in self-paced reading. */
@@ -553,30 +553,30 @@ export function TextbookSlide({ s, ctx }: { s: any; ctx: any }) {
   const lang = ctx.lang || 'kk';
   return (
     <div className={`cf-slide mx-auto w-full ${big ? 'max-w-7xl' : 'max-w-5xl'} p-4`}>
-      <article className="overflow-hidden rounded-2xl bg-white text-slate-900 shadow-xl">
-        <header className="flex items-center gap-3 border-b-4 border-blue-600 px-6 py-4 md:px-8">
-          <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-2xl bg-blue-600 text-white ${big ? 'h-16 w-16 text-3xl' : 'h-12 w-12 text-2xl'}`}>📖</span>
+      <article className="overflow-hidden rounded-2xl border border-border bg-surface text-text shadow-xl">
+        <header className="flex items-center gap-3 border-b-4 border-accent px-6 py-4 md:px-8">
+          <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-2xl bg-accent text-on-accent ${big ? 'h-16 w-16 text-3xl' : 'h-12 w-12 text-2xl'}`}>📖</span>
           <h2 className={`${big ? 'text-5xl' : 'text-3xl'} font-black leading-tight`}>{s.title}</h2>
         </header>
         <div className={`grid gap-6 p-6 md:p-8 ${pts.length ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]' : ''} ${pre ? 'max-h-[60vh] overflow-hidden' : ''}`}>
           <div className={`space-y-4 ${big ? 'text-2xl leading-relaxed' : 'text-[17px] leading-relaxed'}`}>
             {paras.map((t: string, i: number) => (/^#{1,3} /.test(t)
-              ? <h3 key={i} className={`${big ? 'text-3xl' : 'text-xl'} pt-1 font-extrabold text-blue-700`}>{t.replace(/^#+ /, '')}</h3>
+              ? <h3 key={i} className={`${big ? 'text-3xl' : 'text-xl'} pt-1 font-extrabold text-accent`}>{t.replace(/^#+ /, '')}</h3>
               : /^- /m.test(t) ? <ul key={i} className="ml-6 list-disc space-y-1">{t.split('\n').map((l, j) => <li key={j}>{inline(l.replace(/^- /, ''))}</li>)}</ul>
               : <p key={i} className="whitespace-pre-line">{inline(t)}</p>))}
-            {s.code && <pre className={`overflow-auto rounded-xl bg-slate-900 p-4 font-mono text-slate-100 ${big ? 'text-xl' : 'text-sm'}`}>{s.code}</pre>}
+            {s.code && <pre className={`overflow-auto rounded-xl border border-border bg-surface-2 p-4 font-mono text-text ${big ? 'text-xl' : 'text-sm'}`}>{s.code}</pre>}
             {figs.length > 0 && <div className={`grid gap-4 ${figs.length > 1 ? 'md:grid-cols-2' : ''}`}>{figs.map((f, i) => (
-              <figure key={i} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+              <figure key={i} className="overflow-hidden rounded-xl border border-border bg-white">
                 <img src={f.src || `lec/inf8-${f.art}.svg`} alt={f.cap || ''} loading="lazy" className="h-auto w-full" />
-                {f.cap && <figcaption className={`border-t border-slate-200 bg-slate-50 px-3 py-2 text-slate-700 ${big ? 'text-lg' : 'text-sm'}`}><b>{pick(lang, `${i + 1}-сурет`, `Рисунок ${i + 1}`, `Figure ${i + 1}`)}.</b> {f.cap}</figcaption>}
+                {f.cap && <figcaption className={`border-t border-border bg-surface-2 px-3 py-2 text-text-secondary ${big ? 'text-lg' : 'text-sm'}`}><b>{pick(lang, `${i + 1}-сурет`, `Рисунок ${i + 1}`, `Figure ${i + 1}`)}.</b> {f.cap}</figcaption>}
               </figure>))}</div>}
           </div>
           {pts.length > 0 && (
             <aside className="space-y-2 self-start lg:sticky lg:top-4">
-              <p className={`${big ? 'text-xl' : 'text-sm'} font-extrabold uppercase tracking-wide text-blue-700`}>{pick(lang, 'Есте сақта', 'Запомни', 'Remember')}</p>
+              <p className={`${big ? 'text-xl' : 'text-sm'} font-extrabold uppercase tracking-wide text-accent`}>{pick(lang, 'Есте сақта', 'Запомни', 'Remember')}</p>
               {pts.map((b, i) => (
-                <div key={i} className={`flex gap-3 rounded-xl border border-blue-100 bg-blue-50 p-3 ${big ? 'text-2xl' : 'text-base'}`}>
-                  <span className={`grid shrink-0 place-items-center rounded-full bg-blue-600 font-bold text-white ${big ? 'h-9 w-9 text-lg' : 'h-7 w-7 text-sm'}`}>{i + 1}</span>
+                <div key={i} className={`flex gap-3 rounded-xl border border-border bg-accent-soft p-3 text-text ${big ? 'text-2xl' : 'text-base'}`}>
+                  <span className={`grid shrink-0 place-items-center rounded-full bg-accent font-bold text-on-accent ${big ? 'h-9 w-9 text-lg' : 'h-7 w-7 text-sm'}`}>{i + 1}</span>
                   <span className="font-semibold">{inline(b)}</span>
                 </div>))}
             </aside>)}

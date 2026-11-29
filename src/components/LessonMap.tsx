@@ -44,7 +44,7 @@ export function LessonMap({ kinds, count, cur, viewing, nav, lang, onPick, all =
     if (i > cur) {
       items.push(
         <button key={i} type="button" disabled={!all} onClick={() => onPick(i)} aria-label={`${label}: ${pick(lang, 'әлі ашылмаған', 'ещё не открыт', 'not open yet')}`} title={`${i + 1} · ${kind}`}
-          className={`${base} h-10 w-10 border-[1.5px] border-dashed border-slate-400 bg-slate-100 text-slate-600 ${all ? 'cursor-pointer hover:bg-slate-200' : ''}`}><Icon n={ICON[k]} size={20} /></button>,
+          className={`${base} h-10 w-10 border-[1.5px] border-dashed border-border bg-surface-2 text-text-muted ${all ? 'cursor-pointer hover:bg-surface' : ''}`}><Icon n={ICON[k]} size={20} /></button>,
       );
     } else if (i === shown) {
       items.push(
