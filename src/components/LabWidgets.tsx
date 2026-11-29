@@ -2,13 +2,18 @@
 //   { kind: 'base', mode: 'convert' | 'arith', ... }  number systems: conversion with its steps, column addition / subtraction
 //   { kind: 'circuit', circuit | pick }               logic gates and circuits: switch the inputs, the wires light up, the truth table follows
 //   { kind: 'code', mode: 'int' | 'text' }            how numbers (8 bits, two's complement) and characters (ASCII / Unicode / UTF-8) are stored
-//   { kind: 'fill' | 'pct' | 'insert' }               spreadsheet and SQL simulations in ./sims (copying a formula, percent, INSERT INTO)
+//   { kind: 'fill' | 'pct' | 'insert' | 'cond' | 'cntif' | 'sortf' | 'pivot' }  spreadsheet and SQL simulations in ./sims (copying a formula, percent, INSERT INTO,
+//                                                     conditional formatting, COUNTIF/SUMIF/AVERAGEIF, WHERE + ORDER BY, GROUP BY)
 // Everything is computed in the browser; nothing is sent. Texts are in kk / ru / en.
 import { useMemo, useState } from 'react';
 import { pick, type Lang } from '../lessons/lang';
 import { SimFill } from './sims/SimFill';
 import { SimPct } from './sims/SimPct';
 import { SimInsert } from './sims/SimInsert';
+import { SimCond } from './sims/SimCond';
+import { SimCountif } from './sims/SimCountif';
+import { SimSortFilter } from './sims/SimSortFilter';
+import { SimPivot } from './sims/SimPivot';
 
 const DIG = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const SUB = '₀₁₂₃₄₅₆₇₈₉';
@@ -23,7 +28,8 @@ export function LabWidget({ w, lang = 'kk', big = false }: { w: any; lang?: Lang
   if (!w) return null;
   const inner = w.kind === 'base' ? (w.mode === 'arith' ? <BaseArith w={w} lang={lang} /> : <BaseConvert w={w} lang={lang} />)
     : w.kind === 'circuit' ? <Circuit w={w} lang={lang} /> : w.kind === 'build' ? <Builder w={w} lang={lang} /> : w.kind === 'adder' ? <Adder w={w} lang={lang} /> : w.kind === 'code' ? (w.mode === 'text' ? <TextCode w={w} lang={lang} /> : <IntCode w={w} lang={lang} />)
-    : w.kind === 'fill' ? <SimFill w={w} lang={lang} /> : w.kind === 'pct' ? <SimPct w={w} lang={lang} /> : w.kind === 'insert' ? <SimInsert w={w} lang={lang} /> : null;
+    : w.kind === 'fill' ? <SimFill w={w} lang={lang} /> : w.kind === 'pct' ? <SimPct w={w} lang={lang} /> : w.kind === 'insert' ? <SimInsert w={w} lang={lang} />
+    : w.kind === 'cond' ? <SimCond w={w} lang={lang} /> : w.kind === 'cntif' ? <SimCountif w={w} lang={lang} /> : w.kind === 'sortf' ? <SimSortFilter w={w} lang={lang} /> : w.kind === 'pivot' ? <SimPivot w={w} lang={lang} /> : null;
   return <div data-testid={`widget-${w.kind}`} className={`mx-auto w-full max-w-5xl px-4 pb-4 text-slate-100 ${big ? 'text-lg' : ''}`}>{inner}</div>;
 }
 

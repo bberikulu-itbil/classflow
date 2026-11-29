@@ -2,6 +2,7 @@
 import { demoSheet, info, kmj, labTask, mins, prefill, quiz, tag, titleSlide, type LabLesson, type Pic, type T } from '../sheetsLab/dsl';
 import { SUBTITLE, plan, reflect, shortTask } from './lib';
 import { kmj34, page1, page2, page3, sim } from './book34';
+import { levels } from '../info10/lib';
 
 const pic = (name: string, title: T, data: Pic['data'], ask: string[], cols: number, rows: number, widths?: number[], note?: T): Pic => ({ name, title, data, ask, cols, rows, widths, note });
 const NOTE: T = ['сары «?» ұяшықтарды формуламен есепте', 'жёлтые «?» посчитай формулой', 'work out the yellow “?” cells with a formula'];
@@ -223,6 +224,14 @@ export const L4: LabLesson = {
         ],
         notes: ['Күтілетін нәтиже: B4 = 0.4 (40%); B5 = 300; ★ B6 = 2000 − 800 − 300 = 900. B4-ті Percent түрінде көрсетсе де, мәні 0.4 болып қалады — сондықтан 0.4 және 40% екеуі де қабылданады.', 'Ожидаемый результат: B4 = 0.4 (40%); B5 = 300; ★ B6 = 2000 − 800 − 300 = 900. В формате Percent значение остаётся 0.4, поэтому принимаются и 0.4, и 40%.', 'Expected: B4 = 0.4 (40%); B5 = 300; ★ B6 = 2000 − 800 − 300 = 900. In Percent format the value stays 0.4, so both 0.4 and 40% are accepted.'],
       }), 'practice'),
+    tag(levels(['Деңгейлі есеп: формула және пайыз', 'Уровневая задача: формула и процент', 'Levelled problem: formula and percent'], ['Есептерді ретімен шығар: L1 дұрыс болса, L2 ашылады.', 'Решай по порядку: после верного L1 откроется L2.', 'Solve in order: L2 opens after L1 is right.'], [
+      { title: ['Формула', 'Формула', 'Formula'], prompt: ['A1 = 3, A2 = 3, A3 = 7. A4 ұяшығында =A1*(A2+A3) тұр. A4 нені көрсетеді?', 'A1 = 3, A2 = 3, A3 = 7. В A4 записано =A1*(A2+A3). Что покажет A4?', 'A1 = 3, A2 = 3, A3 = 7. A4 holds =A1*(A2+A3). What does A4 show?'], accept: ['30'],
+        why: ['Алдымен жақша: 3 + 7 = 10, сосын 3 × 10 = 30.', 'Сначала скобки: 3 + 7 = 10, затем 3 × 10 = 30.', 'Brackets first: 3 + 7 = 10, then 3 × 10 = 30.'] },
+      { title: ['Санның пайызы', 'Процент от числа', 'A percent of a number'], prompt: ['=200*15% формуласы нені көрсетеді?', 'Что покажет формула =200*15%?', 'What does =200*15% show?'], accept: ['30'],
+        why: ['15% = 0,15; 200 × 0,15 = 30.', '15% = 0,15; 200 × 0,15 = 30.', '15% = 0.15; 200 × 0.15 = 30.'] },
+      { title: ['★ Үлес', '★ Доля', '★ A share'], prompt: ['Қалта ақша 2000 теңге, оның 800-і тамаққа кетті. Тамаққа неше пайыз кетті? Тек санды жаз.', 'Карманные деньги — 2000 тенге, из них 800 ушло на еду. Сколько процентов ушло на еду? Запиши только число.', 'Pocket money is 2000 tenge and 800 of it went on food. What percent went on food? Type the number only.'], accept: ['40'],
+        why: ['800 ÷ 2000 = 0,4 = 40%.', '800 ÷ 2000 = 0,4 = 40%.', '800 ÷ 2000 = 0.4 = 40%.'] },
+    ]), 'practice'),
     tag(shortTask(['Практика 3: күн есебі', 'Практика 3: задача на даты', 'Practice 3: dates'], ['Кестеде 01.01.2027 және 01.03.2027 күндері Date түрінде жазылған. Олардың айырмасы (=B2-B1) неше күн?', 'В таблице даты 01.01.2027 и 01.03.2027 записаны в формате Date. Сколько дней между ними (=B2-B1)?', 'A sheet holds the dates 01.01.2027 and 01.03.2027 in Date format. How many days apart are they (=B2-B1)?'], ['59'], 2,
       ['Қаңтар 31 күн + ақпан 28 күн (2027 жыл кәбісе емес) = 59. Оқушылар өздері тексеріп көрсін: кестеде күндерді енгізіп, айырмасын алсын.', 'Январь 31 день + февраль 28 дней (2027 год не високосный) = 59. Пусть проверят в таблице: введут даты и вычтут.', 'January 31 days + February 28 days (2027 is not a leap year) = 59. Let them check it in a sheet: type the dates and subtract.']), 'practice'),
     tag(quiz(['Формуланы көшіру', 'Копирование формулы', 'Copying a formula'], ['C2-дегі =A2+B2 формуласын C3-ке көшірсек, қандай формула шығады?', 'Какой станет формула =A2+B2 из C2 при копировании в C3?', 'What does =A2+B2 in C2 become when copied to C3?'],

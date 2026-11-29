@@ -1,8 +1,8 @@
 // Checks lessons rewritten to docs/informatics-lesson-guide.md (v0.9.1): a full ҚМЖ plan, textbook pages, 4+ figures, a simulation.
 // Run: node replica/unit/guide.test.mjs   (add a lesson id to GUIDE when it is brought to the guide)
 import { build } from 'esbuild'; import assert from 'node:assert/strict'; import { existsSync } from 'node:fs';
-const GUIDE = { 'src/lessons/sheetsLab/index.ts': ['SHEETSLAB_LESSONS_DATA', ['inf8lab-3']], 'src/lessons/sheetsLab7/index.ts': ['SHEETS7_LESSONS_DATA', ['inf7lab-4']], 'src/lessons/sheetsLab9/index.ts': ['SHEETS9_LESSONS_DATA', ['inf9db-3']] };
-const KINDS = new Set(['fill', 'pct', 'insert', 'base', 'circuit', 'build', 'adder', 'code']);
+const GUIDE = { 'src/lessons/sheetsLab/index.ts': ['SHEETSLAB_LESSONS_DATA', ['inf8lab-3', 'inf8lab-4', 'inf8lab-5']], 'src/lessons/sheetsLab7/index.ts': ['SHEETS7_LESSONS_DATA', ['inf7lab-4', 'inf7lab-5']], 'src/lessons/sheetsLab9/index.ts': ['SHEETS9_LESSONS_DATA', ['inf9db-3', 'inf9db-4', 'inf9db-5']] };
+const KINDS = new Set(['fill', 'pct', 'insert', 'base', 'circuit', 'build', 'adder', 'code', 'cond', 'cntif', 'sortf', 'pivot']);
 const words = s => String(s || '').split(/\s+/).filter(Boolean).length;
 let n = 0;
 for (const [entry, [name, ids]] of Object.entries(GUIDE)) {
@@ -31,6 +31,8 @@ for (const [entry, [name, ids]] of Object.entries(GUIDE)) {
       for (const m of s.read.matchAll(/(\d)-сурет/g)) assert.ok(+m[1] <= (s.figs || []).length, `${id} «${s.title}»: ${m[0]} has no picture`);
     }
     assert.ok(figs >= 4, `${id}: ${figs} figures (need 4+)`);
+    const lv = l.slides.find(s => s.levels);
+    assert.ok(lv && lv.levels.length === 3 && lv.levels.every(x => x.variants.every(v => v.accept?.length)) && lv.ru.levels.length === 3 && lv.en.levels.length === 3, `${id}: L1–L3 levels in three languages`);
     const sims = l.slides.filter(s => s.widget && KINDS.has(s.widget.kind));
     assert.ok(sims.length >= 1, `${id}: a simulation`);
     console.log(`${id}: ok — ${pages.length} pages, ${figs} figures, ${sims.map(s => s.widget.kind).join(', ')}`);

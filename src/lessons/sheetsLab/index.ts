@@ -23,34 +23,6 @@ const UP: Record<string, Parameters<typeof standard>[1]> = {
       q: ['B1 = 12 (пайыз), A3 = 2500, A4 = 4000. A3 жанына =A3*$B$1/100 жазылып, бір жол төмен көшірілді. Көшірілген формула қандай сан көрсетеді?', 'B1 = 12 (процент), A3 = 2500, A4 = 4000. Рядом с A3 записали =A3*$B$1/100 и скопировали на строку ниже. Какое число покажет скопированная формула?', 'B1 = 12 (percent), A3 = 2500, A4 = 4000. Next to A3 we wrote =A3*$B$1/100 and copied it one row down. What number does the copied formula show?'],
       accept: ['480'], why: ['Шешуі: көшіргенде A3 → A4 болады, $B$1 өзгермейді: 4000 × 12 / 100 = 480.', 'Решение: при копировании A3 → A4, а $B$1 не меняется: 4000 × 12 / 100 = 480.', 'Solution: copying turns A3 into A4 while $B$1 stays: 4000 × 12 / 100 = 480.'] },
   },
-  'inf8lab-4': {
-    prior: ['SUM, AVERAGE, MIN, MAX, COUNT функциялары және IF (3.2–3.3).', 'Функции SUM, AVERAGE, MIN, MAX, COUNT и IF (3.2–3.3).', 'SUM, AVERAGE, MIN, MAX, COUNT and IF (3.2–3.3).'],
-    warm: [
-      { t: ['Қайталау: AVERAGE', 'Повторение: AVERAGE', 'Review: AVERAGE'], q: ['=AVERAGE(4;6;8) нәтижесі қандай?', 'Чему равно =AVERAGE(4;6;8)?', 'What does =AVERAGE(4;6;8) give?'], options: o4('18', '6', '8', '3'), answer: 1,
-        why: ['(4 + 6 + 8) / 3 = 6.', '(4 + 6 + 8) / 3 = 6.', '(4 + 6 + 8) / 3 = 6.'] },
-      { t: ['Қайталау: IF', 'Повторение: IF', 'Review: IF'], q: ['A1 = 45. =IF(A1>=50;"Өтті";"Өтпеді") не көрсетеді?', 'A1 = 45. Что покажет =IF(A1>=50;"Сдал";"Не сдал")?', 'A1 = 45. What does =IF(A1>=50;"Pass";"Fail") show?'],
-        options: [['Өтті', 'Сдал', 'Pass'], ['45', '45', '45'], ['Қате', 'Ошибка', 'Error'], ['Өтпеді', 'Не сдал', 'Fail']], answer: 3,
-        why: ['45 ≥ 50 шарты жалған, сондықтан үшінші аргумент шығады.', 'Условие 45 ≥ 50 ложно, поэтому выводится третий аргумент.', 'The condition 45 ≥ 50 is false, so the third argument is shown.'] },
-    ],
-    star: { t: ['★ Күрделі есеп: COUNTIF', '★ Сложная задача: COUNTIF', '★ Hard problem: COUNTIF'],
-      q: ['A1:A8 ұяшықтарында бағалар: 5, 4, 3, 5, 4, 5, 2, 4. =COUNTIF(A1:A8;">=4") нәтижесі қандай?', 'В ячейках A1:A8 оценки: 5, 4, 3, 5, 4, 5, 2, 4. Чему равно =COUNTIF(A1:A8;">=4")?', 'Cells A1:A8 hold the marks 5, 4, 3, 5, 4, 5, 2, 4. What does =COUNTIF(A1:A8;">=4") give?'],
-      accept: ['6'], why: ['Шешуі: 4 және одан жоғары бағалар — 5, 4, 5, 4, 5, 4, барлығы 6.', 'Решение: оценки 4 и выше — 5, 4, 5, 4, 5, 4, всего 6.', 'Solution: the marks of 4 and above are 5, 4, 5, 4, 5, 4, six in all.'] },
-  },
-  'inf8lab-5': {
-    prior: ['COUNTIF, SUMIF, AVERAGE, MAX, MIN және диаграмма түрлері (3.4).', 'COUNTIF, SUMIF, AVERAGE, MAX, MIN и виды диаграмм (3.4).', 'COUNTIF, SUMIF, AVERAGE, MAX, MIN and chart types (3.4).'],
-    stages: [['warmup', 5], ['together', 5], ['practice', 28], ['check', 7]],
-    warm: [
-      { t: ['Қайталау: шартты санау', 'Повторение: счёт по условию', 'Review: counting by a condition'], q: ['Шартқа сай ұяшықтарды қай функция санайды?', 'Какая функция считает ячейки, подходящие под условие?', 'Which function counts the cells that meet a condition?'], options: o4('SUM', 'MAX', 'COUNTIF', 'AVERAGE'), answer: 2,
-        why: ['COUNTIF(диапазон; шарт) шартқа сай ұяшықтар санын береді.', 'COUNTIF(диапазон; условие) даёт число ячеек, подходящих под условие.', 'COUNTIF(range; condition) gives the number of matching cells.'] },
-      { t: ['Қайталау: ең үлкен мән', 'Повторение: наибольшее значение', 'Review: the largest value'], q: ['=MAX(12;7;19;3) нәтижесі қандай?', 'Чему равно =MAX(12;7;19;3)?', 'What does =MAX(12;7;19;3) give?'], options: o4('19', '3', '41', '12'), answer: 0,
-        why: ['MAX ең үлкен санды қайтарады: 19.', 'MAX возвращает наибольшее число: 19.', 'MAX returns the largest number: 19.'] },
-    ],
-    star: { t: ['★ Күрделі есеп: өзгеріс ауқымы', '★ Сложная задача: размах', '★ Hard problem: the spread'],
-      q: ['Бес күннің температурасы: 12, 15, 9, 18, 16. =MAX(A1:A5)-MIN(A1:A5) нәтижесі қандай?', 'Температура за пять дней: 12, 15, 9, 18, 16. Чему равно =MAX(A1:A5)-MIN(A1:A5)?', 'Five days of temperature: 12, 15, 9, 18, 16. What does =MAX(A1:A5)-MIN(A1:A5) give?'],
-      accept: ['9'], why: ['Шешуі: MAX = 18, MIN = 9, айырмасы 9.', 'Решение: MAX = 18, MIN = 9, разность 9.', 'Solution: MAX = 18, MIN = 9, the difference is 9.'] },
-    terms: [['conclusion', 'Қорытынды — есептелген сандарға сүйеніп айтылған тұжырым', 'Вывод — утверждение, опирающееся на вычисленные числа', 'Conclusion — a statement based on the calculated numbers'],
-      ['range (spread)', 'Өзгеріс ауқымы — ең үлкен және ең кіші мәннің айырмасы', 'Размах — разность наибольшего и наименьшего значений', 'Spread — the largest value minus the smallest']],
-  },
   'inf8lab-6': {
     prior: ['Формула, абсолютті сілтеме, пайыз есептеу (3.1, 3.5).', 'Формула, абсолютная ссылка, вычисление процента (3.1, 3.5).', 'Formulas, absolute references, percentages (3.1, 3.5).'],
     warm: [

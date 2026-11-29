@@ -2,6 +2,9 @@
 import { demoSheet, info, kmj, labTask, prefill, quiz, tag, titleSlide, walk, type LabLesson, type Pic, type T } from './dsl';
 import { reflect, shortTask } from '../sheetsLab7/lib';
 import { kmj33, page1, page2, page3, sim } from './book33';
+import { kmj34, page1 as p34a, page2 as p34b, page3 as p34c, sim as sim34 } from './book34';
+import { levels } from '../info10/lib';
+import { mins } from './dsl';
 
 const sub: T = ['Информатика 8-сынып · 3-тарау «Электрондық кестелер»', 'Информатика 8 класс · глава 3 «Электронные таблицы»', 'Informatics Grade 8 · Chapter 3 “Spreadsheets”'];
 const pic = (name: string, title: T, data: Pic['data'], ask: string[], cols: number, rows: number, widths?: number[], note?: T): Pic => ({ name, title, data, ask, cols, rows, widths, note });
@@ -195,6 +198,11 @@ export const L3: LabLesson = {
         notes: ['15 минут. Күтілетін нәтиже: D2 = 600, D3 = 400, D4 = 240, D5 = 270; D6 = 1510; D9 = 151; D10 = 1359. Жиі қате: D10-ға =D6-D9 деп IF-сіз жазу — жауап бірдей шығады, бірақ критерий IF функциясын талап етеді.', '15 минут. Ожидаемый результат: D2 = 600, D3 = 400, D4 = 240, D5 = 270; D6 = 1510; D9 = 151; D10 = 1359. Частая ошибка: в D10 написать =D6-D9 без IF — ответ тот же, но критерий требует функцию IF.', '15 minutes. Expected: D2 = 600, D3 = 400, D4 = 240, D5 = 270; D6 = 1510; D9 = 151; D10 = 1359. Common slip: typing =D6-D9 in D10 without IF: same answer, but the criterion asks for IF.'],
       }), 'practice'),
     tag(shortTask(['★ Күрделі есеп: басқа жеңілдік', '★ Задача сложнее: другая скидка', '★ Harder problem: another discount'], ['Сол чекте B8 ұяшығындағы жеңілдікті 15-ке өзгерт. Төленетін сома (D10) қанша болды?', 'В том же чеке измени скидку в B8 на 15. Какой стала сумма к оплате (D10)?', 'In the same receipt change the discount in B8 to 15. What is the amount to pay (D10) now?'], ['1283.5', '1283,5'], 3, ['Жылдам оқушыларға. 1510 × 15 / 100 = 226,5; 1510 − 226,5 = 1283,5. Формулалар дұрыс жазылса, тек B8-ді өзгерту жеткілікті — кестенің артықшылығы осы.', 'Для быстрых учеников. 1510 × 15 / 100 = 226,5; 1510 − 226,5 = 1283,5. Если формулы верные, достаточно изменить только B8 — в этом сила таблицы.', 'For fast students. 1510 × 15 / 100 = 226.5; 1510 − 226.5 = 1283.5. With correct formulas only B8 has to change: that is the point of a sheet.']), 'practice'),
+    tag(levels(['Деңгейлі есеп', 'Уровневая задача', 'Levelled problem'], ['Есептерді ретімен шығар: L1 дұрыс болса, L2 ашылады.', 'Решай по порядку: после верного L1 откроется L2.', 'Solve in order: L2 opens after L1 is right.'], [
+      { title: ['Құн', 'Стоимость', 'Cost'], prompt: ['B2 = 150, C2 = 4. =B2*C2 нені көрсетеді?', 'B2 = 150, C2 = 4. Что покажет =B2*C2?', 'B2 = 150, C2 = 4. What does =B2*C2 show?'], accept: ['600'], why: ['150 × 4 = 600.', '150 × 4 = 600.', '150 × 4 = 600.'] },
+      { title: ['Абсолютті сілтеме', 'Абсолютная ссылка', 'Absolute reference'], prompt: ['B8 = 10 (жеңілдік, %), D3 = 400. =D3*$B$8/100 нені көрсетеді?', 'B8 = 10 (скидка, %), D3 = 400. Что покажет =D3*$B$8/100?', 'B8 = 10 (discount, %), D3 = 400. What does =D3*$B$8/100 show?'], accept: ['40'], why: ['400 × 10 / 100 = 40.', '400 × 10 / 100 = 40.', '400 × 10 / 100 = 40.'] },
+      { title: ['★ IF', '★ IF', '★ IF'], prompt: ['D5 = 1080. =IF(D5>1000;D5*0.9;D5) нені көрсетеді?', 'D5 = 1080. Что покажет =IF(D5>1000;D5*0.9;D5)?', 'D5 = 1080. What does =IF(D5>1000;D5*0.9;D5) show?'], accept: ['972'], why: ['1080 > 1000 ақиқат: 1080 × 0,9 = 972.', '1080 > 1000 истинно: 1080 × 0,9 = 972.', '1080 > 1000 is true: 1080 × 0.9 = 972.'] },
+    ]), 'practice'),
     tag(quiz(['IF функциясы', 'Функция IF', 'The IF function'], ['A1 ұяшығында 7 бар. =IF(A1>10;"көп";"аз") нені береді?', 'В A1 число 7. Что даст =IF(A1>10;"много";"мало")?', 'A1 holds 7. What does =IF(A1>10;"many";"few") return?'],
       [['көп', 'много', 'many'], ['аз', 'мало', 'few'], ['7', '7', '7'], ['қате', 'ошибка', 'an error']], 1,
       ['7 > 10 — жалған, сондықтан үшінші аргумент шығады.', '7 > 10 — ложь, поэтому берётся третий аргумент.', '7 > 10 is false, so the third argument is returned.']), 'check'),
@@ -218,38 +226,37 @@ export const L4: LabLesson = {
     ['SUMIF', 'SUMIF(диапазон; шарт; қосу диапазоны) — шартқа сәйкес сандарды қосады', 'SUMIF(диапазон; условие; диапазон суммирования) — складывает подходящие числа', 'SUMIF(range; condition; sum range) — adds the numbers that meet the condition'],
     ['chart', 'Диаграмма — деректерді көрнекі көрсететін сурет', 'Диаграмма — наглядное изображение данных', 'Chart — a picture that shows data at a glance'],
   ],
+  plan: kmj(mins({
+    prior: ['SUM, AVERAGE, MIN, MAX, COUNT функциялары және IF (3.2–3.3).', 'Функции SUM, AVERAGE, MIN, MAX, COUNT и IF (3.2–3.3).', 'SUM, AVERAGE, MIN, MAX, COUNT and IF (3.2–3.3).'],
+    env: ['ClassFlow кестесі (Excel және Google Sheets-ке ұқсас). Функция аргументтерін «;» немесе «,» бөліп жазуға болады. Әр оқушыға бір құрылғы және интернет қажет.', 'Таблица ClassFlow (как Excel и Google Sheets). Аргументы функций можно разделять «;» или «,». Каждому ученику нужны устройство и интернет.', 'The ClassFlow sheet (like Excel and Google Sheets). Function arguments may be separated with “;” or “,”. One device per student and the internet.'],
+    source: ['Информатика 8-сынып оқулығы, 3-тарау «Электрондық кестелер». Бет нөмірін мұғалім өзі нақтылайды. Сабақтағы барлық формулалар кестеде орындалып тексерілген, ойдан шығарылған деректер қолданылған.', 'Учебник информатики 8 класса, глава 3 «Электронные таблицы». Номера страниц учитель уточняет сам. Все формулы урока проверены выполнением в таблице, данные вымышленные.', 'Informatics Grade 8 textbook, chapter 3 “Spreadsheets”. The teacher adds the page numbers. Every formula of the lesson was run in a sheet; the data are made up.'],
+    stages: [
+      { k: 'warmup', min: 5, do: ['AVERAGE және IF туралы екі сұраққа жауап береді', 'Отвечает на два вопроса об AVERAGE и IF', 'Answers two questions about AVERAGE and IF'] },
+      { k: 'together', min: 12, do: ['Оқулық беттерінен талдау қадамдарын, COUNTIF, SUMIF, AVERAGEIF, LARGE, SMALL функцияларын оқиды; симуляцияда шартты қадамдап тексереді', 'Читает на страницах учебника о шагах анализа, функциях COUNTIF, SUMIF, AVERAGEIF, LARGE, SMALL; в симуляции по шагам проверяет условие', 'Reads the textbook pages on the steps of analysis and COUNTIF, SUMIF, AVERAGEIF, LARGE, SMALL; checks a condition step by step in the simulation'] },
+      { k: 'example', min: 6, do: ['Мұғаліммен бірге бағалар талдауын шығарып, қорытынды айтады', 'Вместе с учителем анализирует оценки и формулирует вывод', 'Analyses the marks with the teacher and states the conclusion'] },
+      { k: 'practice', min: 15, do: ['Олимпиада нәтижелерін талдайды, кестені сұрыптап сүзеді, деңгейлі есеп шығарады; үлгерген оқушы ★ есепті шығарады', 'Анализирует результаты олимпиады, сортирует и фильтрует таблицу, решает уровневую задачу; кто успел — задачу ★', 'Analyses the olympiad results, sorts and filters the table, solves the levelled problem; fast students take the ★ problem'] },
+      { k: 'check', min: 7, do: ['Қысқа тест тапсырып, не үйренгенін айтады', 'Проходит короткий тест и говорит, что узнал', 'Takes a short test and says what was learned'] },
+    ],
+  }, [5, 12, 6, 15, 7]), kmj34),
   slides: [
     titleSlide(['3.4 Қолда бар ақпарат бойынша деректерді талдау', '3.4 Анализ данных на основе имеющейся информации', '3.4 Data analysis based on available information'], sub),
-    info('explain', ['Талдау қалай жүргізіледі?', 'Как проводят анализ?', 'How is an analysis done?'], [
-      ['Сұрақ қой: нені білгіміз келеді? Мысалы: қай сынып жақсы нәтиже көрсетті?', 'Поставь вопрос: что мы хотим узнать? Например: какой класс показал лучший результат?', 'Ask a question: what do we want to find out? For example: which class did best?'],
-      ['Қажетті деректерді таңда, кестеге қой, қателерін тексер.', 'Выбери нужные данные, помести в таблицу, проверь на ошибки.', 'Pick the data you need, put it in a table and check it for mistakes.'],
-      ['Формулалармен есепте, диаграмма сыз, сосын сөзбен қорытынды жаз.', 'Посчитай формулами, построй диаграмму и напиши вывод словами.', 'Calculate with formulas, draw a chart, then write the conclusion in words.'],
-    ], { art: 'analysis' }),
-    info('explain', ['Шартты функциялар', 'Функции с условием', 'Functions with a condition'], [
-      ['COUNTIF — шартқа сәйкес ұяшықтарды санайды, SUMIF — сәйкес сандарды қосады, AVERAGEIF — орташасын табады.', 'COUNTIF считает ячейки по условию, SUMIF складывает подходящие числа, AVERAGEIF находит их среднее.', 'COUNTIF counts the cells that meet a condition, SUMIF adds the matching numbers, AVERAGEIF finds their mean.'],
-      ['Шарт мәтін болса, тырнақшада жазамыз: "8A". Сан салыстыруда: ">20".', 'Условие-текст пишем в кавычках: "8A". Сравнение с числом: ">20".', 'A text condition goes in quotes: "8A". A number comparison: ">20".'],
-      ['LARGE(диапазон; k) — k-шы ең үлкен, SMALL(диапазон; k) — k-шы ең кіші мән.', 'LARGE(диапазон; k) — k-е по величине, SMALL(диапазон; k) — k-е с конца.', 'LARGE(range; k) gives the k-th largest value, SMALL(range; k) the k-th smallest.'],
-    ], { art: 'countif', code: '=COUNTIF(A2:A9;"8A")\n=SUMIF(A2:A9;"8A";B2:B9)\n=AVERAGEIF(A2:A9;"8A";B2:B9)\n=LARGE(B2:B9;2)' }),
-    info('explain', ['Диаграмма түрін таңдау', 'Выбор вида диаграммы', 'Choosing a chart'], [
-      ['Бағаналы (сызықтық) диаграмма мәндерді салыстырады: сыныптар нәтижесі.', 'Столбчатая диаграмма сравнивает значения: результаты классов.', 'A column chart compares values: the results of classes.'],
-      ['Сызықты диаграмма уақыт бойынша өзгерісті көрсетеді: температура күндер бойынша.', 'Линейный график показывает изменение во времени: температура по дням.', 'A line chart shows change over time: temperature day by day.'],
-      ['Дөңгелек диаграмма бүтіннің үлесін көрсетеді: бюджеттің бөлінуі. Диаграммаға тақырып пен белгі қоюды ұмытпа.', 'Круговая диаграмма показывает доли целого: распределение бюджета. Не забудь про заголовок и подписи.', 'A pie chart shows shares of a whole: how a budget is split. Do not forget a title and labels.'],
-    ], { art: 'charts' }),
-    info('explain', ['Сұрыптау және сүзу', 'Сортировка и фильтрация', 'Sorting and filtering'], [
-      ['Толық кестелік редакторда (Excel, Google Sheets) деректер мәзірінде «Сұрыптау» мен «Сүзгі» бар.', 'В полном редакторе (Excel, Google Sheets) в меню «Данные» есть «Сортировка» и «Фильтр».', 'Full spreadsheet programs (Excel, Google Sheets) have Sort and Filter in the Data menu.'],
-      ['Сұрыптау жолдарды өсу немесе кему ретімен қояды, сүзгі шартқа сәйкес жолдарды ғана қалдырады.', 'Сортировка расставляет строки по возрастанию или убыванию, фильтр оставляет только строки по условию.', 'Sorting puts rows in ascending or descending order; a filter keeps only the rows that meet a condition.'],
-      ['Біздің мини-кестеде мұны LARGE, SMALL және COUNTIF формулаларымен орындаймыз.', 'В нашей мини-таблице то же самое делаем формулами LARGE, SMALL и COUNTIF.', 'In our mini sheet we do the same with LARGE, SMALL and COUNTIF.'],
-    ]),
-    walk(['Мысал: бағалар талдауы', 'Пример: анализ оценок', 'Example: analysing marks'],
+    tag(quiz(['Қайталау: AVERAGE', 'Повторение: AVERAGE', 'Review: AVERAGE'], ['=AVERAGE(4;6;8) нәтижесі қандай?', 'Чему равно =AVERAGE(4;6;8)?', 'What does =AVERAGE(4;6;8) give?'],
+      [['18', '18', '18'], ['6', '6', '6'], ['8', '8', '8'], ['3', '3', '3']], 1, ['(4 + 6 + 8) / 3 = 6.', '(4 + 6 + 8) / 3 = 6.', '(4 + 6 + 8) / 3 = 6.']), 'warmup',
+      ['5 минут. Сұрақ: «Олимпиададан кейін қай сынып жақсы дайындалғанын қалай білеміз?» Жауаптарды тақтаға жазыңыз — бұл талдаудың алғашқы қадамы.', '5 минут. Вопрос: «Как после олимпиады узнать, какой класс подготовился лучше?» Запишите ответы на доске — это первый шаг анализа.', '5 minutes. Ask: “After an olympiad, how do we find out which class was best prepared?” Write the answers on the board: that is the first step of an analysis.']),
+    tag(quiz(['Қайталау: IF', 'Повторение: IF', 'Review: IF'], ['A1 = 45. =IF(A1>=50;"Өтті";"Өтпеді") не көрсетеді?', 'A1 = 45. Что покажет =IF(A1>=50;"Сдал";"Не сдал")?', 'A1 = 45. What does =IF(A1>=50;"Pass";"Fail") show?'],
+      [['Өтті', 'Сдал', 'Pass'], ['45', '45', '45'], ['Қате', 'Ошибка', 'Error'], ['Өтпеді', 'Не сдал', 'Fail']], 3,
+      ['45 ≥ 50 шарты жалған, сондықтан үшінші аргумент шығады.', 'Условие 45 ≥ 50 ложно, поэтому выводится третий аргумент.', 'The condition 45 ≥ 50 is false, so the third argument is shown.']), 'warmup'),
+    tag(p34a, 'together', ['12 минут: үш оқулық беті және симуляция. Бес қадамды тақтада қалдырыңыз: практикада оқушы соған қарап жұмыс істейді.', '12 минут: три страницы учебника и симуляция. Оставьте пять шагов на доске: на практике ученик работает по ним.', '12 minutes: three textbook pages and the simulation. Keep the five steps on the board: students follow them in the practice.']),
+    tag(p34b, 'together'),
+    tag(p34c, 'together'),
+    tag(sim34, 'together', ['Алдымен SUMIF "8A" ойнатыңыз: 68. Сосын COUNTIF ">20" (4) және AVERAGEIF "8B" (21,33). Сұрақ: «20 неге ">20" шартына кірмеді?»', 'Сначала проиграйте SUMIF "8A": 68. Затем COUNTIF ">20" (4) и AVERAGEIF "8B" (21,33). Вопрос: «Почему 20 не вошло в ">20"?»', 'First play SUMIF "8A": 68. Then COUNTIF ">20" (4) and AVERAGEIF "8B" (21.33). Ask: “Why is 20 not counted by \">20\"?”']),
+    tag(walk(['Мысал: бағалар талдауы', 'Пример: анализ оценок', 'Example: analysing marks'],
       ['Сегіз оқушының бағасы B2:B9 ұяшықтарында: 5, 4, 5, 3, 4, 5, 2, 4. Қанша оқушы «5» алды? Орташа баға қандай?', 'Оценки восьми учеников в B2:B9: 5, 4, 5, 3, 4, 5, 2, 4. Сколько учеников получили «5»? Какая средняя оценка?', 'Marks of eight pupils in B2:B9: 5, 4, 5, 3, 4, 5, 2, 4. How many got a 5? What is the mean mark?'],
       [['«5» санын =COUNTIF(B2:B9;5) формуласымен санаймыз.', 'Пятёрки считаем формулой =COUNTIF(B2:B9;5).', 'Count the 5s with =COUNTIF(B2:B9;5).'],
        ['Орташа баға: =AVERAGE(B2:B9).', 'Средняя оценка: =AVERAGE(B2:B9).', 'Mean mark: =AVERAGE(B2:B9).'],
        ['Қорытындыны сөзбен жазамыз.', 'Вывод пишем словами.', 'Write the conclusion in words.']],
-      ['3 оқушы «5» алды, орташа баға 4 (32 ÷ 8).', '3 ученика получили «5», средняя оценка 4 (32 ÷ 8).', '3 pupils got a 5; the mean mark is 4 (32 ÷ 8).']),
-    quiz(['Диаграмма түрі', 'Вид диаграммы', 'Chart type'], ['Бюджеттің қандай бөлігі тамаққа кетеді — қай диаграмма ең қолайлы?', 'Какая диаграмма лучше всего покажет, какая часть бюджета уходит на еду?', 'Which chart shows best what share of a budget goes on food?'],
-      [['Дөңгелек', 'Круговая', 'Pie'], ['Сызықты', 'Линейный график', 'Line'], ['Нүктелі', 'Точечная', 'Scatter'], ['Кесте', 'Таблица', 'A table']], 0,
-      ['Үлес пен бүтінді дөңгелек диаграмма көрсетеді.', 'Доли целого показывает круговая диаграмма.', 'A pie chart shows the shares of a whole.']),
-    labTask(['Практика: олимпиада нәтижелері', 'Практика: результаты олимпиады', 'Practice: olympiad results'],
+      ['3 оқушы «5» алды, орташа баға 4 (32 ÷ 8).', '3 ученика получили «5», средняя оценка 4 (32 ÷ 8).', '3 pupils got a 5; the mean mark is 4 (32 ÷ 8).']), 'example', ['6 минут. Шешімді соңында ғана ашыңыз. Қорытындыны бір оқушы сөзбен айтсын: «Үш оқушы 5 алды, орташа баға 4».', '6 минут. Решение откройте в конце. Пусть ученик скажет вывод словами: «Три ученика получили 5, средняя оценка 4».', '6 minutes. Reveal the solution only at the end. Let a student say the conclusion: “Three got a 5, the mean mark is 4.”']),
+    tag(labTask(['Практика: олимпиада нәтижелері', 'Практика: результаты олимпиады', 'Practice: olympiad results'],
       ['Суреттегі кестені енгіз. Сұрақтарға жауапты COUNTIF, SUMIF, AVERAGEIF және LARGE функцияларымен тап.', 'Введи таблицу с рисунка. Ответы на вопросы найди функциями COUNTIF, SUMIF, AVERAGEIF и LARGE.', 'Enter the table from the picture. Answer the questions with COUNTIF, SUMIF, AVERAGEIF and LARGE.'],
       {
         pic: pic('t34', ['Олимпиада: сынып және ұпай', 'Олимпиада: класс и баллы', 'Olympiad: class and points'],
@@ -266,8 +273,8 @@ export const L4: LabLesson = {
           { id: 'c5', text: ['B13 — 8B орташа ұпайы (AVERAGEIF)', 'B13 — средний балл 8B (AVERAGEIF)', 'B13 — mean points of 8B (AVERAGEIF)'], cell: 'B13', fn: 'AVERAGEIF', points: 2 },
           { id: 'c6', text: ['B14 — екінші ең жоғары ұпай (LARGE)', 'B14 — второй по величине балл (LARGE)', 'B14 — the second highest score (LARGE)'], cell: 'B14', fn: 'LARGE', points: 2 },
         ],
-      }),
-    prefill(labTask(['Практика 2: сұрыптау және сүзгі', 'Практика 2: сортировка и фильтр', 'Practice 2: sort and filter'],
+      }), 'practice', ['15 минут (төрт тапсырма). Күтілетін нәтиже: B11 = 3, B12 = 68, B13 = 21,33, B14 = 25.', '15 минут (четыре задания). Ожидаемый результат: B11 = 3, B12 = 68, B13 = 21,33, B14 = 25.', '15 minutes (four tasks). Expected: B11 = 3, B12 = 68, B13 = 21.33, B14 = 25.']),
+    tag(prefill(labTask(['Практика 2: сұрыптау және сүзгі', 'Практика 2: сортировка и фильтр', 'Practice 2: sort and filter'],
       ['Деректер дайын. Кестені ұпай бойынша сұрыпта, сүзгімен әлсіз нәтижелерді жасыр, содан кейін «Жіберу» бас.', 'Данные готовы. Отсортируй таблицу по баллам, скрой фильтром слабые результаты, затем нажми «Отправить».', 'The data is ready. Sort the table by points, hide the weak results with a filter, then press “Send”.'],
       {
         pic: pic('olymp-sort', ['Олимпиаданың іріктеу кезеңі', 'Отборочный тур олимпиады', 'Olympiad qualifying round'], { A1: ['Оқушы', 'Ученик', 'Student'], B1: ['Ұпай', 'Баллы', 'Points'], A2: 'Әлихан', B2: '18', A3: 'Бота', B3: '27', A4: 'Диас', B4: '22', A5: 'Ерлан', B5: '15', A6: 'Зере', B6: '25', A7: 'Камила', B7: '20', A9: ['20 және жоғары', '20 и выше', '20 and above'], B9: '?' }, ['B9'], 2, 9, [140, 110], ['сұрыптап, сүзгі қой; B9 — формула', 'отсортируй, поставь фильтр; B9 — формула', 'sort, add a filter; B9 is a formula']),
@@ -285,9 +292,23 @@ export const L4: LabLesson = {
           ['A1:B7 белгіле (тақырыппен), B бағанын бас → «Сүзгі» → «>=», 20 → «Қолдану».', 'Выдели A1:B7 (с заголовком), щёлкни по столбцу B → «Фильтр» → «>=», 20 → «Применить».', 'Select A1:B7 (with the header), click column B → “Filter” → “>=”, 20 → “Apply”.'],
           ['★ B9-ға =COUNTIF(B2:B7;">=20") жаз — көрінетін жолдар санына тең болуы керек.', '★ В B9 запиши =COUNTIF(B2:B7;">=20") — должно совпасть с числом видимых строк.', '★ Type =COUNTIF(B2:B7;">=20") in B9: it should equal the number of visible rows.'],
         ],
-      }), { A1: ['Оқушы', 'Ученик', 'Student'], B1: ['Ұпай', 'Баллы', 'Points'], A2: 'Әлихан', B2: '18', A3: 'Бота', B3: '27', A4: 'Диас', B4: '22', A5: 'Ерлан', B5: '15', A6: 'Зере', B6: '25', A7: 'Камила', B7: '20', A9: ['20 және жоғары', '20 и выше', '20 and above'] }, ['B9']),
-    quiz(['COUNTIF', 'COUNTIF', 'COUNTIF'], ['A1:A5 ұяшықтарында 2, 5, 3, 8, 4 сандары бар. =COUNTIF(A1:A5;">3") нәтижесі қандай?', 'В A1:A5 числа 2, 5, 3, 8, 4. Каков результат =COUNTIF(A1:A5;">3")?', 'A1:A5 hold 2, 5, 3, 8, 4. What does =COUNTIF(A1:A5;">3") give?'],
+      }), { A1: ['Оқушы', 'Ученик', 'Student'], B1: ['Ұпай', 'Баллы', 'Points'], A2: 'Әлихан', B2: '18', A3: 'Бота', B3: '27', A4: 'Диас', B4: '22', A5: 'Ерлан', B5: '15', A6: 'Зере', B6: '25', A7: 'Камила', B7: '20', A9: ['20 және жоғары', '20 и выше', '20 and above'] }, ['B9']), 'practice', ['Күтілетін нәтиже: A2 = Бота, B7 = 15, 7-жол жасырылған, B9 = 4.', 'Ожидаемый результат: A2 = Бота, B7 = 15, 7-я строка скрыта, B9 = 4.', 'Expected: A2 = Бота, B7 = 15, row 7 hidden, B9 = 4.']),
+    tag(levels(['Деңгейлі есеп: шарты бар функциялар', 'Уровневая задача: функции с условием', 'Levelled problem: functions with a condition'], ['Есептерді ретімен шығар: L1 дұрыс болса, L2 ашылады.', 'Решай по порядку: после верного L1 откроется L2.', 'Solve in order: L2 opens after L1 is right.'], [
+      { title: ['COUNTIF', 'COUNTIF', 'COUNTIF'], prompt: ['A1:A6 ұяшықтарында: 8A, 8B, 8A, 8C, 8A, 8B. =COUNTIF(A1:A6;"8A") нәтижесі қандай?', 'В A1:A6: 8A, 8B, 8A, 8C, 8A, 8B. Чему равно =COUNTIF(A1:A6;"8A")?', 'A1:A6 hold 8A, 8B, 8A, 8C, 8A, 8B. What does =COUNTIF(A1:A6;"8A") give?'], accept: ['3'],
+        why: ['8A үш рет кездеседі.', '8A встречается три раза.', '8A appears three times.'] },
+      { title: ['SUMIF', 'SUMIF', 'SUMIF'], prompt: ['A1:A4: 8A, 8B, 8A, 8B; B1:B4: 12, 15, 9, 20. =SUMIF(A1:A4;"8B";B1:B4) нәтижесі қандай?', 'A1:A4: 8A, 8B, 8A, 8B; B1:B4: 12, 15, 9, 20. Чему равно =SUMIF(A1:A4;"8B";B1:B4)?', 'A1:A4: 8A, 8B, 8A, 8B; B1:B4: 12, 15, 9, 20. What does =SUMIF(A1:A4;"8B";B1:B4) give?'], accept: ['35'],
+        why: ['8B жолдары — 2 және 4: 15 + 20 = 35.', 'Строки 8B — 2-я и 4-я: 15 + 20 = 35.', 'The 8B rows are 2 and 4: 15 + 20 = 35.'] },
+      { title: ['★ AVERAGEIF', '★ AVERAGEIF', '★ AVERAGEIF'], prompt: ['A1:A6 ұпайлары: 14, 22, 9, 30, 18, 25. =AVERAGEIF(A1:A6;">15") нәтижесі қандай? Жауапты 23.75 түрінде жаз.', 'Баллы в A1:A6: 14, 22, 9, 30, 18, 25. Чему равно =AVERAGEIF(A1:A6;">15")? Ответ запиши в виде 23.75.', 'Scores in A1:A6: 14, 22, 9, 30, 18, 25. What does =AVERAGEIF(A1:A6;">15") give? Write it like 23.75.'], accept: ['23.75', '23,75'],
+        why: ['15-тен үлкендері: 22, 30, 18, 25. (22 + 30 + 18 + 25) ÷ 4 = 95 ÷ 4 = 23,75.', 'Больше 15: 22, 30, 18, 25. (22 + 30 + 18 + 25) ÷ 4 = 95 ÷ 4 = 23,75.', 'Above 15: 22, 30, 18, 25. (22 + 30 + 18 + 25) ÷ 4 = 95 ÷ 4 = 23.75.'] },
+    ]), 'practice'),
+    tag(shortTask(['★ Күрделі есеп: COUNTIF', '★ Сложная задача: COUNTIF', '★ Hard problem: COUNTIF'], ['A1:A8 ұяшықтарында бағалар: 5, 4, 3, 5, 4, 5, 2, 4. =COUNTIF(A1:A8;">=4") нәтижесі қандай?', 'В ячейках A1:A8 оценки: 5, 4, 3, 5, 4, 5, 2, 4. Чему равно =COUNTIF(A1:A8;">=4")?', 'Cells A1:A8 hold the marks 5, 4, 3, 5, 4, 5, 2, 4. What does =COUNTIF(A1:A8;">=4") give?'], ['6'], 3,
+      ['Шешуі: 4 және одан жоғары бағалар — 5, 4, 5, 4, 5, 4, барлығы 6.', 'Решение: оценки 4 и выше — 5, 4, 5, 4, 5, 4, всего 6.', 'Solution: the marks of 4 and above are 5, 4, 5, 4, 5, 4, six in all.']), 'practice'),
+    tag(quiz(['Диаграмма түрі', 'Вид диаграммы', 'Chart type'], ['Бюджеттің қандай бөлігі тамаққа кетеді — қай диаграмма ең қолайлы?', 'Какая диаграмма лучше всего покажет, какая часть бюджета уходит на еду?', 'Which chart shows best what share of a budget goes on food?'],
+      [['Дөңгелек', 'Круговая', 'Pie'], ['Сызықты', 'Линейный график', 'Line'], ['Нүктелі', 'Точечная', 'Scatter'], ['Кесте', 'Таблица', 'A table']], 0,
+      ['Үлес пен бүтінді дөңгелек диаграмма көрсетеді.', 'Доли целого показывает круговая диаграмма.', 'A pie chart shows the shares of a whole.']), 'check', ['7 минут: екі сұрақ және қорытынды.', '7 минут: два вопроса и итог.', '7 minutes: two questions and the wrap-up.']),
+    tag(quiz(['COUNTIF', 'COUNTIF', 'COUNTIF'], ['A1:A5 ұяшықтарында 2, 5, 3, 8, 4 сандары бар. =COUNTIF(A1:A5;">3") нәтижесі қандай?', 'В A1:A5 числа 2, 5, 3, 8, 4. Каков результат =COUNTIF(A1:A5;">3")?', 'A1:A5 hold 2, 5, 3, 8, 4. What does =COUNTIF(A1:A5;">3") give?'],
       [['2', '2', '2'], ['3', '3', '3'], ['4', '4', '4'], ['5', '5', '5']], 1,
-      ['3-тен үлкен сандар: 5, 8, 4 — барлығы 3.', 'Больше 3: числа 5, 8, 4 — всего 3.', 'Numbers above 3 are 5, 8, 4 — three of them.']),
+      ['3-тен үлкен сандар: 5, 8, 4 — барлығы 3.', 'Больше 3: числа 5, 8, 4 — всего 3.', 'Numbers above 3 are 5, 8, 4 — three of them.']), 'check'),
+    reflect(),
   ],
 };

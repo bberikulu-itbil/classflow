@@ -1,5 +1,6 @@
 // Informatics 7, textbook chapter 3, lessons 3.5-3.7 and "Check yourself" (kk / ru / en), 45 minutes each.
-import { demoSheet, info, labTask, prefill, quiz, tag, titleSlide, type LabLesson, type Pic, type T } from '../sheetsLab/dsl';
+import { demoSheet, info, kmj, labTask, mins, prefill, quiz, tag, titleSlide, type LabLesson, type Pic, type T } from '../sheetsLab/dsl';
+import { kmj35, page1 as p35a, page2 as p35b, sim as sim35 } from './book35';
 import { SUBTITLE, plan, reflect, shortTask } from './lib';
 import { levels } from '../info10/lib';
 
@@ -20,13 +21,13 @@ export const L5: LabLesson = {
     ['rule', 'Ереже — қандай шартта қандай пішім қолданылатынын көрсетеді', 'Правило — задаёт, при каком условии какой формат применить', 'Rule — says which format to apply under which condition'],
     ['color scale', 'Түс шкаласы — мәнге қарай түс біртіндеп өзгереді', 'Цветовая шкала — цвет плавно меняется в зависимости от значения', 'Color scale — the colour changes smoothly with the value'],
   ],
-  plan: plan(
+  plan: kmj(mins(plan(
     ['Ұяшықты бояуды, деректер түрлерін біледі (3.3–3.4 сабақтар).', 'Умеют закрашивать ячейки, знают типы данных (уроки 3.3–3.4).', 'Can fill cells and know the data types (lessons 3.3–3.4).'], '34–35',
     [['Не нәрсені дәптерде ерекшелейтіні туралы сұраққа жауап береді', 'Отвечает на вопрос, как выделяет важное в тетради', 'Answers how they highlight important things in a notebook'],
-     ['Шартты пішімдеудің қадамдарын үйренеді', 'Узнаёт шаги условного форматирования', 'Learns the steps of conditional formatting'],
+     ['Оқулық беттерінен ереже, шекара, түс шкаласы және өз формуласы туралы оқиды; симуляцияда ережені қадамдап тексереді', 'Читает на страницах учебника о правиле, границе, цветовой шкале и своей формуле; в симуляции по шагам проверяет правило', 'Reads the textbook pages on rules, the boundary, colour scales and custom formulas; checks a rule step by step in the simulation'],
      ['Мұғаліммен бірге 80%-дан төмен балдарды қызыл түске бояйды', 'Вместе с учителем красит баллы ниже 80% в красный', 'Colours scores below 80% red with the teacher'],
      ['Өз кестесінде ереже жасап, екі есеп шығарады', 'Создаёт правило в своей таблице и решает две задачи', 'Creates a rule in their own sheet and solves two problems'],
-     ['Қысқа тест тапсырып, не үйренгенін айтады', 'Проходит короткий тест и говорит, что узнал', 'Takes a short test and says what was learned']]),
+     ['Қысқа тест тапсырып, не үйренгенін айтады', 'Проходит короткий тест и говорит, что узнал', 'Takes a short test and says what was learned']]), [5, 12, 6, 15, 7]), kmj35),
   slides: [
     titleSlide(['3.5 Шартты пішімдеу', '3.5 Условное форматирование', '3.5 Conditional formatting'], SUBTITLE('34–35')),
     tag(quiz(['Қайталау: пішім', 'Повторение: формат', 'Review: format'], ['Ұяшық түсін қолмен өзгертсең, оның мәні өзгере ме?', 'Если закрасить ячейку вручную, изменится ли её значение?', 'If you colour a cell by hand, does its value change?'],
@@ -36,16 +37,9 @@ export const L5: LabLesson = {
     tag(quiz(['Қайталау: сан түрі', 'Повторение: тип числа', 'Review: number type'], ['0.8 санын 80% деп көрсететін түр қайсы?', 'Какой тип показывает 0.8 как 80%?', 'Which type shows 0.8 as 80%?'],
       [['Percent', 'Percent', 'Percent'], ['Date', 'Date', 'Date'], ['Time', 'Time', 'Time'], ['Plain text', 'Plain text', 'Plain text']], 0,
       ['Percent түрі 0.8 санын 80% түрінде көрсетеді; мәні 0.8 болып қалады.', 'Тип Percent показывает 0.8 как 80%; значение остаётся 0.8.', 'Percent shows 0.8 as 80%; the value stays 0.8.']), 'warmup'),
-    tag(info('explain', ['Шартты пішімдеу деген не?', 'Что такое условное форматирование?', 'What is conditional formatting?'], [
-      ['Ұяшықтардың, жолдардың немесе бағандардың мәтіні мен фоны, егер белгілі шарт орындалса, өздігінен өзгереді.', 'Текст и фон ячеек, строк или столбцов меняются сами, если выполняется определённое условие.', 'The text and background of cells, rows or columns change by themselves when a certain condition is met.'],
-      ['Мысалы, мұғалім емтихан нәтижелерінде 80%-дан төмен балды қызылмен ерекшелейді.', 'Например, учитель выделяет красным результаты экзамена ниже 80%.', 'For example, a teacher can colour test scores below 80% red.'],
-      ['Мән өзгерсе, түс те өздігінен өзгереді: қайта бояудың қажеті жоқ.', 'Если значение изменится, цвет изменится сам: перекрашивать не нужно.', 'If a value changes, the colour follows it: no need to recolour.'],
-    ], { art: 'ifflow' }), 'together'),
-    tag(info('explain', ['Ереже жасау қадамдары', 'Шаги создания правила', 'Steps of making a rule'], [
-      ['Google Sheets-те кестені аш, ереже қолданылатын ұяшықтарды белгіле.', 'Открой таблицу в Google Sheets и выдели ячейки, к которым применится правило.', 'Open the sheet in Google Sheets and select the cells for the rule.'],
-      ['Format → Conditional formatting. Оң жақта панель ашылады.', 'Format → Conditional formatting. Справа откроется панель.', 'Format → Conditional formatting. A panel opens on the right.'],
-      ['«Format cells if» тізімінен шартты таңда (мысалы, Less than), мәнін жаз, «Fill» түсін таңда, Done бас.', 'В списке «Format cells if» выбери условие (например, Less than), впиши значение, выбери цвет «Fill», нажми Done.', 'Under “Format cells if” pick a condition (e.g. Less than), type a value, pick a “Fill” colour, click Done.'],
-    ], { art: 'cfpanel' }), 'together', ['8 минут. Түс шкаласы (Color scale) — екінші түрі: ең кіші мен ең үлкен мәнге екі түс таңдалады, аралық мән өтпелі түспен боялады. Ережені өшіру үшін оның үстіне апарып Remove бас.', '8 минут. Color scale — второй вид: выбирают два цвета для наименьшего и наибольшего значений, промежуточные окрашиваются плавно. Правило удаляют кнопкой Remove при наведении на него.', '8 minutes. A color scale is the second kind: two colours for the smallest and largest value, the rest blend. Remove a rule with the Remove button when pointing at it.']),
+    tag(p35a, 'together', ['12 минут: екі оқулық беті және симуляция. Бірінші бетте «Мұғалімнің маркері» мысалын сұраңыз: балл өзгерсе, не болады?', '12 минут: две страницы учебника и симуляция. На первой странице спросите про «маркер учителя»: что будет, если балл изменится?', '12 minutes: two textbook pages and the simulation. On the first page ask about the teacher’s marker: what if a score changes?']),
+    tag(p35b, 'together', ['Ережені жою: панельде ереженің үстіне апарып, қоқыс белгішесін басу. Түс шкаласын «жылу картасы» деп те атайды.', 'Удаление правила: навести на него в панели и нажать корзину. Цветовую шкалу ещё называют «тепловой картой».', 'Deleting a rule: point at it in the panel and press the bin. A colour scale is also called a heat map.']),
+    tag(sim35, 'together', ['Алдымен «< 80» ережесін соңына дейін ойнатыңыз: 3 ұяшық. Сосын «<=» таңдаңыз — 80 те қызыл болады. Соңында бір балды 90 етіп өзгертіңіз. «Түс шкаласы» режимін де көрсетіңіз.', 'Сначала проиграйте правило «< 80» до конца: 3 ячейки. Затем выберите «<=» — 80 тоже станет красным. В конце замените один балл на 90. Покажите и режим «Цветовая шкала».', 'First play “< 80” to the end: 3 cells. Then choose “<=”: 80 turns red too. Finally change one score to 90. Show the colour scale mode as well.']),
     tag(demoSheet(['Мысал: 80%-дан төмен балдар', 'Пример: баллы ниже 80%', 'Example: scores below 80%'], [
       ['B2:B7 баллдарын белгіле.', 'Выдели баллы B2:B7.', 'Select the scores B2:B7.'],
       ['Format → Conditional formatting → «Less than» → 0.8 → Fill: қызыл → Done.', 'Format → Conditional formatting → «Less than» → 0.8 → Fill: красный → Done.', 'Format → Conditional formatting → “Less than” → 0.8 → Fill: red → Done.'],
@@ -58,7 +52,7 @@ export const L5: LabLesson = {
         A5: ['Дана', 'Дана', 'Dana'], B5: '80%', A6: ['Ербол', 'Ербол', 'Erbol'], B6: '79%', A7: ['Мөлдір', 'Молдир', 'Moldir'], B7: '85%',
       },
       fmt: { A1: { b: 1, bg: '#dbeafe' }, B1: { b: 1, bg: '#dbeafe' }, B3: { bg: '#fecaca' }, B4: { bg: '#fecaca' }, B6: { bg: '#fecaca' } },
-    }, ['10 минут. Күтілетін нәтиже: қызыл түске 78%, 65%, 79% боялады — 3 ұяшық. 80% қызыл емес, себебі «Less than» дәл 80%-ды қамтымайды. Оқушылар өздері «Less than or equal to» таңдап көрсін.', '10 минут. Ожидаемый результат: красными станут 78%, 65%, 79% — 3 ячейки. 80% не красный, ведь «Less than» не включает ровно 80%. Пусть сами попробуют «Less than or equal to».', '10 minutes. Expected: 78%, 65% and 79% turn red — 3 cells. 80% stays plain because “Less than” does not include exactly 80%. Let students try “Less than or equal to”.']), 'example'),
+    }, ['6 минут. Күтілетін нәтиже: қызыл түске 78%, 65%, 79% боялады — 3 ұяшық. 80% қызыл емес, себебі «Less than» дәл 80%-ды қамтымайды. Оқушылар өздері «Less than or equal to» таңдап көрсін.', '6 минут. Ожидаемый результат: красными станут 78%, 65%, 79% — 3 ячейки. 80% не красный, ведь «Less than» не включает ровно 80%. Пусть сами попробуют «Less than or equal to».', '6 minutes. Expected: 78%, 65% and 79% turn red — 3 cells. 80% stays plain because “Less than” does not include exactly 80%. Let students try “Less than or equal to”.']), 'example'),
     tag(info('example', ['Өз формуласымен бояу', 'Окраска своей формулой', 'Colouring with a custom formula'], [
       ['«Format cells if» тізімінен «Custom formula is» таңда. Формула «=» таңбасынан басталады.', 'В списке «Format cells if» выбери «Custom formula is». Формула начинается с «=».', 'Under “Format cells if” pick “Custom formula is”. The formula starts with “=”.'],
       ['Егер B бағанында «Yes» болса, бүкіл жолды жасыл ет: =$B1="Yes".', 'Чтобы красить всю строку зелёным, когда в столбце B стоит «Yes», запиши =$B1="Yes".', 'To make the whole row green when column B says “Yes”, write =$B1="Yes".'],

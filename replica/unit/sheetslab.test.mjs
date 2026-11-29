@@ -27,8 +27,9 @@ for (const m of M) {
     }
     if (s.video) { videos++; assert.match(s.video, /^[\w-]{11}$/, at + ' video id'); assert.equal(designSlide(s), s, 'a video slide keeps its player'); }
     if (s.type === 'solution') for (const lg of LANGS) assert.equal(s[lg].sections[1].bullets.length, s.sections[1].bullets.length, `${at} ${lg} steps`);
-    if (s.type === 'task' && !s.criteria) assert.ok(s.accept?.length && s.accept.every(a => a === a.toLowerCase().trim()) && s.points > 0, at + ' short answer');
-    else if (s.type === 'task') {
+    if (s.levels) for (const lv of s.levels) for (const v of lv.variants) assert.ok(v.accept?.length && v.accept.every(a => a === a.toLowerCase().trim()), at + ' level answer');
+    if (s.type === 'task' && !s.criteria && !s.levels) assert.ok(s.accept?.length && s.accept.every(a => a === a.toLowerCase().trim()) && s.points > 0, at + ' short answer');
+    else if (s.type === 'task' && !s.levels) {
       tasks++;
       assert.ok(s.criteria?.length >= (s.criteria?.some(c => c.look) ? 4 : 5) && !s.levels && s.sheet, at + ' task has a marking scheme and a sheet');
       assert.ok(s.points > 0 && s.points <= 100 && s.points === s.criteria.reduce((n, c) => n + c.points, 0), at + ' points = sum of criteria (cf_tasks allows up to 100)');

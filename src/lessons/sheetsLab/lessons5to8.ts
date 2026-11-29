@@ -1,5 +1,8 @@
 // Informatics 8, textbook chapter 3 "Spreadsheets": lessons 3.5-3.7 and "Check yourself".
-import { info, labTask, quiz, titleSlide, walk, type LabLesson, type Pic, type T } from './dsl';
+import { info, kmj, labTask, mins, quiz, tag, titleSlide, walk, type LabLesson, type Pic, type T } from './dsl';
+import { kmj35, page1 as p35a, page2 as p35b, sim as sim35 } from './book35';
+import { levels } from '../info10/lib';
+import { reflect, shortTask } from '../sheetsLab7/lib';
 
 const sub: T = ['Информатика 8-сынып · 3-тарау «Электрондық кестелер»', 'Информатика 8 класс · глава 3 «Электронные таблицы»', 'Informatics Grade 8 · Chapter 3 “Spreadsheets”'];
 const pic = (name: string, title: T, data: Pic['data'], ask: string[], cols: number, rows: number, widths?: number[], note?: T): Pic => ({ name, title, data, ask, cols, rows, widths, note });
@@ -10,18 +13,33 @@ export const L5: LabLesson = {
   title: ['3.5 Деректерді талдау. Практикум', '3.5 Анализ данных. Практикум', '3.5 Data analysis. Practice'],
   summary: ['Талдау дағдыларын бекіту: IF, COUNTIF, AVERAGEIF, MAX, пайыз. Екі практикалық тапсырма: емтихан нәтижелері және екі қаланың температурасы.', 'Закрепление навыков анализа: IF, COUNTIF, AVERAGEIF, MAX, проценты. Два практических задания: результаты экзамена и температура в двух городах.', 'Practising analysis: IF, COUNTIF, AVERAGEIF, MAX and percentages. Two tasks: exam results and the temperature in two cities.'],
   objectives: [['Үлкен кестеден сұрақтарға жауап табу', 'Находить ответы на вопросы по большой таблице', 'Answer questions from a larger table'], ['Бірнеше функцияны бір есепте қолдану', 'Применять несколько функций в одной задаче', 'Combine several functions in one problem']],
-  terms: [['percentage', 'Пайыз — үлестің бүтінге қатынасы × 100', 'Процент — отношение части к целому × 100', 'Percentage — part ÷ whole × 100']],
+  terms: [['percentage', 'Пайыз — үлестің бүтінге қатынасы × 100', 'Процент — отношение части к целому × 100', 'Percentage — part ÷ whole × 100'],
+    ['conclusion', 'Қорытынды — есептелген сандарға сүйеніп айтылған тұжырым', 'Вывод — утверждение, опирающееся на вычисленные числа', 'Conclusion — a statement based on the calculated numbers'],
+    ['range (spread)', 'Өзгеріс ауқымы — ең үлкен және ең кіші мәннің айырмасы', 'Размах — разность наибольшего и наименьшего значений', 'Spread — the largest value minus the smallest']],
+  plan: kmj(mins({
+    prior: ['COUNTIF, SUMIF, AVERAGEIF, LARGE функциялары және диаграмма түрлері (3.4).', 'Функции COUNTIF, SUMIF, AVERAGEIF, LARGE и виды диаграмм (3.4).', 'COUNTIF, SUMIF, AVERAGEIF, LARGE and chart types (3.4).'],
+    env: ['ClassFlow кестесі (Excel және Google Sheets-ке ұқсас). Функция аргументтерін «;» немесе «,» бөліп жазуға болады. Әр оқушыға бір құрылғы және интернет қажет.', 'Таблица ClassFlow (как Excel и Google Sheets). Аргументы функций можно разделять «;» или «,». Каждому ученику нужны устройство и интернет.', 'The ClassFlow sheet (like Excel and Google Sheets). Function arguments may be separated with “;” or “,”. One device per student and the internet.'],
+    source: ['Информатика 8-сынып оқулығы, 3-тарау «Электрондық кестелер», 3.5 практикум. Бет нөмірін мұғалім өзі нақтылайды. Барлық формулалар кестеде орындалып тексерілген, деректер ойдан шығарылған.', 'Учебник информатики 8 класса, глава 3 «Электронные таблицы», практикум 3.5. Номера страниц учитель уточняет сам. Все формулы проверены выполнением в таблице, данные вымышленные.', 'Informatics Grade 8 textbook, chapter 3 “Spreadsheets”, practicum 3.5. The teacher adds the page numbers. Every formula was run in a sheet; the data are made up.'],
+    stages: [
+      { k: 'warmup', min: 5, do: ['COUNTIF және MAX туралы екі сұраққа жауап береді', 'Отвечает на два вопроса о COUNTIF и MAX', 'Answers two questions about COUNTIF and MAX'] },
+      { k: 'together', min: 10, do: ['Оқулық беттерінен «тізбек» әдісін және екі деректер жиынын салыстыруды оқиды; симуляцияда өткендерді санайды', 'Читает на страницах учебника о методе «цепочки» и сравнении двух наборов данных; в симуляции считает сдавших', 'Reads the textbook pages on the “chain” method and comparing two data sets; counts who passed in the simulation'] },
+      { k: 'practice', min: 23, do: ['Емтихан нәтижелері мен екі қаланың температурасын талдайды, деңгейлі есеп шығарады; үлгерген оқушы ★ есепті шығарады', 'Анализирует результаты экзамена и температуру двух городов, решает уровневую задачу; кто успел — задачу ★', 'Analyses the exam results and the temperatures of two cities, solves the levelled problem; fast students take the ★ problem'] },
+      { k: 'check', min: 7, do: ['Қысқа тест тапсырып, екі қаланың қорытындысын айтады', 'Проходит короткий тест и формулирует вывод о двух городах', 'Takes a short test and states the conclusion about the two cities'] },
+    ],
+  }, [5, 10, 23, 7]), kmj35),
   slides: [
     titleSlide(['3.5 Деректерді талдау. Практикум', '3.5 Анализ данных. Практикум', '3.5 Data analysis. Practice'], sub),
-    info('explain', ['Қысқаша ескерту: формулалар', 'Памятка: формулы', 'Quick reminder: formulas'], [
-      ['Бір ұяшық: IF — шарт бойынша таңдау. Диапазон: SUM, AVERAGE, MAX, MIN, COUNT.', 'Одна ячейка: IF — выбор по условию. Диапазон: SUM, AVERAGE, MAX, MIN, COUNT.', 'One cell: IF chooses by a condition. Range: SUM, AVERAGE, MAX, MIN, COUNT.'],
-      ['Шартпен: COUNTIF, SUMIF, AVERAGEIF. Орны бойынша: LARGE, SMALL.', 'С условием: COUNTIF, SUMIF, AVERAGEIF. По месту в ряду: LARGE, SMALL.', 'With a condition: COUNTIF, SUMIF, AVERAGEIF. By rank: LARGE, SMALL.'],
-      ['Пайыз: үлес ÷ бүтін × 100. Бекітілген ұяшық: $B$2.', 'Процент: часть ÷ целое × 100. Закреплённая ячейка: $B$2.', 'Percentage: part ÷ whole × 100. A pinned cell: $B$2.'],
-    ], { art: 'functions', code: '=IF(B2>=50;1;0)\n=COUNTIF(C2:C9;1)\n=B12/COUNT(B2:B9)*100\n=AVERAGEIF(C2:C9;1;B2:B9)' }),
-    quiz(['Пайыз', 'Процент', 'Percentage'], ['20 оқушының 5-еуі «5» алды. Бұл неше пайыз?', 'Из 20 учеников 5 получили «5». Сколько это процентов?', '5 of 20 pupils got a 5. What percentage is that?'],
-      [['5%', '5%', '5%'], ['15%', '15%', '15%'], ['25%', '25%', '25%'], ['40%', '40%', '40%']], 2,
-      ['5 ÷ 20 × 100 = 25.', '5 ÷ 20 × 100 = 25.', '5 ÷ 20 × 100 = 25.']),
-    labTask(['Практика 1: емтихан нәтижелері', 'Практика 1: результаты экзамена', 'Practice 1: exam results'],
+    tag(quiz(['Қайталау: шартты санау', 'Повторение: счёт по условию', 'Review: counting by a condition'], ['Шартқа сай ұяшықтарды қай функция санайды?', 'Какая функция считает ячейки, подходящие под условие?', 'Which function counts the cells that meet a condition?'],
+      [['SUM', 'SUM', 'SUM'], ['MAX', 'MAX', 'MAX'], ['COUNTIF', 'COUNTIF', 'COUNTIF'], ['AVERAGE', 'AVERAGE', 'AVERAGE']], 2,
+      ['COUNTIF(диапазон; шарт) шартқа сай ұяшықтар санын береді.', 'COUNTIF(диапазон; условие) даёт число ячеек, подходящих под условие.', 'COUNTIF(range; condition) gives the number of matching cells.']), 'warmup',
+      ['5 минут. Бүгін — практикум: жаңа функция жоқ, 3.4-те үйренгенді үлкен есепте қолданамыз.', '5 минут. Сегодня практикум: новых функций нет, применяем изученное в 3.4 к большой задаче.', '5 minutes. Today is a practicum: no new functions; we use what we learned in 3.4 on a bigger task.']),
+    tag(quiz(['Қайталау: ең үлкен мән', 'Повторение: наибольшее значение', 'Review: the largest value'], ['=MAX(12;7;19;3) нәтижесі қандай?', 'Чему равно =MAX(12;7;19;3)?', 'What does =MAX(12;7;19;3) give?'],
+      [['19', '19', '19'], ['3', '3', '3'], ['41', '41', '41'], ['12', '12', '12']], 0,
+      ['MAX ең үлкен санды қайтарады: 19.', 'MAX возвращает наибольшее число: 19.', 'MAX returns the largest number: 19.']), 'warmup'),
+    tag(p35a, 'together', ['10 минут: екі оқулық беті және симуляция. «Тізбек» суретін тақтада қалдырыңыз: 1-практика дәл сол ретпен жүреді.', '10 минут: две страницы учебника и симуляция. Оставьте рисунок «цепочка» на доске: практика 1 идёт в том же порядке.', '10 minutes: two textbook pages and the simulation. Keep the “chain” picture on the board: practice 1 follows the same order.']),
+    tag(p35b, 'together'),
+    tag(sim35, 'together', ['">=50" және ">50" шарттарын салыстырыңыз: Нұр (50) біріншісінде өтеді, екіншісінде — жоқ. Сосын AVERAGEIF-ке ауысыңыз.', 'Сравните условия ">=50" и ">50": Нур (50) в первом случае сдал, во втором — нет. Затем переключитесь на AVERAGEIF.', 'Compare ">=50" with ">50": Nur (50) passes in the first and not in the second. Then switch to AVERAGEIF.']),
+    tag(labTask(['Практика 1: емтихан нәтижелері', 'Практика 1: результаты экзамена', 'Practice 1: exam results'],
       ['Кестені енгіз. IF арқылы «өтті» (1) немесе «өтпеді» (0) белгісін қой, сосын көрсеткіштерді есепте. Өту шегі — 50 ұпай.', 'Введи таблицу. Функцией IF поставь «сдал» (1) или «не сдал» (0), затем посчитай показатели. Проходной балл — 50.', 'Enter the table. Use IF to mark pass (1) or fail (0), then work out the measures. The pass mark is 50 points.'],
       {
         pic: pic('t35a', ['Емтихан: ұпайлар (100-ден)', 'Экзамен: баллы (из 100)', 'Exam: scores (out of 100)'],
@@ -41,8 +59,8 @@ export const L5: LabLesson = {
           { id: 'c6', text: ['B13 — өткендердің үлесі, % (формуламен)', 'B13 — доля сдавших, % (формулой)', 'B13 — share who passed, % (formula)'], cell: 'B13', formula: true, points: 2 },
           { id: 'c7', text: ['B14 — өткендердің орташа ұпайы (AVERAGEIF)', 'B14 — средний балл сдавших (AVERAGEIF)', 'B14 — mean score of those who passed (AVERAGEIF)'], cell: 'B14', fn: 'AVERAGEIF', points: 2 },
         ],
-      }),
-    labTask(['Практика 2: екі қаланың температурасы', 'Практика 2: температура в двух городах', 'Practice 2: temperature in two cities'],
+      }), 'practice', ['23 минут (екі практика, деңгейлі есеп). Күтілетін нәтиже: C2 = 1, C6 = 0, B11 = 63, B12 = 6, B13 = 75, B14 = 70,17.', '23 минуты (две практики, уровневая задача). Ожидаемый результат: C2 = 1, C6 = 0, B11 = 63, B12 = 6, B13 = 75, B14 = 70,17.', '23 minutes (two practices, the levelled problem). Expected: C2 = 1, C6 = 0, B11 = 63, B12 = 6, B13 = 75, B14 = 70.17.']),
+    tag(labTask(['Практика 2: екі қаланың температурасы', 'Практика 2: температура в двух городах', 'Practice 2: temperature in two cities'],
       ['Кестені енгіз. Күн сайынғы айырманы, орташа температураны, ең жоғары мәнді және 20 °C-тан жылы күндер санын тап.', 'Введи таблицу. Найди ежедневную разность, средние температуры, наибольшее значение и число дней теплее 20 °C.', 'Enter the table. Work out the daily difference, the mean temperatures, the highest value and the number of days warmer than 20 °C.'],
       {
         pic: pic('t35b', ['Температура, °C', 'Температура, °C', 'Temperature, °C'],
@@ -62,10 +80,27 @@ export const L5: LabLesson = {
           { id: 'c6', text: ['B10 — А қаласының ең жоғары температурасы (MAX)', 'B10 — наибольшая температура города А (MAX)', 'B10 — highest temperature of city A (MAX)'], cell: 'B10', fn: 'MAX' },
           { id: 'c7', text: ['B11 — 20 °C-тан жылы күндер саны (COUNTIF)', 'B11 — число дней теплее 20 °C (COUNTIF)', 'B11 — number of days above 20 °C (COUNTIF)'], cell: 'B11', fn: 'COUNTIF', points: 2 },
         ],
-      }),
-    quiz(['Қорытынды жасау', 'Вывод', 'Drawing a conclusion'], ['Талдаудың соңғы қадамы қандай?', 'Какой последний шаг анализа данных?', 'What is the last step of a data analysis?'],
+      }), 'practice', ['Күтілетін нәтиже: D2 = 3, D8 = −2, B9 = 21,29, C9 = 18,86, B10 = 25, B11 = 4.', 'Ожидаемый результат: D2 = 3, D8 = −2, B9 = 21,29, C9 = 18,86, B10 = 25, B11 = 4.', 'Expected: D2 = 3, D8 = −2, B9 = 21.29, C9 = 18.86, B10 = 25, B11 = 4.']),
+    tag(levels(['Деңгейлі есеп: талдау', 'Уровневая задача: анализ', 'Levelled problem: analysis'], ['Есептерді ретімен шығар: L1 дұрыс болса, L2 ашылады.', 'Решай по порядку: после верного L1 откроется L2.', 'Solve in order: L2 opens after L1 is right.'], [
+      { title: ['Өткендер саны', 'Сколько сдали', 'How many passed'], prompt: ['Ұпайлар: 48, 50, 71, 39, 66. Өту шегі 50 (50 және одан жоғары). Неше оқушы өтті?', 'Баллы: 48, 50, 71, 39, 66. Проходной балл 50 (50 и выше). Сколько учеников сдали?', 'Scores: 48, 50, 71, 39, 66. The pass mark is 50 (50 and above). How many passed?'], accept: ['3'],
+        why: ['50, 71, 66 — үшеуі. 50 те өтеді, өйткені шарт >=50.', '50, 71, 66 — трое. 50 тоже сдал, ведь условие >=50.', '50, 71 and 66: three. 50 passes too, because the condition is >=50.'] },
+      { title: ['Пайыз', 'Процент', 'Percentage'], prompt: ['25 оқушының 20-сы өтті. Өткендер неше пайыз? Тек санды жаз.', 'Из 25 учеников сдали 20. Сколько это процентов? Запиши только число.', '20 of 25 students passed. What percentage is that? Type the number only.'], accept: ['80'],
+        why: ['20 ÷ 25 × 100 = 80.', '20 ÷ 25 × 100 = 80.', '20 ÷ 25 × 100 = 80.'] },
+      { title: ['★ Өткендердің орташасы', '★ Среднее сдавших', '★ Mean of those who passed'], prompt: ['Ұпайлар: 48, 50, 71, 39, 66. =AVERAGEIF(A1:A5;">=50") нәтижесі қандай? Бүтін бөлігімен жаз.', 'Баллы: 48, 50, 71, 39, 66. Чему равно =AVERAGEIF(A1:A5;">=50")? Запиши целым числом.', 'Scores: 48, 50, 71, 39, 66. What does =AVERAGEIF(A1:A5;">=50") give? Type a whole number.'], accept: ['62.33', '62,33', '62'],
+        why: ['(50 + 71 + 66) ÷ 3 = 187 ÷ 3 ≈ 62,33.', '(50 + 71 + 66) ÷ 3 = 187 ÷ 3 ≈ 62,33.', '(50 + 71 + 66) ÷ 3 = 187 ÷ 3 ≈ 62.33.'] },
+    ]), 'practice'),
+    tag(shortTask(['★ Күрделі есеп: өзгеріс ауқымы', '★ Сложная задача: размах', '★ Hard problem: the spread'], ['Бес күннің температурасы: 12, 15, 9, 18, 16. =MAX(A1:A5)-MIN(A1:A5) нәтижесі қандай?', 'Температура за пять дней: 12, 15, 9, 18, 16. Чему равно =MAX(A1:A5)-MIN(A1:A5)?', 'Five days of temperature: 12, 15, 9, 18, 16. What does =MAX(A1:A5)-MIN(A1:A5) give?'], ['9'], 3,
+      ['Шешуі: MAX = 18, MIN = 9, айырмасы 9.', 'Решение: MAX = 18, MIN = 9, разность 9.', 'Solution: MAX = 18, MIN = 9, the difference is 9.']), 'practice'),
+    tag(quiz(['Пайыз', 'Процент', 'Percentage'], ['20 оқушының 5-еуі «5» алды. Бұл неше пайыз?', 'Из 20 учеников 5 получили «5». Сколько это процентов?', '5 of 20 pupils got a 5. What percentage is that?'],
+      [['5%', '5%', '5%'], ['15%', '15%', '15%'], ['25%', '25%', '25%'], ['40%', '40%', '40%']], 2,
+      ['5 ÷ 20 × 100 = 25.', '5 ÷ 20 × 100 = 25.', '5 ÷ 20 × 100 = 25.']), 'check', ['7 минут: үш сұрақ және қорытынды. 2–3 оқушы екі қала туралы қорытындысын айтсын.', '7 минут: три вопроса и итог. Пусть 2–3 ученика скажут вывод о двух городах.', '7 minutes: three questions and the wrap-up. Let 2–3 students give their conclusion about the two cities.']),
+    tag(quiz(['Қорытынды жасау', 'Вывод', 'Drawing a conclusion'], ['Талдаудың соңғы қадамы қандай?', 'Какой последний шаг анализа данных?', 'What is the last step of a data analysis?'],
       [['Деректерді жинау', 'Сбор данных', 'Collecting the data'], ['Сұрақ қою', 'Постановка вопроса', 'Asking the question'], ['Нәтижеден қорытынды жазу', 'Вывод по результату', 'Writing a conclusion from the result'], ['Кестені жою', 'Удаление таблицы', 'Deleting the table']], 2,
-      ['Сұрақ — бастамасы, қорытынды — соңы: нәтиже сұраққа жауап береді.', 'Вопрос — начало, вывод — конец: результат отвечает на вопрос.', 'The question is the start and the conclusion the end: the result answers the question.']),
+      ['Сұрақ — бастамасы, қорытынды — соңы: нәтиже сұраққа жауап береді.', 'Вопрос — начало, вывод — конец: результат отвечает на вопрос.', 'The question is the start and the conclusion the end: the result answers the question.']), 'check'),
+    tag(quiz(['Шекара', 'Граница', 'The boundary'], ['Өту шегі «50 және одан жоғары». Қай формула дұрыс?', 'Проходной балл — «50 и выше». Какая формула верна?', 'The pass mark is “50 and above”. Which formula is right?'],
+      [['=IF(B2>50;1;0)', '=IF(B2>50;1;0)', '=IF(B2>50;1;0)'], ['=IF(B2>=50;1;0)', '=IF(B2>=50;1;0)', '=IF(B2>=50;1;0)'], ['=IF(B2<50;1;0)', '=IF(B2<50;1;0)', '=IF(B2<50;1;0)'], ['=IF(B2=50;1;0)', '=IF(B2=50;1;0)', '=IF(B2=50;1;0)']], 1,
+      ['>= дәл 50-ді де қамтиды.', '>= включает и ровно 50.', '>= takes in exactly 50 too.']), 'check'),
+    reflect(),
   ],
 };
 
