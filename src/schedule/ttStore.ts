@@ -47,7 +47,7 @@ export async function saveBells(me: Me, bells: Bell[]): Promise<void> {
 
 /** Lessons a class has had (live lessons of this teacher; a demo is not a lesson). */
 export async function taughtByClass(me: Me): Promise<Map<string, Set<string>>> {
-  const { data, error } = await sb.from('cf_sessions').select('class_id,lesson_id').eq('teacher_id', me.id).neq('mode', 'demo');
+  const { data, error } = await sb.from('cf_sessions').select('class_id,lesson_id').eq('teacher_id', me.id).not('mode', 'in', '(demo,try)');
   fail(error);
   const m = new Map<string, Set<string>>();
   for (const s of (data || []) as { class_id: string | null; lesson_id: string | null }[]) if (s.class_id && s.lesson_id) m.set(s.class_id, (m.get(s.class_id) || new Set()).add(s.lesson_id));

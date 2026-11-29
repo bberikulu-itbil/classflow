@@ -45,7 +45,7 @@ export async function loadLessonData(meId: string): Promise<LessonData> {
   if (DEMO) { const { lessons, sessions, classes } = demo(); return { lessons, sessions, classes }; }
   const [l, s, c] = await Promise.all([
     sb.from('cf_lessons').select('id,title,subject,class_id').order('updated_at', { ascending: false }),
-    sb.from('cf_sessions').select('*').eq('teacher_id', meId),
+    sb.from('cf_sessions').select('*').eq('teacher_id', meId).neq('mode', 'try'),
     sb.from('classes').select('id,name'),
   ]);
   if (l.error) throw new Error(l.error.message);

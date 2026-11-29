@@ -450,7 +450,7 @@ export function CourseDetailView({ courseId, me }: { courseId: string; me: Me })
     (async () => {
       try {
         const [sessRes, classRes] = await Promise.all([
-          sb.from('cf_sessions').select('*').eq('teacher_id', me.id).neq('status', 'live').order('started_at', { ascending: false }),
+          sb.from('cf_sessions').select('*').eq('teacher_id', me.id).neq('status', 'live').neq('mode', 'try').order('started_at', { ascending: false }),
           sb.from('classes').select('id,name'),
         ]);
         const classNames = new Map((classRes.data || []).map((c: any) => [c.id, c.name]));

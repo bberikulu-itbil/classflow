@@ -278,6 +278,12 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
     <div className="min-h-screen bg-bg text-text flex flex-col">
       {bannerShow && <div className="bg-red-600 text-center font-bold p-2">{bannerText}</div>}
       {hold && <HoldTimer until={hold} lang={lang} onEnd={autoSend} />}
+      {session.mode === 'try' && (
+        <div role="note" data-testid="try-bar" className="flex flex-wrap items-center justify-center gap-2 bg-accent-soft px-3 py-1.5 text-sm font-semibold text-accent">
+          <Icon n="eye" />{pick(lang, 'Оқушы көзімен: жауаптар сыныпқа жетпейді, журналға жазылмайды', 'Глазами ученика: ответы не видны классу и не идут в журнал', 'Student view: answers stay private, nothing goes to the gradebook')}
+          <button className="min-h-[36px] rounded-lg bg-accent px-3 text-on-accent" onClick={async () => { await sb.rpc('cf_try_end').then(() => {}, () => {}); window.close(); window.location.hash = ''; }}>{pick(lang, 'Жабу', 'Закрыть', 'Close')}</button>
+        </div>
+      )}
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2 text-sm sm:px-5">
         <b className="min-w-0 truncate">{session.title}</b>
         <div className="flex items-center gap-2">
@@ -314,7 +320,7 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
       {self && (
         <div data-testid="self-bar" className="flex flex-wrap items-center justify-center gap-2 border-b border-border bg-surface p-2 text-sm">
           <button className={TOP} disabled={cur <= 0} onClick={() => goAhead(cur - 1)}>← {pick(lang, 'Алдыңғы', 'Назад', 'Back')}</button>
-          <span className="font-semibold text-emerald-700">{pick(lang, 'Өз бетіңше өт', 'Проходи сам', 'Self-paced')} · {cur + 1}/{session.slide_count || 0}{session.current_slide !== cur ? ` · ${pick(lang, 'тақтада', 'на доске', 'board')} ${session.current_slide + 1}` : ''}</span>
+          <span className="font-semibold text-success">{pick(lang, 'Өз бетіңше өт', 'Проходи сам', 'Self-paced')} · {cur + 1}/{session.slide_count || 0}{session.current_slide !== cur ? ` · ${pick(lang, 'тақтада', 'на доске', 'board')} ${session.current_slide + 1}` : ''}</span>
           <button className={TOP + ' !border-emerald-700 !bg-emerald-700 !text-white'} disabled={cur >= (session.slide_count || 0) - 1} onClick={() => goAhead(cur + 1)}>{pick(lang, 'Келесі', 'Далее', 'Next')} →</button>
         </div>
       )}

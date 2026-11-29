@@ -241,6 +241,14 @@ export function RemoteView({ sid, me }: { sid: string; me: any; onLogout: () => 
   const lockAll = () => run(() => sb.rpc('cf_lock', { p_session: sid, p_student: null, p_locked: !session.locked }));
   // allow_ask / allow_hand come with migration 063: without the column the rule counts as on
   const ruleOn = (k: string) => k === 'nav' ? !!session.student_nav : k === 'lock' ? !!session.locked : k === 'ask' ? session.allow_ask !== false : k === 'auto' ? !!session.auto_task : k === 'ahead' ? !!session.allow_ahead : k === 'lang' ? session.allow_lang !== false : k === 'self' ? !!session.self_paced : session.allow_hand !== false;
+  /** «Оқушы көзімен»: a private copy of this lesson (090) where the teacher is the only student; it opens in a new tab. */
+  const tryAsStudent = async () => {
+    const w = window.open('', '_blank'); // opened before the await, or the browser blocks it
+    const { data, error } = await sb.rpc('cf_try_session', { p_session: sid });
+    if (error || !data) { w?.close(); alert(error?.message || 'Ашылмады'); return; }
+    const url = location.href.split('#')[0] + '#s/' + data;
+    if (w) w.location.href = url; else location.hash = 's/' + data;
+  };
   const setRule = (k: string, on: boolean) => k === 'nav' ? toggleNav() : k === 'lock' ? lockAll() : run(() => sb.rpc('cf_set_rule', { p_session: sid, p_rule: k, p_on: on }));
   const subsDone = new Set(subs.map(x => x.student_id)).size;
   /** What the class grid shows beside a name: the level reached (L1-L3), ✓ answered, … still working. */
@@ -284,6 +292,7 @@ export function RemoteView({ sid, me }: { sid: string; me: any; onLogout: () => 
           <span className="rounded-md bg-surface-2 px-3 py-2 text-sm whitespace-nowrap"><span className="text-text-secondary">Код </span><b className="font-mono tracking-wider">{spaced(session.join_code)}</b></span>
           <a href={`#board/${sid}`} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-surface-2 px-3 text-sm font-semibold hover:bg-border"><Monitor size={16} aria-hidden="true" />Тақта<span className="sr-only"> (жаңа терезеде)</span></a>
           <button type="button" onClick={() => setShare(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-surface-2 px-3 text-sm font-semibold hover:bg-border"><Share2 size={16} aria-hidden="true" />Бөлісу</button>
+          <button type="button" data-testid="try-student" onClick={tryAsStudent} title="Дәрісті оқушы экранынан өтіп, тапсырмаларды орындап көріңіз. Сыныпқа ештеңе жетпейді." className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-surface-2 px-3 text-sm font-semibold hover:bg-border"><Eye size={16} aria-hidden="true" />Оқушы көзімен<span className="sr-only"> (жаңа терезеде)</span></button>
           {(() => { // which class is joining: the session's class, or the classes the joined students come from
             const joined = [...new Set(parts.map(p => p.class_name).filter(Boolean))] as string[];
             const other = className && joined.some(c => c !== className);

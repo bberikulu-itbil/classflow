@@ -50,7 +50,7 @@ export function TeacherHomeView({ me }: { me: { id: string; full_name: string } 
     const [l, c, s] = await Promise.all([
       sb.from('cf_lessons').select('id,title,class_id').order('updated_at', { ascending: false }),
       sb.from('classes').select('id,name').order('name'),
-      sb.from('cf_sessions').select('id,title,join_code').eq('teacher_id', me.id).eq('status', 'live'),
+      sb.from('cf_sessions').select('id,title,join_code').eq('teacher_id', me.id).eq('status', 'live').neq('mode', 'try'),
     ]);
     if (l.error) throw new Error(l.error.message);
     return { lessons: (l.data || []) as Lesson[], classes: (c.data || []) as Array<{ id: string; name: string }>, live: (s.data || []) as Array<{ id: string; title: string; join_code: string }> };
