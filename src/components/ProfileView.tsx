@@ -9,6 +9,7 @@ import { Button, Card, Field, inputCls } from '../ui';
 import { DEFAULT_PREFS, getPrefs, quartersError, resetPrefs, setPrefs } from '../prefs';
 import type { Prefs, Span } from '../prefs';
 import { RULE_DEFS } from '../views/rules';
+import { InstallCard } from '../ui/InstallCard';
 
 // <input type="date"> needs a year; the stored value is only month-day, so any non-leap year works.
 const toDate = (md: string) => (md ? `${+md.slice(0, 2) >= 9 ? 2001 : 2002}-${md}` : '');
@@ -184,6 +185,7 @@ const Look = () => (
     <Card className="space-y-2"><h2 className="font-semibold">Интерфейс тілі</h2><LangSwitch /></Card>
     <ThemePicker />
     <FontPicker />
+    <InstallCard />
   </div>
 );
 

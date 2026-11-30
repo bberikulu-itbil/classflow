@@ -1,0 +1,16 @@
+{
+  "name": "ClassFlow",
+  "short_name": "ClassFlow",
+  "description": "Сабақ, тақта, пульт және тапсырмалар бір жерде",
+  "lang": "kk",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4F41DC",
+  "icons": [
+    { "src": "brand/classflow-cf-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "brand/classflow-cf-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "brand/classflow-cf-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

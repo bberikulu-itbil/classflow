@@ -12,3 +12,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 );
 
 initUiLang();
+
+// PWA: the app can be installed on a computer or phone; it always loads the live site, so updates need no reinstall
+if ('serviceWorker' in navigator && import.meta.env.PROD) addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
