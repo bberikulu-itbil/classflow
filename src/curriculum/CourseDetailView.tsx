@@ -724,13 +724,14 @@ export function CourseDetailView({ courseId, me }: { courseId: string; me: Me })
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex w-full flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-sm font-semibold"><CalendarDays size={16} aria-hidden="true" className="text-text-muted" />Оқу жылы {year}–{year + 1}</span>
+              <div className="ml-auto flex flex-wrap items-center gap-2">
               {classes.data && classes.data.length > 0 && (() => {
                 const pick = (v: string) => { setCls(v); st.selectClass(v); };
                 const other = [...classes.data, ...MODES].filter(c => !courseClasses.includes(c.id));
                 return (
                   <div role="group" aria-label="Қай сыныппен бастаймыз" className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-surface p-1">
-                    <span className="flex items-center gap-1.5 px-2 text-xs font-semibold text-text-muted"><Users size={14} aria-hidden="true" />Сынып</span>
                     {courseClasses.map(k => (
                       <button key={k} type="button" aria-pressed={cls === k} onClick={() => pick(cls === k ? '' : k)}
                         className={`min-h-[36px] min-w-[3rem] rounded-lg px-3 text-sm font-bold ${cls === k ? 'bg-accent text-on-accent' : 'text-text hover:bg-surface-2'}`}>{pgc.className.get(k)}</button>))}
@@ -750,6 +751,7 @@ export function CourseDetailView({ courseId, me }: { courseId: string; me: Me })
                 <Plus size={16} aria-hidden="true" />
                 <span>Модуль қосу</span>
               </Button>
+            </div>
             </div>
           </div>
 

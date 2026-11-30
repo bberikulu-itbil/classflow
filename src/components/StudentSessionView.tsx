@@ -267,7 +267,14 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
     taskRef.current = null; setHold(null); refresh();
   };
   /** The variant's text in the student's language (`qtext` of the slide: prompts and options without answers, same order as the variants). */
-  const vText = (t: any): { prompt?: string; options?: string[] } | undefined => (t?.variant && t.level == null && Array.isArray(slide.qtext) ? slide.qtext[t.variant.charCodeAt(0) - 65] : undefined);
+  // the task row keeps the options in Kazakh; the slide carries them in every language, so show those (the answer is an index either way)
+  const lslide = tr(slide, lang);
+  const vText = (t: any): { prompt?: string; options?: string[] } | undefined => {
+    const q = lslide.qtext ?? slide.qtext;
+    return t?.variant && t.level == null && Array.isArray(q) ? q[t.variant.charCodeAt(0) - 65] : undefined;
+  };
+  const optsOf = (t: any): string[] => { const v = vText(t)?.options; if (v) return v;
+    const o = lslide.options; return Array.isArray(o) && Array.isArray(t?.options) && o.length === t.options.length && !t.variant ? o : t?.options ?? []; };
   const submitAnswer = async (ans: string, meta: any = null) => {
     if (!task) return;
     await sb.rpc('cf_submit', { p_task: task.id, p_answer: ans, p_meta: meta });
@@ -428,7 +435,7 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
       <div className="max-w-3xl mx-auto w-full p-4">
         {hasLevels || hasCrit ? null : !task && slide.type === 'quiz' && Array.isArray(slide.options) ? (
           <div data-testid="quiz-preview" className="grid gap-2">
-            {slide.options.map((o: string, i: number) => <div key={i} className="rounded-2xl border border-border bg-surface p-4 text-left text-lg">{String.fromCharCode(65 + i)}. {o}</div>)}
+            {(Array.isArray(lslide.options) ? lslide.options : slide.options).map((o: string, i: number) => <div key={i} className="rounded-2xl border border-border bg-surface p-4 text-left text-lg">{String.fromCharCode(65 + i)}. {o}</div>)}
             <p className="text-sm text-text-muted">{pick(lang, 'Мұғалім тапсырманы ашқанда жауап бересің.', 'Ответишь, когда учитель откроет вопрос.', 'You can answer when the teacher opens the question.')}</p>
           </div>
         ) : !task ? (
@@ -443,7 +450,7 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
               <div className="mt-2 p-2 rounded-xl bg-emerald-950 text-sm">
                 {(() => {
                   const a = task.reveal.answer ?? task.reveal.correct;
-                  const txt = typeof a === 'number' && task.options ? task.options[a] : Array.isArray(a) ? a.join(' / ') : a;
+                  const txt = typeof a === 'number' && task.options ? optsOf(task)[a] : Array.isArray(a) ? a.join(' / ') : a;
                   return (
                     <>
                       {txt != null && <div>✔ Дұрыс жауап: <b>{String(txt)}</b></div>}
@@ -461,7 +468,7 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
             {task.variant && task.level == null && <div data-testid="my-variant" className="rounded-2xl border-2 border-violet-400 bg-violet-50 p-4">
               <div className="text-xs font-bold uppercase tracking-wide text-violet-700">{pick(lang, 'Сенің нұсқаң', 'Твой вариант', 'Your variant')}: {task.variant}</div>
               <p className="mt-1 whitespace-pre-wrap text-lg font-semibold text-slate-900">{vText(task)?.prompt ?? task.prompt}</p></div>}
-            {(vText(task)?.options ?? task.options ?? []).map((o: string, i: number) => (
+            {optsOf(task).map((o: string, i: number) => (
               <button
                 key={i}
                 className="p-4 rounded-2xl bg-slate-800 hover:bg-blue-700 text-left text-lg border border-slate-600 cursor-pointer"
