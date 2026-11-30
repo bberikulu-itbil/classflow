@@ -515,6 +515,16 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
             </button>
           </div>
         )}
+        {viewing === null && session.slide_count > 0 && cur >= session.slide_count - 1 && session.mode !== 'try' && (
+          <div data-testid="end-card" className="mt-6 flex flex-col items-center gap-3 rounded-2xl border border-border bg-surface p-5 text-center">
+            <p className="text-lg font-bold">🎉 {pick(lang, 'Сабақтың соңғы слайды', 'Последний слайд урока', 'The last slide of the lesson')}</p>
+            <p className="text-sm text-text-secondary">{pick(lang, 'Тапсырмалардың бәрін жібердің бе? Жіберсең, сабақтан шығып, келесі сабаққа кіре аласың.', 'Все задания отправлены? Тогда можно выйти из урока и войти в следующий.', 'Sent every task? Then you can leave and join the next lesson.')}</p>
+            <button data-testid="end-leave" className="min-h-[48px] rounded-xl bg-accent px-6 font-bold text-on-accent hover:opacity-90"
+              onClick={async () => { if (session.mode !== 'practice') await sb.rpc('cf_leave', { p_session: sid }).then(() => {}, () => {}); window.location.hash = session.mode === 'practice' ? 'courses' : ''; }}>
+              {pick(lang, 'Сабақтан шығу', 'Выйти из урока', 'Leave the lesson')}
+            </button>
+          </div>
+        )}
       </div>
       </>)}
 
