@@ -52,13 +52,23 @@ export function LoginView({ onLogin }: { onLogin: () => void }) {
       .catch(e => setError(e.message));
   }, [mode]);
 
+  // One sign-in at a time. The whole school reaches the server from one address, so repeated clicks while it is slow
+  // hit the sign-in rate limit (429), and every retry made it worse (2026-11-30). Only a wrong password says «қате».
+  const [wait, setWait] = useState(0);
+  useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait(w => w - 1), 1000); return () => clearTimeout(t); }, [wait]);
   const go = async () => {
+    if (busy || wait > 0) return;
     setError('');
     setInfo('');
+    setBusy(true);
     const email = user.includes('@') ? user.trim() : `${user.trim().toLowerCase()}@${CF.emailDomain}`;
-    const { data, error: err } = await sb.auth.signInWithPassword({ email, password: pass });
+    const { data, error: err } = await sb.auth.signInWithPassword({ email, password: pass }).catch(e => ({ data: { user: null }, error: e } as any));
+    setBusy(false);
     if (err || !data.user) {
-      setError('Логин немесе құпиясөз қате');
+      const st = (err as any)?.status, code = (err as any)?.code;
+      if (st === 429 || code === 'over_request_rate_limit') { setWait(30); setError('Қазір көп адам бірден кіріп жатыр. 30 секунд күтіп, бір рет басыңыз.'); }
+      else if (code === 'invalid_credentials' || st === 400) setError('Логин немесе құпиясөз қате');
+      else { setWait(15); setError('Сервер жауап бермеді. Сәлден кейін бір рет қайталаңыз.'); }
       return;
     }
     const { data: prof } = await sb.from('profiles').select('id').eq('id', data.user.id).maybeSingle();
@@ -129,9 +139,9 @@ export function LoginView({ onLogin }: { onLogin: () => void }) {
             placeholder="Құпиясөз"
             value={pass}
             onChange={e => setPass(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && go()}
+            onKeyDown={e => e.key === 'Enter' && !e.repeat && go()}
           />
-          <LiquidButton size="xl" className="w-full" onClick={go}>Кіру</LiquidButton>
+          <LiquidButton size="xl" className="w-full" disabled={busy || wait > 0} onClick={go}>{busy ? 'Кіруде…' : wait > 0 ? `Күтіңіз… ${wait}` : 'Кіру'}</LiquidButton>
           <p className="text-center text-sm text-text-secondary">Аккаунтыңыз жоқ па?{' '}
             <button data-testid="to-register" className="min-h-[44px] font-bold text-accent hover:underline cursor-pointer" onClick={() => { setMode('up'); setError(''); setInfo(''); }}>Тіркеліңіз</button></p>
         </>
