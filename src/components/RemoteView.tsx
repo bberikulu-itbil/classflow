@@ -98,7 +98,9 @@ export function RemoteView({ sid, me }: { sid: string; me: any; onLogout: () => 
       if (lbRes.data) setLeaderboard(lbRes.data);
       if (gsRes.data) setGroupScores(gsRes.data);
 
-      const activeTask = sRes.data?.active_task_id ? (await sb.from('cf_tasks').select('*').eq('id', sRes.data.active_task_id).single()).data : null;
+      // «өз бетімен өту»: every task is open and none is active, so the answers shown are those of the task on the teacher's slide
+      const activeTask = sRes.data?.active_task_id ? (await sb.from('cf_tasks').select('*').eq('id', sRes.data.active_task_id).single()).data
+        : sRes.data?.self_paced ? (await sb.from('cf_tasks').select('*').eq('session_id', sid).eq('slide_index', sRes.data.current_slide).order('level', { nullsFirst: true }).order('variant').order('opened_at', { ascending: false }).limit(1)).data?.[0] ?? null : null;
       setTask(activeTask);
       if (activeTask?.level == null && activeTask?.variant) { // quiz variants: one task per variant, answers of all of them
         const batch = (await sb.from('cf_tasks').select('id,variant,options').eq('session_id', sid).eq('slide_index', activeTask.slide_index).eq('opened_at', activeTask.opened_at)).data || [];
@@ -118,7 +120,7 @@ export function RemoteView({ sid, me }: { sid: string; me: any; onLogout: () => 
         const cls = (await sb.from('classes').select('name').eq('id', sRes.data.class_id)).data;
         if (cls && cls[0]) setClassName(cls[0].name);
       }
-      if (activeTask && activeTask.status === 'open' && activeTask.time_limit) {
+      if (activeTask && activeTask.status === 'open' && activeTask.time_limit && !sRes.data?.self_paced) {
         clearTimeout(autoTRef.current);
         const left = new Date(activeTask.opened_at).getTime() + activeTask.time_limit * 1000 - Date.now();
         autoTRef.current = setTimeout(() => { sb.rpc('cf_close_task', { p_task: activeTask.id }).then(refresh, () => {}); }, Math.max(0, left) + 1500);
@@ -468,7 +470,7 @@ export function RemoteView({ sid, me }: { sid: string; me: any; onLogout: () => 
                 </details>
             )}
 
-            {tab === 'subs' && (!task ? <EmptyState icon="✅" text="Белсенді тапсырма жоқ. Тест не тапсырма слайдында «Тапсырма жіберу» батырмасын басыңыз." /> : lvTasks.length ? (
+            {tab === 'subs' && (!task ? <EmptyState icon="✅" text={session?.self_paced ? '«Өз бетімен өту» қосулы: бұл слайдта тапсырма жоқ. Жауаптарды көру үшін тапсырма слайдына өтіңіз.' : 'Белсенді тапсырма жоқ. Тест не тапсырма слайдында «Тапсырма жіберу» батырмасын басыңыз.'} /> : lvTasks.length ? (
               <div className="overflow-x-auto" data-testid="levels-matrix">
                 <table className="w-full text-sm">
                   <caption className="sr-only">Деңгейлер бойынша жауаптар</caption>
