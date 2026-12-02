@@ -107,6 +107,7 @@ function ExamItem({ l, onTake }: { l: L; onTake: () => void }) {
 }
 
 /** Taking an exam: the questions of my variant on one page, a countdown to the closing time, one submission. */
+import { shuffled } from './shuffle';
 type ExamData = { title?: string; closes_at: string | null; slides: any[] };
 /** `load` / `submit` replace the server calls (the teacher's demo run: their own variant, scored in the browser, nothing saved). */
 export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; back: () => void; onDone?: () => void;
@@ -124,7 +125,8 @@ export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; b
   const backBtn = <button type="button" onClick={back} className="inline-flex min-h-[44px] items-center gap-1 text-sm text-accent underline"><ArrowLeft size={16} aria-hidden="true" />Курсқа оралу</button>;
   if (q.loading && !q.data) return <div className="space-y-3">{backBtn}<Skeleton /></div>;
   if (q.error) return <div className="space-y-3">{backBtn}<ErrorBox message={q.error} onRetry={q.reload} /></div>;
-  const items = (q.data?.slides || []).map((s, i) => ({ s: tr(s, lang) as any, i })).filter(x => x.s.type === 'quiz' || (x.s.type === 'task' && !x.s.criteria && !x.s.levels && !x.s.sql));
+  const items = shuffled((q.data?.slides || []).map((s, i) => ({ s: tr(s, lang) as any, i })).filter(x => x.s.type === 'quiz' || (x.s.type === 'task' && !x.s.criteria && !x.s.levels && !x.s.sql)), key);
+  const intro = (q.data?.slides || []).map(s => tr(s, lang) as any).find(s => s.intro);
   const left = q.data?.closes_at ? new Date(q.data.closes_at).getTime() - now : null;
   const send = async () => {
     setBusy(true); setErr('');
@@ -147,6 +149,7 @@ export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; b
           {left !== null && <span className={`rounded-lg px-2 py-1 font-mono text-sm font-bold ${left < 60000 ? 'bg-danger text-white' : 'bg-surface'}`}>{left > 0 ? `${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}` : '0:00'}</span>}
           <button type="button" onClick={flip} aria-label={`Тіл: ${LANG_LABEL[lang]}`} className="inline-flex min-h-[40px] items-center gap-1 rounded-md border border-border bg-surface px-2 text-sm"><Languages size={15} aria-hidden="true" />{LANG_LABEL[lang]}</button>
         </div>
+        {intro && <p className="w-full rounded-lg bg-accent-soft p-2 text-sm">{(intro.bullets || []).join(' ')}</p>}
         <nav aria-label="Тапсырмалар" className="flex flex-wrap gap-1.5">
           {items.map((y, k) => (
             <button key={y.i} type="button" onClick={() => go(k)} aria-current={k === at ? 'step' : undefined} aria-label={`${k + 1}-тапсырма${done(y) ? ', жауап бар' : ''}`}
@@ -167,6 +170,7 @@ export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; b
         <Card key={x.i} className="space-y-2">
           <p className="text-xs font-bold text-text-muted">{at + 1} / {items.length} · {x.s.title}{x.s.variant ? ` · нұсқа ${x.s.variant}` : ''}</p>
           <p className="whitespace-pre-wrap font-semibold">{x.s.prompt || x.s.q}</p>
+          {x.s.code && <pre className="overflow-x-auto rounded-lg border border-border bg-surface-2 p-3 font-mono text-sm">{x.s.code}</pre>}
           {x.s.widget && <Suspense fallback={<Skeleton />}><LabWidget w={x.s.widget} lang={lang} /></Suspense>}
           {x.s.match ? <Match m={x.s.match} value={ans[x.i] ?? ''} onChange={v => setAns(a => ({ ...a, [x.i]: v }))} label={x.s.title} />
           : x.s.type === 'quiz' ? (
