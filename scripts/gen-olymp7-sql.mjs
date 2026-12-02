@@ -1,24 +1,20 @@
 // Writes supabase/092_olymp7_district.sql from src/lessons/olymp7/district2026.json. Run: node scripts/gen-olymp7-sql.mjs
 // Course «Олимпиада 7» (made if missing, owned by the teacher of «Informatics 7th grade»), module «Республикалық олимпиаданың
 // аудандық кезеңі», one exam lesson: 30 tests in Kazakh and Russian, 1/2/3 points (50 in all).
-// Each test has 4 variants with the options in another order (the student's variant is picked by cf_exam_pick);
-// `shuffle` groups the tests by points, and the exam page shows each group in a different order per student.
+// The tests and options exactly as in the paper (no variants); `shuffle` groups the tests by points, and the exam page
+// shows each group in a different order per student.
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const D = JSON.parse(readFileSync('src/lessons/olymp7/district2026.json', 'utf8'));
-const PERM = [[0, 1, 2, 3, 4], [2, 4, 1, 0, 3], [4, 3, 0, 2, 1], [1, 0, 3, 4, 2]]; // variant A keeps the paper's order
 const PTS = { 1: ['1 ұпай', '1 балл'], 2: ['2 ұпай', '2 балла'], 3: ['3 ұпай', '3 балла'] };
 
 const slides = D.questions.map(q => {
   assert.equal(q.options.length, 5, `question ${q.n}`);
-  const vars = PERM.map(p => ({ options: p.map(k => q.options[k]), answer: p.indexOf(q.answer) }));
-  for (const v of vars) assert.equal(v.options[v.answer], q.options[q.answer], `question ${q.n}: the key follows the shuffle`);
   return {
-    type: 'quiz', pageType: 'interactive', templateId: 'single-choice', kind: 'check', title: PTS[q.points][0], prompt: q.kk, points: q.points,
-    shuffle: q.points, ...(q.code ? { code: q.code } : {}), n: q.n,
-    qvariants: vars.map(v => ({ prompt: q.kk, options: v.options, answer: v.answer })), qtext: vars.map(v => ({ prompt: q.kk, options: v.options })),
-    ru: { title: PTS[q.points][1], prompt: q.ru, qtext: vars.map(v => ({ prompt: q.ru, options: v.options })) },
+    type: 'quiz', pageType: 'interactive', templateId: 'single-choice', kind: 'check', title: PTS[q.points][0], prompt: q.kk, options: q.options, answer: q.answer,
+    points: q.points, shuffle: q.points, ...(q.code ? { code: q.code } : {}), n: q.n,
+    ru: { title: PTS[q.points][1], prompt: q.ru, options: q.options },
   };
 });
 assert.equal(slides.reduce((s, x) => s + x.points, 0), 50);
