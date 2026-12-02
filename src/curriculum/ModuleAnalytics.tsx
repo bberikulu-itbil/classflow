@@ -32,6 +32,8 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
   const [grade, setGrade] = useState<Col | null>(null);
   const [peek, setPeek] = useState<{ col: Col; student: string; name: string } | null>(null);
   const [tick, setTick] = useState(0);
+  /** БЖБ of this module: lesson id → student → latest result */
+  const [exams, setExams] = useState<{ id: string; res: Map<string, { points: number; max: number }> }[]>([]);
 
   useEffect(() => {
     if (!modId) return;
@@ -40,6 +42,9 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
       const [r, s] = await Promise.all([sb.rpc('cf_module_results', { p_module: modId }), sb.rpc('cf_module_task_stats', { p_module: modId })]);
       if (r.error) { setErr(r.error.message); setRows([]); return; }
       setErr(''); setRows((r.data || []) as Row[]); setStats(((s.data || []) as Stat[]));
+      const ex = ((await sb.from('cf_curr_lessons').select('lesson_id').eq('module_id', modId).eq('exam', true)).data || []).map(x => x.lesson_id as string);
+      const res = ex.length ? (await sb.from('cf_exam_results').select('lesson_id,student_id,points,max_points,submitted_at').in('lesson_id', ex).order('submitted_at')).data || [] : [];
+      setExams(ex.map(id => ({ id, res: new Map(res.filter(x => x.lesson_id === id).map(x => [x.student_id as string, { points: x.points as number, max: x.max_points as number }])) }))); // ordered by time: the latest attempt wins
     })();
   }, [modId, tick, reloadKey]);
 
@@ -136,6 +141,7 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
                             className="w-full rounded-md px-1 py-1 hover:bg-surface-2 cursor-pointer">{titleOf(c.lesson_id).split(' ')[0]}<span className="block text-[10px] font-normal text-text-muted">{day(c.started_at).slice(0, 5)}</span></button>
                         </th>
                       ))}
+                      {exams.map(e => <th key={e.id} title={titleOf(e.id)} className="min-w-[3.5rem] border-l-2 border-accent/40 px-1 font-semibold text-accent">БЖБ<span className="block text-[10px] font-normal text-text-muted">{titleOf(e.id).split(' ')[0]}</span></th>)}
                       <th className="px-1 text-right font-semibold">Орташа</th><th className="px-1 font-semibold">Үрдіс</th>
                     </tr>
                   </thead>
@@ -154,6 +160,8 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
                               </td>
                             );
                           })}
+                          {exams.map(e => { const x = e.res.get(id), p = x && x.max > 0 ? Math.round(pctOf(x.points, x.max)) : undefined;
+                            return <td key={e.id} className="border-l-2 border-accent/40 p-0.5"><div aria-label={`${name}, ${titleOf(e.id)}: ${x ? `${x.points} / ${x.max}` : 'тапсырмады'}`} className="grid h-8 place-items-center rounded-md text-xs font-bold tabular-nums" style={{ background: p === undefined ? '#E2E8F0' : heat(p), color: '#0f172a' }}>{x ? `${x.points}/${x.max}` : '—'}</div></td>; })}
                           <td className="px-1 text-right font-black tabular-nums">{got.length ? `${avgOf(got)}%` : '—'}</td>
                           <td className="px-1 text-center">{t > 0 ? <ArrowUpRight size={16} className="inline text-success" aria-label="өсуде" /> : t < 0 ? <ArrowDownRight size={16} className="inline text-danger" aria-label="төмендеуде" /> : <Minus size={14} className="inline text-text-muted" aria-label="тұрақты" />}</td>
                         </tr>
@@ -161,12 +169,14 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
                     })}
                     <tr className="border-t border-border text-xs text-text-secondary">
                       <td className="sticky left-0 bg-surface py-1.5 font-semibold">Сынып орташасы</td>
-                      {colAvg.map((a, j) => <td key={j} className="text-center font-bold">{a}%</td>)}<td /><td />
+                      {colAvg.map((a, j) => <td key={j} className="text-center font-bold">{a}%</td>)}
+                      {exams.map(e => { const ps = students.map(([id]) => e.res.get(id)).filter((x): x is { points: number; max: number } => !!x && x.max > 0).map(x => pctOf(x.points, x.max));
+                        return <td key={e.id} className="border-l-2 border-accent/40 text-center font-bold">{ps.length ? `${avgOf(ps)}%` : '—'}</td>; })}<td /><td />
                     </tr>
                   </tbody>
                 </table>
               </div>
-              <p className="text-[11px] text-text-muted">Сабақ атауын бассаңыз — бағалау терезесі (балл, персентиль, журналға жіберу); ұяшықты бассаңыз — оқушының жауаптары.</p>
+              <p className="text-[11px] text-text-muted">Сабақ атауын бассаңыз — бағалау терезесі (балл, персентиль, журналға жіберу); ұяшықты бассаңыз — оқушының жауаптары. БЖБ бағандары «Орташа»-ға кірмейді: олар — ұпай / ең көп ұпай.</p>
             </div>
 
             <div className="space-y-4">
