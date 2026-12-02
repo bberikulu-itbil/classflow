@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, BookOpen, ChevronDown, ClipboardCheck, Clock, DoorOpen, HelpCircle, Minus, Target, Trash2, TrendingUp, Users, X } from 'lucide-react';
+import { ExamPaperDialog } from './ExamPanel';
 import { sb } from '../config';
 import { addCol, setMark } from '../journal/store';
 import { quarterOf, schoolYear } from '../lessons/model';
@@ -32,6 +33,7 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
   const [grade, setGrade] = useState<Col | null>(null);
   const [peek, setPeek] = useState<{ col: Col; student: string; name: string } | null>(null);
   const [tick, setTick] = useState(0);
+  const [paper, setPaper] = useState<{ lessonId: string; student: string; name: string } | null>(null);
   /** БЖБ of this module: lesson id → student → latest result */
   const [exams, setExams] = useState<{ id: string; res: Map<string, { points: number; max: number }> }[]>([]);
 
@@ -161,7 +163,7 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
                             );
                           })}
                           {exams.map(e => { const x = e.res.get(id), p = x && x.max > 0 ? Math.round(pctOf(x.points, x.max)) : undefined;
-                            return <td key={e.id} className="border-l-2 border-accent/40 p-0.5"><div aria-label={`${name}, ${titleOf(e.id)}: ${x ? `${x.points} / ${x.max}` : 'тапсырмады'}`} className="grid h-8 place-items-center rounded-md text-xs font-bold tabular-nums" style={{ background: p === undefined ? '#E2E8F0' : heat(p), color: '#0f172a' }}>{x ? `${x.points}/${x.max}` : '—'}</div></td>; })}
+                            return <td key={e.id} className="border-l-2 border-accent/40 p-0.5"><button type="button" disabled={!x} onClick={() => setPaper({ lessonId: e.id, student: id, name })} aria-label={`${name}, ${titleOf(e.id)}: ${x ? `${x.points} / ${x.max}` : 'тапсырмады'}`} className="grid h-8 w-full place-items-center rounded-md text-xs font-bold tabular-nums enabled:cursor-pointer enabled:hover:ring-2 enabled:hover:ring-accent" style={{ background: p === undefined ? '#E2E8F0' : heat(p), color: '#0f172a' }}>{x ? `${x.points}/${x.max}` : '—'}</button></td>; })}
                           <td className="px-1 text-right font-black tabular-nums">{got.length ? `${avgOf(got)}%` : '—'}</td>
                           <td className="px-1 text-center">{t > 0 ? <ArrowUpRight size={16} className="inline text-success" aria-label="өсуде" /> : t < 0 ? <ArrowDownRight size={16} className="inline text-danger" aria-label="төмендеуде" /> : <Minus size={14} className="inline text-text-muted" aria-label="тұрақты" />}</td>
                         </tr>
@@ -213,6 +215,7 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
 
       {grade && <GradeDialog me={me} courseId={courseId} col={grade} classId={cur} title={titleOf(grade.lesson_id)} rows={mine.filter(r => `${r.session_id}:${r.lesson_id}` === grade.key)}
         onClose={() => setGrade(null)} onDeleted={() => { setGrade(null); setTick(n => n + 1); onChanged?.(); }} />}
+      {paper && <ExamPaperDialog lessonId={paper.lessonId} studentId={paper.student} name={paper.name} title={titleOf(paper.lessonId)} onClose={() => setPaper(null)} />}
       {peek && <Answers col={peek.col} student={peek.student} name={peek.name} title={titleOf(peek.col.lesson_id)} onClose={() => setPeek(null)} />}
     </section>
   );

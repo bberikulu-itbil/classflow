@@ -30,6 +30,46 @@ function paper(slides: any[], r: Res) {
 const when = (iso: string) => new Date(iso).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const live = (e: Exam) => !e.closes_at || new Date(e.closes_at) > new Date();
 
+type Sc = { exam_id: string; student_id: string; sheet: number; strokes: Sheet };
+/** One student's paper: each task with the answer and the right one, then the scratch sheets. */
+function Paper({ slides, r, scratch }: { slides: any[]; r: Res; scratch: Sc[] }) {
+  return <>
+    <ol className="space-y-1.5 rounded-xl bg-surface-2 p-3">{paper(slides, r).map(p => (
+      <li key={p.d.i} className={`rounded-lg border-l-4 bg-surface p-2 ${p.d.ok ? 'border-success' : p.d.pts > 0 ? 'border-warning' : 'border-danger'}`}>
+        <div className="flex flex-wrap items-baseline gap-2"><b>{p.title}</b>{p.d.v && <span className="rounded bg-accent-soft px-1.5 text-xs font-bold text-on-accent-soft">нұсқа {p.d.v}</span>}<span className="ml-auto font-bold tabular-nums">{p.d.pts} / {p.d.max}</span></div>
+        {p.prompt && <p className="text-xs text-text-secondary">{p.prompt}</p>}
+        <p className="mt-0.5 font-mono text-sm">Жауабы: <b className={p.d.ok ? 'text-success' : 'text-danger'}>{p.mine || '— жоқ'}</b>{!p.d.ok && <> · дұрысы: <b>{p.right}</b></>}</p>
+      </li>))}</ol>
+    {(() => { const sh = scratch.filter(x => x.strokes?.length); return sh.length ? <div className="mt-2">
+      <p className="mb-1 text-xs font-bold text-text-secondary">Шимай қағаз: {sh.length} парақ</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{sh.map(x => <ScratchView key={x.sheet} sheet={x.strokes} className="w-full" />)}</div></div> : null; })()}
+  </>;
+}
+
+/** The paper of one student in one БЖБ (its latest attempt), opened from the module analytics. */
+export function ExamPaperDialog({ lessonId, studentId, name, title, onClose }: { lessonId: string; studentId: string; name: string; title: string; onClose: () => void }) {
+  const [d, setD] = useState<{ slides: any[]; r: Res | null; scratch: Sc[] } | null>(null);
+  useEffect(() => { void (async () => {
+    const [l, r] = await Promise.all([sb.from('cf_lessons').select('slides').eq('id', lessonId).maybeSingle(),
+      sb.from('cf_exam_results').select('exam_id,student_id,points,max_points,submitted_at,answers,detail').eq('lesson_id', lessonId).eq('student_id', studentId).order('submitted_at', { ascending: false }).limit(1)]);
+    const res = ((r.data || []) as Res[])[0] || null;
+    const sc = res ? (await sb.from('cf_exam_scratch').select('exam_id,student_id,sheet,strokes').eq('exam_id', res.exam_id).eq('student_id', studentId).order('sheet')).data || [] : [];
+    setD({ slides: (l.data as any)?.slides || [], r: res, scratch: sc as Sc[] });
+  })(); }, [lessonId, studentId]);
+  useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={`${name}: ${title}`} onClick={e => e.stopPropagation()} className="max-h-[90vh] w-full max-w-3xl overflow-auto rounded-2xl bg-surface p-5 text-text shadow-pop">
+        <div className="mb-3 flex items-start gap-2">
+          <div className="flex-1"><h3 className="text-lg font-black">{name}</h3><p className="text-sm text-text-secondary">{title}{d?.r ? ` · ${d.r.points} / ${d.r.max_points} · ${when(d.r.submitted_at)}` : ''}</p></div>
+          <button type="button" onClick={onClose} aria-label="Жабу" className="grid h-10 w-10 place-items-center rounded-lg hover:bg-surface-2 cursor-pointer"><X size={18} aria-hidden="true" /></button>
+        </div>
+        {!d ? <p className="text-sm text-text-muted">Жүктелуде…</p> : !d.r ? <p className="text-sm text-text-muted">Нәтиже табылмады.</p> : <Paper slides={d.slides} r={d.r} scratch={d.scratch} />}
+      </div>
+    </div>
+  );
+}
+
 export function ExamDialog({ lessonId, title, onClose }: { lessonId: string; title: string; onClose: () => void }) {
   const [classes, setClasses] = useState<{ id: string; name: string }[]>([]);
   const [cls, setCls] = useState(''), [mins, setMins] = useState(45);
@@ -127,15 +167,7 @@ export function ExamDialog({ lessonId, title, onClose }: { lessonId: string; tit
                     className="grid h-9 w-9 place-items-center rounded-lg hover:bg-surface-2 cursor-pointer">{open === k ? <ChevronDown size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}</button></td>
                 </tr>,
                 open === k && <tr key={k + ':p'}><td colSpan={7} className="pb-3">
-                  <ol className="space-y-1.5 rounded-xl bg-surface-2 p-3">{paper(slides, r).map(p => (
-                    <li key={p.d.i} className={`rounded-lg border-l-4 bg-surface p-2 ${p.d.ok ? 'border-success' : p.d.pts > 0 ? 'border-warning' : 'border-danger'}`}>
-                      <div className="flex flex-wrap items-baseline gap-2"><b>{p.title}</b>{p.d.v && <span className="rounded bg-accent-soft px-1.5 text-xs font-bold text-on-accent-soft">нұсқа {p.d.v}</span>}<span className="ml-auto font-bold tabular-nums">{p.d.pts} / {p.d.max}</span></div>
-                      {p.prompt && <p className="text-xs text-text-secondary">{p.prompt}</p>}
-                      <p className="mt-0.5 font-mono text-sm">Жауабы: <b className={p.d.ok ? 'text-success' : 'text-danger'}>{p.mine || '— жоқ'}</b>{!p.d.ok && <> · дұрысы: <b>{p.right}</b></>}</p>
-                    </li>))}</ol>
-                  {(() => { const sh = scratch.filter(x => x.exam_id === r.exam_id && x.student_id === r.student_id && x.strokes?.length); return sh.length ? <div className="mt-2">
-                    <p className="mb-1 text-xs font-bold text-text-secondary">Шимай қағаз: {sh.length} парақ</p>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{sh.map(x => <ScratchView key={x.sheet} sheet={x.strokes} className="w-full" />)}</div></div> : null; })()}
+                  <Paper slides={slides} r={r} scratch={scratch.filter(x => x.exam_id === r.exam_id && x.student_id === r.student_id)} />
                   {mine.some(x => x.kind !== 'start') && <p className="mt-2 text-xs text-text-secondary"><b>Назардан тыс:</b> {mine.filter(x => x.kind !== 'start' && (x.ms === null || x.kind === 'paste')).map(x => `${clock(x.at)} ${KIND[x.kind] || x.kind}`).join(' · ')}</p>}
                 </td></tr>,
               ];
