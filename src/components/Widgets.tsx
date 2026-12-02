@@ -1,6 +1,7 @@
 import { rich } from '../lessons/spoil';
 import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { runPy, norm, sha256 } from '../utils/pyodide';
+import { runCpp } from '../utils/cpp';
 import { CanvasSlide } from '../lessons/canvas';
 import { KindBadge } from '../lessons/kinds';
 import { designSlide } from '../lessons/sheetsLab/cv';
@@ -236,11 +237,14 @@ export function CodeIDE({ s, o = {} }: { s: any; o?: any }) {
   const [hintsShown, setHintsShown] = useState<string[]>([]);
 
   const checks = s.checks || s.tests || [];
+  const cpp = s.lang === 'cpp';
+  // C++ runs on the server in one request for all inputs; Python runs in the browser one input at a time.
+  const runAll = (inputs: string[]) => cpp ? runCpp(code, inputs) : Promise.all(inputs.map(x => runPy(code, x)));
 
   const handleRun = async () => {
     setBusy(true);
-    setCons('⏳ Орындалуда (алғашқыда Python жүктеледі)...');
-    const r = await runPy(code, stdin.replace(/\\n/g, '\n'));
+    setCons(cpp ? '⏳ Компиляция және орындау (серверде)...' : '⏳ Орындалуда (алғашқыда Python жүктеледі)...');
+    const [r] = await runAll([stdin.replace(/\\n/g, '\n')]);
     setCons(r.out || '(шығыс жоқ)');
     setBusy(false);
   };
@@ -255,8 +259,9 @@ export function CodeIDE({ s, o = {} }: { s: any; o?: any }) {
     const rows = [];
     let passed = 0;
     let lastOut = '';
-    for (const c of checks) {
-      const r = await runPy(code, c.input);
+    const outs = cpp ? await runAll(checks.map((c: any) => c.input || '')) : null;
+    for (const [ci, c] of checks.entries()) {
+      const r = outs ? outs[ci] : await runPy(code, c.input);
       lastOut = r.out;
       const ok = r.ok && (await sha256(norm(r.out))) === c.h;
       if (ok) passed++;
@@ -367,7 +372,7 @@ export function CodeIDE({ s, o = {} }: { s: any; o?: any }) {
           <button disabled={busy || !o.canSubmit} onClick={handleSubmit} className={`${BTN_P} disabled:opacity-50`}>
             Тексеру және тапсыру
           </button>
-          <span className="text-xs text-slate-500 self-center">main.py</span>
+          <span className="text-xs text-slate-500 self-center">{cpp ? 'main.cpp · C++17' : 'main.py'}</span>
         </div>
         <div className="flex flex-1 min-h-[16rem] relative">
           <textarea
@@ -387,7 +392,7 @@ export function CodeIDE({ s, o = {} }: { s: any; o?: any }) {
           value={stdin}
           onChange={e => setStdin(e.target.value)}
           className="w-full px-2 py-1 bg-[#111C33] text-[#E2E8F5] text-xs font-mono outline-none border-t border-slate-800"
-          placeholder="stdin (input() үшін, жолдарды \n-мен бөл)"
+          placeholder={cpp ? 'stdin (cin үшін, жолдарды \\n-мен бөл)' : 'stdin (input() үшін, жолдарды \\n-мен бөл)'}
         />
         <pre className="p-3 bg-black text-xs text-[#E2E8F5] whitespace-pre-wrap min-h-[5rem] max-h-48 overflow-auto">{cons}</pre>
         <div className="p-2 bg-slate-900 border-t border-slate-800">{res}</div>

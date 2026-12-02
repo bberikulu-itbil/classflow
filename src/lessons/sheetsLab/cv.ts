@@ -16,7 +16,9 @@ const SHADOW = { x: 0, y: 2.5, blur: 9, color: 'rgba(15,23,42,0.13)' };
 
 /** Pictures in public/lec (see scripts/gen-sheetslab-art.mjs): name -> viewBox height (the width is always 640). A lesson names the picture of a slide with `art`. */
 export const ART_H: Record<string, number> = { anatomy: 420, range: 380, recalc: 330, formula: 380, copy: 380, refs: 400, functions: 380, charts: 330, ifflow: 330, wallet: 380, salary: 330, hero: 420, stats: 360, countif: 360, steps: 330, analysis: 330, gdocs: 380, tabletools: 360, timetable: 380, collab: 360, mergewrap: 400, cfpanel: 380, cfformula: 360, chartsteps: 330, nestedif: 380, toolbar: 260, formats: 380,
-  'dollar-bug': 360, 'compare-ops': 330, 'receipt-flow': 400, 'pct-grid': 330, 'pct-two': 330, 'pct-format': 330, 'fn-vs-formula': 300, 'insert-anatomy': 380, 'three-ways': 300, quotes: 330, 'null-zero': 300, 'insert-cols': 330, 'cf-auto': 330, 'cf-boundary': 320, 'cf-scale': 320, 'cf-rows': 330, 'sumif-parts': 330, 'crit-quotes': 300, 'large-small': 300, 'pass-flow': 300, 'two-cities': 330, conclusion: 320, 'filter-funnel': 340, 'sort-dir': 330, 'sort-broken': 330, 'pivot-idea': 360, 'pivot-editor': 340, 'groupby-flow': 330, 'sum-count': 300 };
+  'dollar-bug': 360, 'compare-ops': 330, 'receipt-flow': 400, 'pct-grid': 330, 'pct-two': 330, 'pct-format': 330, 'fn-vs-formula': 300, 'insert-anatomy': 380, 'three-ways': 300, quotes: 330, 'null-zero': 300, 'insert-cols': 330, 'cf-auto': 330, 'cf-boundary': 320, 'cf-scale': 320, 'cf-rows': 330, 'sumif-parts': 330, 'crit-quotes': 300, 'large-small': 300, 'pass-flow': 300, 'two-cities': 330, conclusion: 320, 'filter-funnel': 340, 'sort-dir': 330, 'sort-broken': 330, 'pivot-idea': 360, 'pivot-editor': 340, 'groupby-flow': 330, 'sum-count': 300,
+  // C++ lectures (scripts/gen-cpp-art.mjs)
+  'cpp-ipo': 300, 'cpp-judge': 340, 'cpp-verdicts': 330, 'cpp-hello': 330, 'cpp-ide': 380, 'cpp-build': 260, 'cpp-cout': 320, 'cpp-errors': 300, 'cpp-int-box': 320, 'cpp-divmod': 300, 'cpp-digits': 330, 'cpp-overflow': 320 };
 
 /** Largest font size (px of the 960 canvas) at which both languages of a text fit the box. */
 export function fit(texts: string[], w: number, h: number, max: number, min: number, lh = 1.28): number {
@@ -78,13 +80,14 @@ function titleSlide(s: any, art?: string) {
   p.rect(-120, 330, 420, 420, 'rgba(255,255,255,0.06)', { shape: 'ellipse' });
   p.rect(640, -140, 380, 380, 'rgba(45,212,191,0.14)', { shape: 'ellipse' });
   p.rect(48, 56, 250, 40, 'rgba(255,255,255,0.16)', { r: 20 });
-  p.text(48, 56, 250, 40, ['📊 Информатика · 8-сынып', '📊 Информатика · 8 класс', '📊 Informatics · Grade 8'], 17, { color: '#CCFBF1', bold: true, align: 'center' });
+  // `badge` lets another course name itself (the default is the Grade 8 spreadsheets chapter this design was made for)
+  p.text(48, 56, 250, 40, s.badge || ['📊 Информатика · 8-сынып', '📊 Информатика · 8 класс', '📊 Informatics · Grade 8'], 17, { color: '#CCFBF1', bold: true, align: 'center' });
   const t: T3 = [s.title, s.ru?.title ?? s.title, s.en?.title ?? s.title], sub: T3 = [s.subtitle || '', s.ru?.subtitle ?? s.subtitle ?? '', s.en?.subtitle ?? s.subtitle ?? ''];
   p.text(48, 128, 500, 220, t, fit(t, 500, 220, 52, 30, 1.15), { bold: true, weight: 800, color: '#FFFFFF', valign: 'middle' });
   p.rect(48, 362, 96, 6, '#FBBF24', { r: 3 });
   p.text(48, 386, 500, 70, sub, 22, { color: '#99F6E4', valign: 'top' });
   p.rect(572, 92, 340, 356, '#FFFFFF', { r: 26, shadow: true });
-  p.image(`lec/inf8-${art || 'hero'}.svg`, 'Spreadsheet', 580, 100 + (340 - 340 * ART_H[art || 'hero'] / 640) / 2, 324, 324 * ART_H[art || 'hero'] / 640);
+  p.image(`lec/inf8-${art || 'hero'}.svg`, s.badge ? s.badge[0] : 'Spreadsheet', 580, 100 + (340 - 340 * ART_H[art || 'hero'] / 640) / 2, 324, 324 * ART_H[art || 'hero'] / 640);
   return done(p, s, '', '#0F766E', 'linear-gradient(135deg, #0F766E 0%, #115E59 48%, #0F172A 100%)');
 }
 
