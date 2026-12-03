@@ -4,6 +4,7 @@ import { sb, DEMO } from '../config';
 import { Card, EmptyState, ErrorBox, Skeleton, inputCls, useLoad } from '../ui';
 import { renderSlide } from '../components/Widgets';
 import { tr, useLang, LANG_LABEL } from '../lessons/lang';
+import { stageName } from '../lessons/stages';
 
 const LabWidget = lazy(() => import('../components/LabWidgets').then(m => ({ default: m.LabWidget })));
 
@@ -29,35 +30,79 @@ const loadLesson = async (id: string): Promise<Lesson> => {
   const r = await sb.rpc('cf_course_lesson', { p_lesson: id }); if (r.error) throw new Error(r.error.message); return r.data as Lesson;
 };
 
+/** Pages a student has opened in this lesson, kept in this browser. shortcut: per device, move to the DB if teachers need to see it. */
+const seenKey = (id: string) => 'cf-read-' + id;
+const loadSeen = (id: string): number[] => { try { return JSON.parse(localStorage.getItem(seenKey(id)) || '[]'); } catch { return []; } };
+
 function Reader({ lesson, back }: { lesson: L; back: () => void }) {
   const [lang, flip] = useLang(), [i, setI] = useState(0);
+  const [seen, setSeen] = useState<number[]>(() => loadSeen(lesson.id));
   const q = useLoad(() => loadLesson(lesson.id), [lesson.id]);
   const slides = q.data?.slides ?? [], last = Math.max(0, slides.length - 1), go = (n: number) => setI(Math.min(Math.max(n, 0), last));
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (/^(INPUT|SELECT|TEXTAREA)$/.test((e.target as HTMLElement).tagName)) return; if (e.key === 'ArrowRight') go(i + 1); else if (e.key === 'ArrowLeft') go(i - 1); };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
   });
-  const backBtn = <button type="button" onClick={back} className="inline-flex min-h-[44px] items-center gap-1 text-sm text-accent underline"><ArrowLeft size={16} aria-hidden="true" />Курсқа оралу</button>;
+  useEffect(() => {
+    if (!slides.length || seen.includes(i)) return;
+    const next = [...seen, i]; setSeen(next);
+    try { localStorage.setItem(seenKey(lesson.id), JSON.stringify(next)); } catch { /* private mode: progress is just not kept */ }
+  }, [i, slides.length]);
+  const backBtn = <button type="button" onClick={back} className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-accent"><ArrowLeft size={16} aria-hidden="true" />Курсқа оралу</button>;
   if (q.loading && !q.data) return <div className="space-y-3">{backBtn}<Skeleton /></div>;
   if (q.error) return <div className="space-y-3">{backBtn}<ErrorBox message={q.error} onRetry={q.reload} /></div>;
   const s = tr(slides[Math.min(i, last)], lang);
+  const title = (k: number) => { const x = tr(slides[k], lang) as any; return String(x?.title || x?.prompt || x?.type || '').replace(/\n/g, ' '); };
+  // Runs of pages with the same stage, in order: the contents list is grouped like the lesson plan.
+  const groups: { k: string; from: number; to: number }[] = [];
+  slides.forEach((x: any, k: number) => { const st = x.stage || ''; const g = groups[groups.length - 1]; if (g && g.k === st) g.to = k; else groups.push({ k: st, from: k, to: k }); });
+  const done = slides.filter((_: any, k: number) => seen.includes(k)).length, pct = slides.length ? Math.round(done / slides.length * 100) : 0;
+  const toc = (
+    <nav aria-label="Дәріс мазмұны" className="space-y-3">
+      {groups.map(g => {
+        const n = g.to - g.from + 1, d = Array.from({ length: n }, (_, j) => g.from + j).filter(k => seen.includes(k)).length;
+        return (
+          <div key={g.from}>
+            <div className="flex items-center justify-between px-2 pb-1 text-xs font-bold uppercase tracking-wide text-text-secondary"><span>{stageName(g.k, lang) || (g.from === 0 ? 'Басы' : 'Беттер')}</span><span className="font-semibold normal-case tabular-nums">{d}/{n}</span></div>
+            <ol className="space-y-0.5">
+              {Array.from({ length: n }, (_, j) => g.from + j).map(k => (
+                <li key={k}><button type="button" onClick={() => go(k)} aria-current={k === i ? 'page' : undefined}
+                  className={`flex min-h-[40px] w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm ${k === i ? 'bg-accent-soft font-bold text-text' : 'text-text-secondary hover:bg-surface-2'}`}>
+                  <span aria-hidden="true" className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold ${seen.includes(k) && k !== i ? 'border-accent bg-accent text-on-accent' : k === i ? 'border-accent bg-surface text-accent' : 'border-border'}`}>{seen.includes(k) && k !== i ? '✓' : k + 1}</span>
+                  <span className="min-w-0 break-words">{title(k) || `${k + 1}-бет`}</span>{seen.includes(k) && k !== i && <span className="sr-only">(оқылды)</span>}
+                </button></li>))}
+            </ol>
+          </div>);
+      })}
+    </nav>
+  );
   return (
     <div className="space-y-3">
-      {backBtn}
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h2 className="min-w-0 break-words text-xl font-bold">{lesson.title}</h2>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-surface px-3 py-2">
+        {backBtn}
+        <h2 className="min-w-0 flex-1 basis-60 break-words text-lg font-bold">{lesson.title}</h2>
+        {!!slides.length && <div className="flex min-w-[10rem] flex-1 basis-40 items-center gap-2" title={`${pct}% оқылды`}>
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label="Оқылды" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-full rounded-full bg-accent" style={{ width: pct + '%' }} /></div>
+          <span className="text-sm font-semibold tabular-nums text-text-secondary">{i + 1} / {slides.length}</span></div>}
         {slides.some((x: any) => x.ru || x.en) && <button type="button" onClick={flip} aria-label={`Слайд тілі / Язык: ${LANG_LABEL[lang]}`} className="inline-flex min-h-[44px] items-center gap-1 rounded-md border border-border bg-surface px-3 text-sm font-semibold hover:bg-surface-2"><Languages size={16} aria-hidden="true" />{LANG_LABEL[lang]}</button>}
       </div>
       {!s ? <EmptyState text="Бұл дәрісте әзірге бет жоқ." /> : (
-        <>
-          <div data-theme="light" role="region" aria-label={`Бет ${i + 1} / ${slides.length}`} className="min-h-[18rem] overflow-x-auto rounded-xl bg-slate-950 py-4 text-text">{renderSlide(s, { mode: 'student', lang, noOptions: true })}</div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" aria-label="Алдыңғы бет" disabled={i === 0} onClick={() => go(i - 1)} className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-border bg-surface hover:bg-surface-2 disabled:opacity-30"><ChevronLeft size={18} aria-hidden="true" /></button>
-            <span aria-live="polite" className="min-w-[4.5rem] text-center text-sm tabular-nums">{i + 1} / {slides.length}</span>
-            <button type="button" aria-label="Келесі бет" disabled={i === last} onClick={() => go(i + 1)} className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-border bg-surface hover:bg-surface-2 disabled:opacity-30"><ChevronRight size={18} aria-hidden="true" /></button>
-            <select aria-label="Бетке өту" className={inputCls + ' !w-auto min-w-[12rem] flex-1'} value={i} onChange={e => go(+e.target.value)}>{slides.map((x: any, k: number) => <option key={k} value={k}>{`${k + 1}. ${(tr(x, lang) as any)?.title || (tr(x, lang) as any)?.prompt || x.type}`.slice(0, 70)}</option>)}</select>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+          <aside className="hidden w-72 shrink-0 rounded-xl border border-border bg-surface p-3 lg:block">{toc}</aside>
+          <details className="rounded-xl border border-border bg-surface lg:hidden">
+            <summary className="flex min-h-[44px] cursor-pointer items-center px-3 text-sm font-semibold">Мазмұн · {stageName(slides[i]?.stage, lang) || `${i + 1}-бет`}</summary>
+            <div className="border-t border-border p-3">{toc}</div>
+          </details>
+          <div className="min-w-0 flex-1 space-y-3">
+            <div data-theme="light" role="region" aria-label={`Бет ${i + 1} / ${slides.length}`} className="min-h-[18rem] overflow-x-auto rounded-xl bg-slate-950 py-4 text-text">{renderSlide(s, { mode: 'student', lang, noOptions: true })}</div>
+            <div className="flex flex-wrap items-stretch justify-between gap-2">
+              <button type="button" disabled={i === 0} onClick={() => go(i - 1)} className="inline-flex min-h-[48px] min-w-0 max-w-full items-center gap-1 rounded-lg border border-border bg-surface px-3 text-left text-sm font-semibold hover:bg-surface-2 disabled:invisible">
+                <ChevronLeft size={18} aria-hidden="true" className="shrink-0" /><span className="sr-only">Алдыңғы бет: </span><span className="truncate">{i > 0 ? title(i - 1) : ''}</span></button>
+              <button type="button" disabled={i === last} onClick={() => go(i + 1)} className="inline-flex min-h-[48px] min-w-0 max-w-full items-center gap-1 rounded-lg bg-accent px-4 text-left text-sm font-bold text-on-accent hover:opacity-90 disabled:opacity-40">
+                <span className="sr-only">Келесі бет: </span><span className="truncate">{i < last ? 'Келесі: ' + title(i + 1) : 'Соңғы бет'}</span><ChevronRight size={18} aria-hidden="true" className="shrink-0" /></button>
+            </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   );
