@@ -3,6 +3,8 @@
 //   { kind: 'pymethods', s?, methods? }  call a method on the string, see the result as Python prints it and that s itself did not change
 //   { kind: 'pyfunc', ex? }               a program with a function, one line per step: frames, local and global variables, return
 //   { kind: 'pybuiltins', list?, x? }     len, sum, min, max, sorted, abs, round, pow on your numbers (Python's rules in ./pynum.ts)
+//   { kind: 'pysort', algo?, list? }       bubble sort or merge sort step by step: compares, swaps, merges, counters (./pysort.ts)
+//   { kind: 'pybigo', arr? }               how many steps O(n), O(n log n), O(n²), O(n³) take for n, and the maximum subarray sum in one pass
 //   { kind: 'pydict', d?, k?, v? }         a dict as key → value rows; add, change, read, check and delete keys, with a Python console (./pydict.ts)
 // Python's rules are in ./pystr.ts (checked against CPython).
 import { useState } from 'react';
@@ -10,6 +12,7 @@ import { pick, type Lang } from '../../lessons/lang';
 import { ARGS, at, call, hits, repr, sliceIdx, type Method } from './pystr';
 import * as N from './pynum';
 import * as D from './pydict';
+import * as S from './pysort';
 import { BTN, Controls, Say, box, inp, usePlayer } from './kit';
 
 type Tf = (kk: string, ru: string, en: string) => string;
@@ -306,6 +309,92 @@ export function SimDict({ w, lang }: { w: any; lang: Lang }) {
         </div>
       </div>
       <Say tone={log.at(-1)?.err ? 'warn' : 'info'}>{last ? pick(lang, ...DSAY[last.op]) : t('Кілт пен мән жаз да, батырманы бас. Мысалы, d[...] = ... жаңа жұп қосады.', 'Впиши ключ и значение и нажми кнопку. Например, d[...] = ... добавит новую пару.', 'Type a key and a value and press a button. For example, d[...] = ... adds a new pair.')}</Say>
+    </div>
+  );
+}
+
+/* ───────────── 3.9: bubble sort and merge sort ───────────── */
+const nums = (txt: string) => { const xs = txt.split(/[\s,]+/).filter(Boolean).map(Number); return xs.length >= 2 && xs.length <= 10 && xs.every(x => Number.isInteger(x) && Math.abs(x) < 1000) ? xs : null; };
+export function SimSort({ w, lang }: { w: any; lang: Lang }) {
+  const t: Tf = (kk, ru, en) => pick(lang, kk, ru, en);
+  const [algo, setAlgo] = useState<'bubble' | 'merge'>(w.algo || 'bubble');
+  const [txt, setTxt] = useState<string>(w.list ?? '19, 2, 31, 45, 6, 11, 121, 27');
+  const xs = nums(txt) ?? [5, 1, 4, 2, 8];
+  const bs = S.bubble(xs), ms = S.merge(xs), max = algo === 'bubble' ? bs.length : ms.length;
+  const p = usePlayer(max, 0, 900);
+  const b = algo === 'bubble' && p.n ? bs[p.n - 1] : null, m = algo === 'merge' && p.n ? ms[p.n - 1] : null;
+  const a = b?.a ?? m?.a ?? xs;
+  const tab = (k: typeof algo, l: string) => <button type="button" aria-pressed={algo === k} onClick={() => { setAlgo(k); p.reset(); }} className={`${BTN} ${algo === k ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}>{l}</button>;
+  const cell = (i: number) => b ? (i === b.j || i === b.j + 1 ? (b.swap ? 'border-amber-400 bg-amber-400/25' : 'border-sky-400 bg-sky-400/20') : i >= b.done ? 'border-emerald-500 bg-emerald-500/20' : 'border-slate-600 bg-slate-900')
+    : m ? (i >= m.lo && i < m.hi ? 'border-violet-400 bg-violet-500/20' : 'border-slate-600 bg-slate-900') : 'border-slate-600 bg-slate-900';
+  const hiMax = Math.max(...xs.map(Math.abs), 1);
+  return (
+    <div className="space-y-3">
+      <div className={`${box} flex flex-wrap items-center gap-2`}>
+        {tab('bubble', 'Bubble sort')}{tab('merge', 'Merge sort')}
+        <label className="ml-2 flex items-center gap-2 text-sm text-slate-300"><code>list =</code>
+          <input aria-label={t('Тізім', 'Список', 'List')} value={txt} onChange={e => { setTxt(e.target.value.slice(0, 50)); p.reset(); }} className={`${inp} w-72 font-mono ${nums(txt) ? '' : 'border-red-400'}`} /></label>
+      </div>
+      <div className="flex items-end justify-center gap-2" aria-label={L(a)}>
+        {a.map((x, i) => <div key={i} className="flex w-14 flex-col items-center gap-1">
+          <div className="w-full rounded-t-md bg-blue-500/60" style={{ height: `${8 + 80 * Math.abs(x) / hiMax}px` }} />
+          <div className={`w-full rounded-lg border-2 py-2 text-center font-mono text-lg font-bold ${cell(i)}`}>{x}</div>
+          <div className="font-mono text-xs text-slate-500">{i}</div></div>)}
+      </div>
+      <Controls p={p} max={max} lang={lang} />
+      <div className="grid gap-2 md:grid-cols-2">
+        <div className="rounded-xl bg-black p-3 font-mono text-sm text-slate-300" aria-live="polite">
+          {b && <>{t('өту', 'проход', 'pass')} i = {b.i}, j = {b.j}: list[{b.j}] &gt; list[{b.j + 1}]: {b.a[b.swap ? b.j + 1 : b.j]} &gt; {b.a[b.swap ? b.j : b.j + 1]} → <b className={b.swap ? 'text-amber-300' : 'text-sky-300'}>{b.swap ? 'True: swap' : 'False'}</b></>}
+          {m && <>{L(m.left)} {L(m.right)} → <b className="text-violet-300">{L(m.res)}</b></>}
+          {!b && !m && <span className="text-slate-500">list = {L(xs)}</span>}
+        </div>
+        <div className="flex gap-2 font-mono text-sm">
+          <span className="rounded-xl bg-slate-800 px-3 py-2">{t('салыстыру', 'сравнений', 'comparisons')}: <b className="text-sky-300">{b?.comps ?? m?.comps ?? 0}</b></span>
+          {algo === 'bubble' && <span className="rounded-xl bg-slate-800 px-3 py-2">{t('алмастыру', 'обменов', 'swaps')}: <b className="text-amber-300">{b?.swaps ?? 0}</b></span>}
+        </div>
+      </div>
+      <Say tone={p.n === max ? 'ok' : 'info'}>{p.n === max ? t(`Сұрыпталды. Салыстыру саны: ${algo === 'bubble' ? bs.at(-1)!.comps : ms.at(-1)?.comps ?? 0}.`, `Отсортировано. Сравнений: ${algo === 'bubble' ? bs.at(-1)!.comps : ms.at(-1)?.comps ?? 0}.`, `Sorted. Comparisons: ${algo === 'bubble' ? bs.at(-1)!.comps : ms.at(-1)?.comps ?? 0}.`)
+        : algo === 'bubble' ? t('Көрші екі сан салыстырылады: сол жақтағысы үлкен болса, орын ауыстырады. Әр өтуден кейін ең үлкені соңына «қалқып» шығады (жасыл).', 'Сравниваются два соседа: если левый больше, они меняются местами. После каждого прохода наибольший «всплывает» в конец (зелёный).', 'Two neighbours are compared and swapped if the left one is bigger. After each pass the largest “bubbles up” to the end (green).')
+        : t('Тізім екіге бөлінеді, әр жартысы сұрыпталады, сосын екі сұрыпталған тізім бір-бірімен біріктіріледі (күлгін аймақ).', 'Список делится пополам, каждая половина сортируется, потом два отсортированных списка сливаются (фиолетовая область).', 'The list is split in half, each half is sorted, then the two sorted lists are merged (the violet area).')}</Say>
+    </div>
+  );
+}
+const L = S.L;
+
+/* ───────────── 3.10: how fast is fast ───────────── */
+const fmt = (x: number) => x >= 1e15 ? x.toExponential(1).replace('e+', '·10^') : Math.round(x).toLocaleString('en-US').replace(/,/g, ' ');
+const secs = (x: number, t: Tf) => { const s = x / 1e7; return s < 0.01 ? '< 0.01 s' : s < 60 ? `${s.toFixed(2)} s` : s < 3600 ? `${(s / 60).toFixed(0)} min` : s < 86400 * 2 ? `${(s / 3600).toFixed(0)} h` : s < 3.15e7 * 2 ? `${(s / 86400).toFixed(0)} ${t('күн', 'дн.', 'days')}` : `${fmt(s / 3.15e7)} ${t('жыл', 'лет', 'years')}`; };
+export function SimBigO({ w, lang }: { w: any; lang: Lang }) {
+  const t: Tf = (kk, ru, en) => pick(lang, kk, ru, en);
+  const [e, setE] = useState(3);
+  const n = 10 ** e, o = S.ops(n);
+  const rows: [string, number, string][] = [['O(n)', o.n1, 'bg-emerald-500'], ['O(n log n)', o.nlog, 'bg-sky-500'], ['O(n²)', o.n2, 'bg-amber-500'], ['O(n³)', o.n3, 'bg-red-500']];
+  const top = Math.log10(Math.max(o.n3, 10));
+  const [txt, setTxt] = useState<string>(w.arr ?? '-1, 2, 4, -3, 5, 2, -5, 2');
+  const arr = txt.split(/[\s,]+/).filter(Boolean).map(Number).filter(x => Number.isInteger(x)).slice(0, 12);
+  const ks = S.kadane(arr);
+  const p = usePlayer(ks.length, 0, 900);
+  const k = p.n ? ks[p.n - 1] : null;
+  return (
+    <div className="space-y-4">
+      <div className={`${box} space-y-3`}>
+        <label className="flex flex-wrap items-center gap-3 text-sm text-slate-300">n = <b className="font-mono text-xl text-slate-100">10<sup>{e}</sup></b>
+          <input type="range" min={1} max={7} value={e} onChange={x => setE(+x.target.value)} aria-label="n" className="w-64" /></label>
+        <table className="w-full font-mono text-sm"><tbody>
+          {rows.map(([name, v, c]) => <tr key={name}><td className="w-28 py-1 font-bold">{name}</td>
+            <td className="py-1"><div className={`h-5 rounded ${c}`} style={{ width: `${Math.max(1, 100 * Math.log10(Math.max(v, 1)) / top)}%` }} /></td>
+            <td className="w-44 py-1 text-right">{fmt(v)}</td><td className={`w-28 py-1 text-right ${v / 1e7 > 5 ? 'text-red-300' : 'text-emerald-300'}`}>{secs(v, t)}</td></tr>)}
+        </tbody></table>
+        <p className="text-xs text-slate-400">{t('Жолақ ұзындығы — қадам санының логарифмі. Уақыт: Python секундына шамамен 10 млн қарапайым қадам жасайды деп алынды; 5 секундтан асса — қызыл (тесттер 6 секунд күтеді).', 'Длина полосы — логарифм числа шагов. Время: считаем, что Python делает около 10 млн простых шагов в секунду; больше 5 секунд — красным (тесты ждут 6 секунд).', 'Bar length is the logarithm of the step count. Time assumes Python does about 10 million simple steps a second; over 5 seconds is red (the tests wait 6 seconds).')}</p>
+      </div>
+      <div className={`${box} space-y-3`}>
+        <label className="flex flex-wrap items-center gap-2 text-sm text-slate-300"><code>arr =</code>
+          <input aria-label="arr" value={txt} onChange={x => { setTxt(x.target.value.slice(0, 60)); p.reset(); }} className={`${inp} w-80 font-mono`} /></label>
+        <div className="flex flex-wrap gap-1">{arr.map((x, i) => <div key={i} className={`w-12 rounded-lg border-2 py-2 text-center font-mono font-bold ${k && i === k.k ? 'border-amber-400 bg-amber-400/25' : k && k.bestTo >= 0 && i >= k.bestFrom && i <= k.bestTo ? 'border-emerald-500 bg-emerald-500/20' : 'border-slate-600 bg-slate-900'}`}>{x}</div>)}</div>
+        <Controls p={p} max={ks.length} lang={lang} />
+        <div className="rounded-xl bg-black p-3 font-mono text-sm" aria-live="polite">{k ? <>k = {k.k}: s = max({arr[k.k]}, s + {arr[k.k]}) = <b className="text-amber-300">{k.s}</b>, best = <b className="text-emerald-300">{k.best}</b></> : <span className="text-slate-500">s = 0, best = 0</span>}</div>
+        <Say tone={p.n === ks.length && ks.length ? 'ok' : 'info'}>{t('s — k-да аяқталатын ең жақсы қосынды: алдыңғыны жалғастырамыз ба, әлде осы саннан қайта бастаймыз ба. Бір өту — O(n).', 's — лучшая сумма, заканчивающаяся на k: продолжить прошлую или начать заново с этого числа. Один проход — O(n).', 's is the best sum ending at k: continue the previous one or start again from this number. One pass: O(n).')}</Say>
+      </div>
     </div>
   );
 }

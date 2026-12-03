@@ -2,7 +2,7 @@
 //   { kind: 'base', mode: 'convert' | 'arith', ... }  number systems: conversion with its steps, column addition / subtraction
 //   { kind: 'circuit', circuit | pick }               logic gates and circuits: switch the inputs, the wires light up, the truth table follows
 //   { kind: 'code', mode: 'int' | 'text' }            how numbers (8 bits, two's complement) and characters (ASCII / Unicode / UTF-8) are stored
-//   { kind: 'pyindex' | 'pymethods' | 'pyfunc' | 'pybuiltins' | 'pydict' }  Python strings (./sims/PySims): s[i] and slices step by step, string methods
+//   { kind: 'pyindex' | 'pymethods' | 'pyfunc' | 'pybuiltins' | 'pydict' | 'pysort' | 'pybigo' }  Python strings (./sims/PySims): s[i] and slices step by step, string methods
 //   { kind: 'cpp' | 'judge' | 'cppbuild' | 'intdiv' }  C++ lectures (./sims/CppSims): a runnable example (server compiler), testing system, build steps, / and %
 //   { kind: 'fill' | 'pct' | 'insert' | 'cond' | 'cntif' | 'sortf' | 'pivot' }  spreadsheet and SQL simulations in ./sims (copying a formula, percent, INSERT INTO,
 //                                                     conditional formatting, COUNTIF/SUMIF/AVERAGEIF, WHERE + ORDER BY, GROUP BY)
@@ -17,7 +17,7 @@ import { SimCountif } from './sims/SimCountif';
 import { SimSortFilter } from './sims/SimSortFilter';
 import { SimPivot } from './sims/SimPivot';
 import { CppPlay, SimBuild, SimIntDiv, SimJudge } from './sims/CppSims';
-import { SimBuiltins, SimDict, SimIndex, SimMethods, SimTrace } from './sims/PySims';
+import { SimBigO, SimBuiltins, SimDict, SimIndex, SimSort, SimMethods, SimTrace } from './sims/PySims';
 
 const DIG = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const SUB = '₀₁₂₃₄₅₆₇₈₉';
@@ -37,7 +37,7 @@ export function LabWidget({ w, lang = 'kk', big = false }: { w: any; lang?: Lang
     : w.kind === 'cpp' ? <CppPlay w={w} lang={lang} /> : w.kind === 'judge' ? <SimJudge lang={lang} /> : w.kind === 'cppbuild' ? <SimBuild lang={lang} /> : w.kind === 'intdiv' ? <SimIntDiv w={w} lang={lang} />
     : w.kind === 'pyindex' ? <SimIndex w={w} lang={lang} /> : w.kind === 'pymethods' ? <SimMethods w={w} lang={lang} />
     : w.kind === 'pyfunc' ? <SimTrace w={w} lang={lang} /> : w.kind === 'pybuiltins' ? <SimBuiltins w={w} lang={lang} />
-    : w.kind === 'pydict' ? <SimDict w={w} lang={lang} /> : null;
+    : w.kind === 'pydict' ? <SimDict w={w} lang={lang} /> : w.kind === 'pysort' ? <SimSort w={w} lang={lang} /> : w.kind === 'pybigo' ? <SimBigO w={w} lang={lang} /> : null;
   return <div data-testid={`widget-${w.kind}`} className={`mx-auto w-full max-w-5xl px-4 pb-4 text-slate-100 ${big ? 'text-lg' : ''}`}>{inner}</div>;
 }
 

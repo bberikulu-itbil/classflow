@@ -153,6 +153,51 @@ F['py-dict-count'] = svg(300, code(24, 24, 352, [["text = 'red blue red green bl
   + [['red', 3, C.rose], ['blue', 2, C.blue], ['green', 1, C.green]].map(([k, n, c], i) => { const y = 40 + i * 56; return t(398, y + 26, `'${k}'`, { s: 15, m: true, w: 800, a: 'start', c }) + r(472, y + 4, n * 38, 32, c, { r: 6 }) + t(472 + n * 38 + 10, y + 26, String(n), { s: 17, m: true, w: 900, a: 'start' }); }).join('')
   + t(320, 252, "{'red': 3, 'blue': 2, 'green': 1}", { s: 17, m: true, w: 800 }) + t(320, 280, 'get(w, 0): a new word starts from 0', { s: 14, w: 700, c: C.mute }));
 
+// 3.9 bubble sort: one pass over [5, 1, 4, 2, 8]
+const cells = (x, y, xs, hl = {}, w = 56) => xs.map((v, i) => { const [f, st] = hl[i] || ['#fff', C.line]; return r(x + i * w, y, w - 8, 40, f, { st, sw: 2.5 }) + t(x + i * w + (w - 8) / 2, y + 27, String(v), { s: 18, m: true, w: 800 }); }).join('');
+F['py-bubble'] = svg(320, t(24, 36, 'pass 1:  compare neighbours, swap if left > right', { s: 15, w: 800, a: 'start' })
+  + [[[5, 1, 4, 2, 8], 0, true], [[1, 5, 4, 2, 8], 1, true], [[1, 4, 5, 2, 8], 2, true], [[1, 4, 2, 5, 8], 3, false]].map(([xs, j, sw], k) => { const y = 54 + k * 54;
+    return cells(40, y, xs, { [j]: sw ? [C.sun, C.orange] : [C.sky, C.blue], [j + 1]: sw ? [C.sun, C.orange] : [C.sky, C.blue] }) + t(340, y + 27, `${xs[j]} > ${xs[j + 1]} → ${sw ? 'swap' : 'keep'}`, { s: 15, m: true, w: 800, a: 'start', c: sw ? C.orange : C.blue }); }).join('')
+  + cells(40, 270, [1, 4, 2, 5, 8], { 4: [C.mint, C.green] }) + t(340, 297, 'the largest is at the end', { s: 14, w: 800, a: 'start', c: C.green }));
+// 3.9 merge sort: split down, merge up
+F['py-merge-tree'] = svg(320, [[[[64, 34, 25, 12, 22, 11, 90], 320]], [[[64, 34, 25], 170], [[12, 22, 11, 90], 470]], [[[64], 90], [[34, 25], 230], [[12, 22], 400], [[11, 90], 540]], [[[25, 34, 64], 170], [[11, 12, 22, 90], 470]], [[[11, 12, 22, 25, 34, 64, 90], 320]]]
+  .map((row, k) => row.map(([xs, cx]) => { const txt = `[${xs.join(', ')}]`, w = txt.length * 9.6 + 20, up = k >= 3;
+    return r(cx - w / 2, 22 + k * 58, w, 38, up ? C.lav : k === 2 ? C.pane : C.sky, { st: up ? C.violet : k === 2 ? C.line : C.blue }) + t(cx, 47 + k * 58, txt, { s: 15, m: true, w: 800, c: up ? C.violet : C.ink }); }).join('')).join('')
+  + t(24, 140, 'split', { s: 13, w: 800, a: 'start', c: C.blue }) + t(616, 256, 'merge', { s: 13, w: 800, a: 'end', c: C.violet }));
+// 3.9 merging two sorted lists: always take the smaller front
+F['py-merge-step'] = svg(300, t(24, 38, 'merge([25, 34, 64], [11, 12, 22, 90])', { s: 17, m: true, w: 800, a: 'start' })
+  + t(24, 84, 'left', { s: 13, w: 800, a: 'start', c: C.mute }) + cells(80, 58, [25, 34, 64], { 0: [C.mint, C.green] })
+  + t(24, 140, 'right', { s: 13, w: 800, a: 'start', c: C.mute }) + cells(80, 114, [11, 12, 22, 90], { 0: [C.sky, C.blue] })
+  + t(330, 112, '25 vs 11 → take 11', { s: 15, m: true, w: 800, a: 'start', c: C.blue })
+  + t(24, 206, 'res', { s: 13, w: 800, a: 'start', c: C.mute }) + cells(80, 180, [11, 12, 22, 25, 34, 64, 90], { 0: [C.lav, C.violet] })
+  + t(320, 268, 'one comparison per number taken: about n steps per level', { s: 14, w: 700, c: C.mute }));
+// 3.9 how many comparisons
+F['py-sort-count'] = svg(300, t(24, 38, 'comparisons for n numbers', { s: 17, w: 800, a: 'start' })
+  + r(24, 54, 592, 36, C.pane, { st: C.line, r: 8 }) + t(110, 78, 'n', { s: 15, w: 800 }) + t(330, 78, 'bubble ≈ n²/2', { s: 15, w: 800, c: C.orange }) + t(520, 78, 'merge ≈ n·log₂n', { s: 15, w: 800, c: C.violet })
+  + [['10', '45', '33'], ['100', '4 950', '664'], ['1 000', '499 500', '9 966'], ['1 000 000', '≈ 500 000 000 000', '≈ 20 000 000']].map(([n, b, m], i) => { const y = 120 + i * 40;
+    return t(110, y, n, { s: 16, m: true, w: 800 }) + t(330, y, b, { s: 16, m: true, w: 700, c: C.orange }) + t(520, y, m, { s: 16, m: true, w: 700, c: C.violet }); }).join('')
+  + t(320, 284, 'n = 10: almost the same; n = 10⁶: 25 000 times fewer', { s: 14, w: 800, c: C.mute }));
+// 3.10 maximum subarray sum
+F['py-subarray'] = svg(260, t(24, 38, 'arr = [-1, 2, 4, -3, 5, 2, -5, 2]', { s: 17, m: true, w: 800, a: 'start' })
+  + [-1, 2, 4, -3, 5, 2, -5, 2].map((v, i) => { const on = i >= 1 && i <= 5; return r(28 + i * 74, 70, 66, 56, on ? C.mint : '#fff', { st: on ? C.green : C.line, sw: 2.5 }) + t(61 + i * 74, 106, String(v), { s: 22, m: true, w: 800 }) + t(61 + i * 74, 148, String(i), { s: 13, m: true, w: 700, c: C.blue }); }).join('')
+  + `<path d="M102 170 Q 250 205 398 170" fill="none" stroke="${C.green}" stroke-width="2.5"/>` + t(250, 222, '2 + 4 − 3 + 5 + 2 = 10', { s: 17, m: true, w: 800, c: C.green })
+  + t(616, 222, 'max = 10', { s: 18, m: true, w: 900, a: 'end' }));
+// 3.10 three algorithms, three loop depths
+F['py-three-loops'] = svg(320, [['Algorithm 1', ['for a in range(n):', '  for b in range(n):', '    for k in range(a, b):', '      s += arr[k]'], 'O(n³)', C.red], ['Algorithm 2', ['for a in range(n):', '  s = 0', '  for b in range(n):', '    s += arr[b]'], 'O(n²)', C.orange], ['Algorithm 3', ['for k in range(n):', '  s = max(arr[k],', '          s + arr[k])', '  best = max(best, s)'], 'O(n)', C.green]]
+  .map(([h, lines, o, c], i) => { const x = 20 + i * 204; return t(x + 98, 36, h, { s: 15, w: 800 }) + code(x, 50, 196, lines.map(l => [l, '#E2E8F5']), { s: 11.5, lh: 26 }) + r(x + 38, 210, 120, 50, '#fff', { st: c, sw: 3 }) + t(x + 98, 244, o, { s: 24, w: 900, c }); }).join('')
+  + t(320, 298, 'one more nested loop over n → n times more steps', { s: 14, w: 800, c: C.mute }));
+// 3.10 time grows differently
+F['py-growth'] = svg(300, t(24, 38, 'steps ÷ 10 000 000 per second ≈ time in Python', { s: 15, w: 800, a: 'start' })
+  + r(24, 54, 592, 36, C.pane, { st: C.line, r: 8 }) + t(100, 78, 'n', { s: 15, w: 800 }) + t(270, 78, 'O(n³)', { s: 15, w: 800, c: C.red }) + t(420, 78, 'O(n²)', { s: 15, w: 800, c: C.orange }) + t(560, 78, 'O(n)', { s: 15, w: 800, c: C.green })
+  + [['100', '0.02 s', '0.001 s', '0.00001 s'], ['1 000', '17 s', '0.1 s', '0.0001 s'], ['10 000', '4.6 h', '10 s', '0.001 s'], ['100 000', '193 days', '17 min', '0.01 s']].map(([n, a, b, c], i) => { const y = 122 + i * 40;
+    return t(100, y, n, { s: 16, m: true, w: 800 }) + t(270, y, a, { s: 16, m: true, w: 700, c: i ? C.red : C.ink }) + t(420, y, b, { s: 16, m: true, w: 700, c: i > 1 ? C.orange : C.ink }) + t(560, y, c, { s: 16, m: true, w: 700, c: C.green }); }).join('')
+  + t(320, 284, 'small n: all fast — large n: only the better algorithm survives', { s: 14, w: 800, c: C.mute }));
+// 3.10 algorithm 3 step by step
+F['py-kadane'] = svg(320, code(24, 24, 260, [['s = 0; best = 0', '#E2E8F5'], ['for x in arr:', '#E2E8F5'], ['    s = max(x, s + x)', '#86EFAC'], ['    best = max(best, s)', '#86EFAC'], ['print(best)', '#E2E8F5']], { s: 13.5, lh: 30 })
+  + r(304, 24, 312, 32, C.pane, { st: C.line, r: 8 }) + ['x', 's', 'best'].map((h, j) => t(350 + j * 100, 46, h, { s: 14, m: true, w: 800, c: [C.ink, C.orange, C.green][j] })).join('')
+  + [[-1, -1, 0], [2, 2, 2], [4, 6, 6], [-3, 3, 6], [5, 8, 8], [2, 10, 10], [-5, 5, 10], [2, 7, 10]].map((row, i) => row.map((v, j) => t(350 + j * 100, 80 + i * 29, String(v), { s: 15, m: true, w: j ? 800 : 600, c: [C.ink, C.orange, C.green][j] })).join('')).join('')
+  + t(154, 222, 's: best sum ending here', { s: 13, w: 700, c: C.orange }) + t(154, 246, 'best: best sum so far', { s: 13, w: 700, c: C.green }) + t(154, 290, 'answer: 10', { s: 20, m: true, w: 900 }));
+
 export const HEIGHTS = {};
 for (const [k, s] of Object.entries(F)) { writeFileSync(`${OUT}inf8-${k}.svg`, s); HEIGHTS[k] = +s.match(/viewBox="0 0 640 (\d+)"/)[1]; }
 console.log(JSON.stringify(HEIGHTS));
