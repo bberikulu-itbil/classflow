@@ -340,7 +340,7 @@ export function SimSort({ w, lang }: { w: any; lang: Lang }) {
       </div>
       <div className="flex items-end justify-center gap-2" aria-label={L(a)}>
         {a.map((x, i) => <div key={i} className="flex w-14 flex-col items-center gap-1">
-          <div className="w-full rounded-t-md bg-blue-500/60" style={{ height: `${8 + 80 * Math.abs(x) / hiMax}px` }} />
+          <div className="w-full rounded-t-md" style={{ height: `${8 + 80 * Math.abs(x) / hiMax}px`, background: '#3B82F6' }} />
           <div className={`w-full rounded-lg border-2 py-2 text-center font-mono text-lg font-bold ${cell(i)}`}>{x}</div>
           <div className="font-mono text-xs text-slate-500">{i}</div></div>)}
       </div>
@@ -371,7 +371,7 @@ export function SimBigO({ w, lang }: { w: any; lang: Lang }) {
   const t: Tf = (kk, ru, en) => pick(lang, kk, ru, en);
   const [e, setE] = useState(3);
   const n = 10 ** e, o = S.ops(n);
-  const rows: [string, number, string][] = [['O(n)', o.n1, 'bg-emerald-500'], ['O(n log n)', o.nlog, 'bg-sky-500'], ['O(n²)', o.n2, 'bg-amber-500'], ['O(n³)', o.n3, 'bg-red-500']];
+  const rows: [string, number, string][] = [['O(n)', o.n1, '#10B981'], ['O(n log n)', o.nlog, '#0EA5E9'], ['O(n²)', o.n2, '#F59E0B'], ['O(n³)', o.n3, '#EF4444']];
   const top = Math.log10(Math.max(o.n3, 10));
   const [txt, setTxt] = useState<string>(w.arr ?? '-1, 2, 4, -3, 5, 2, -5, 2');
   const arr = txt.split(/[\s,]+/).filter(Boolean).map(Number).filter(x => Number.isInteger(x)).slice(0, 12);
@@ -385,7 +385,7 @@ export function SimBigO({ w, lang }: { w: any; lang: Lang }) {
           <input type="range" min={1} max={7} value={e} onChange={x => setE(+x.target.value)} aria-label="n" className="w-64" /></label>
         <table className="w-full font-mono text-sm"><tbody>
           {rows.map(([name, v, c]) => <tr key={name}><td className="w-28 py-1 font-bold">{name}</td>
-            <td className="py-1"><div className={`h-5 rounded ${c}`} style={{ width: `${Math.max(1, 100 * Math.log10(Math.max(v, 1)) / top)}%` }} /></td>
+            <td className="py-1"><div className="h-5 rounded" style={{ background: c, width: `${Math.max(1, 100 * Math.log10(Math.max(v, 1)) / top)}%` }} /></td>
             <td className="w-44 py-1 text-right">{fmt(v)}</td><td className={`w-28 py-1 text-right ${v / 1e7 > 5 ? 'text-red-300' : 'text-emerald-300'}`}>{secs(v, t)}</td></tr>)}
         </tbody></table>
         <p className="text-xs text-slate-400">{t('Жолақ ұзындығы — қадам санының логарифмі. Уақыт: Python секундына шамамен 10 млн қарапайым қадам жасайды деп алынды; 5 секундтан асса — қызыл (тесттер 6 секунд күтеді).', 'Длина полосы — логарифм числа шагов. Время: считаем, что Python делает около 10 млн простых шагов в секунду; больше 5 секунд — красным (тесты ждут 6 секунд).', 'Bar length is the logarithm of the step count. Time assumes Python does about 10 million simple steps a second; over 5 seconds is red (the tests wait 6 seconds).')}</p>

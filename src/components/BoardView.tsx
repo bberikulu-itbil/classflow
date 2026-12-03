@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Loading } from '../ui/Loading';
-import { ArrowLeft, ArrowRight, Binary, BookOpen, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Eye, Languages, LogOut, Maximize, Minimize, Pencil, Share2, Sparkles, Timer as TimerIcon, Wrench } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Binary, BookOpen, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Eye, Languages, LogOut, Maximize, Minimize, Pencil, Share2, Sparkles, Timer as TimerIcon, Wrench, LayoutGrid } from 'lucide-react';
 import { sb } from '../config';
 import { tr, useLang, LANG_LABEL } from '../lessons/lang';
 import { countSpoilers, spCtx, useSpoilers } from '../lessons/spoil';
@@ -38,7 +38,7 @@ export function BoardView({ sid }: { sid: string }) {
   const [look, setLook] = usePersist('cf_board_look', { bg: '', size: 1 });
   const [toc, setToc] = useState<any[] | null | false>(null);
   const [nav, setNav] = useState<SessionNavigation | null>(null);
-  const [switching, setSwitching] = useState(false), [share, setShare] = useState(false);
+  const [switching, setSwitching] = useState(false), [share, setShare] = useState(false), [apps, setApps] = useState(false);
   const [switchAsk, setSwitchAsk] = useState<LessonTarget | null>(null);
   const spoil = useSpoilers(session?.current_slide ?? -1);
 
@@ -213,33 +213,43 @@ export function BoardView({ sid }: { sid: string }) {
             <button type="button" onClick={() => setUi(u => ({ ...u, rail: true }))} aria-label="Мәзірді көрсету" title="Мәзірді көрсету" className={`${tab} left-0 top-1/2 min-h-[72px] w-10 -translate-y-1/2 rounded-r-xl border-l-0`}><ChevronRight size={22} aria-hidden="true" /></button>
           )}
 
-          {ui.dock || draw ? (
-            <div role="toolbar" aria-label={draw ? 'Сызу құралдары' : 'Тақта құралдары'} style={{ left: edge + 8 }} className="fixed right-2 bottom-3 z-40 mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-1 rounded-2xl border border-border bg-surface p-1.5 text-text shadow-2xl">
-              {draw ? (
-                <DrawBar pen={pen} set={setPen} canUndo={strokes.length > 0} undo={() => setStrokes(a => a.slice(0, -1))} clear={() => setStrokes([])} close={() => setDraw(false)} nav={{ prev, next }} />
-              ) : (
-                <>
-                  <DockBtn label="Артқа" disabled={!prev} onClick={() => prev?.()}><ArrowLeft size={22} /></DockBtn>
-                  <DockBtn label={LANG_LABEL[lang]} pressed={lang !== 'kk'} onClick={flipLang}><Languages size={22} /></DockBtn>
-                  <DockBtn label="Сызу" onClick={() => setDraw(true)}><Pencil size={22} /></DockBtn>
-                  <DockBtn label="Бөлісу" pressed={share} onClick={() => setShare(true)}><Share2 size={22} /></DockBtn>
-                  <DockBtn label={tl} pressed={wins.includes('timer')} onClick={() => toggle('timer')}><TimerIcon size={22} /></DockBtn>
-                  <DockBtn label="Сан жүйесі" pressed={wins.includes('conv')} onClick={() => toggle('conv')}><Binary size={22} /></DockBtn>
-                  <DockBtn label="Жасыру" onClick={() => setUi(u => ({ ...u, dock: false }))}><ChevronDown size={22} /></DockBtn>
-                  <DockBtn
-                    label={hidden > 0 ? 'Көрсету' : next ? 'Алға' : (nav?.nextLesson || nav?.nextModule) ? (nav?.nextLesson ? 'Келесі дәріс' : 'Келесі модуль') : 'Алға'}
-                    strong
-                    disabled={!next && !(nav?.nextLesson || nav?.nextModule)}
-                    onClick={() => {
-                      if (next) next();
-                      else if (nav?.nextLesson || nav?.nextModule) setSwitchAsk(nav.nextLesson || nav.nextModule);
-                    }}
-                  >
-                    {hidden > 0 ? <Eye size={22} /> : next ? <ArrowRight size={22} /> : <Sparkles size={22} />}
-                  </DockBtn>
-                </>
-              )}
+          {draw ? (
+            <div role="toolbar" aria-label="Сызу құралдары" style={{ left: edge + 8 }} className="fixed right-2 bottom-3 z-40 mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-1 rounded-2xl border border-border bg-surface p-1.5 text-text shadow-2xl">
+              <DrawBar pen={pen} set={setPen} canUndo={strokes.length > 0} undo={() => setStrokes(a => a.slice(0, -1))} clear={() => setStrokes([])} close={() => setDraw(false)} nav={{ prev, next }} />
             </div>
+          ) : ui.dock ? (
+            <>
+              {/* Tools sit in the bottom-left corner and the lesson's back / forward in the bottom-right, so the middle of the board (where a simulation's own buttons are) stays clear. */}
+              <div role="toolbar" aria-label="Тақта құралдары" style={{ left: edge + 8 }} className="fixed bottom-3 z-40 flex items-end gap-1 rounded-2xl border border-border bg-surface p-1.5 text-text shadow-2xl">
+                <div className="relative">
+                  {apps && (
+                    <div role="group" aria-label="Қосымшалар" className="absolute bottom-full left-0 mb-3 grid w-60 grid-cols-2 gap-1 rounded-2xl border border-border bg-surface p-2 shadow-2xl">
+                      <DockBtn label="Сызу" onClick={() => { setApps(false); setDraw(true); }}><Pencil size={22} /></DockBtn>
+                      <DockBtn label="Бөлісу" pressed={share} onClick={() => { setApps(false); setShare(true); }}><Share2 size={22} /></DockBtn>
+                      <DockBtn label={tl} pressed={wins.includes('timer')} onClick={() => { setApps(false); toggle('timer'); }}><TimerIcon size={22} /></DockBtn>
+                      <DockBtn label="Сан жүйесі" pressed={wins.includes('conv')} onClick={() => { setApps(false); toggle('conv'); }}><Binary size={22} /></DockBtn>
+                    </div>
+                  )}
+                  <DockBtn label={wins.includes('timer') && !apps ? tl : 'Қосымшалар'} pressed={apps} onClick={() => setApps(o => !o)}><LayoutGrid size={22} /></DockBtn>
+                </div>
+                <DockBtn label={LANG_LABEL[lang]} pressed={lang !== 'kk'} onClick={flipLang}><Languages size={22} /></DockBtn>
+                <DockBtn label="Жасыру" onClick={() => { setApps(false); setUi(u => ({ ...u, dock: false })); }}><ChevronDown size={22} /></DockBtn>
+              </div>
+              <div role="toolbar" aria-label="Слайдтар" className="fixed bottom-3 right-3 z-40 flex items-center gap-1 rounded-2xl border border-border bg-surface p-1.5 text-text shadow-2xl">
+                <DockBtn label="Артқа" disabled={!prev} onClick={() => prev?.()}><ArrowLeft size={22} /></DockBtn>
+                <DockBtn
+                  label={hidden > 0 ? 'Көрсету' : next ? 'Алға' : (nav?.nextLesson || nav?.nextModule) ? (nav?.nextLesson ? 'Келесі дәріс' : 'Келесі модуль') : 'Алға'}
+                  strong
+                  disabled={!next && !(nav?.nextLesson || nav?.nextModule)}
+                  onClick={() => {
+                    if (next) next();
+                    else if (nav?.nextLesson || nav?.nextModule) setSwitchAsk(nav.nextLesson || nav.nextModule);
+                  }}
+                >
+                  {hidden > 0 ? <Eye size={22} /> : next ? <ArrowRight size={22} /> : <Sparkles size={22} />}
+                </DockBtn>
+              </div>
+            </>
           ) : (
             <button type="button" onClick={() => setUi(u => ({ ...u, dock: true }))} aria-label="Құралдар панелін көрсету" style={{ left: edge }} className={`${tab} right-0 bottom-0 mx-auto w-fit gap-2 rounded-t-xl border-b-0 px-5 py-2 text-sm font-semibold`}><Wrench size={18} aria-hidden="true" />Құралдар<ChevronUp size={18} aria-hidden="true" /></button>
           )}

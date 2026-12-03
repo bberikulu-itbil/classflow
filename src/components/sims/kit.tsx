@@ -19,19 +19,21 @@ export function usePlayer(max: number, start = 0, ms = 1300) {
     const id = setTimeout(() => setN(x => Math.min(max, x + 1)), ms);
     return () => clearTimeout(id);
   }, [on, n, max, ms]);
-  return { n, on, set: (v: number) => { setOn(false); setN(Math.max(start, Math.min(max, v))); }, step: () => setN(x => Math.min(max, x + 1)), toggle: () => { if (n >= max) setN(start); setOn(o => !o); }, reset: () => { setOn(false); setN(start); } };
+  return { n, on, set: (v: number) => { setOn(false); setN(Math.max(start, Math.min(max, v))); }, back: () => { setOn(false); setN(x => Math.max(start, x - 1)); }, step: () => setN(x => Math.min(max, x + 1)), toggle: () => { if (n >= max) setN(start); setOn(o => !o); }, reset: () => { setOn(false); setN(start); } };
 }
 
+/** The one player of every simulation: back, play / pause, step, a progress bar, the count and reset. */
 export function Controls({ p, max, lang, label }: { p: ReturnType<typeof usePlayer>; max: number; lang: Lang; label?: string }) {
   const t = (kk: string, ru: string, en: string) => pick(lang, kk, ru, en);
+  const sq = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold cursor-pointer transition disabled:cursor-not-allowed disabled:opacity-35';
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <button type="button" onClick={p.step} disabled={p.n >= max} aria-label={t('Келесі қадам', 'Следующий шаг', 'Next step')}
-        className={`${BTN} bg-blue-600 text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40`}>⏭ {t('Қадам', 'Шаг', 'Step')}</button>
-      <button type="button" onClick={p.toggle} aria-label={p.on ? t('Тоқтату', 'Пауза', 'Pause') : t('Ойнату', 'Пуск', 'Play')}
-        className={`${BTN} bg-slate-700 text-slate-100 hover:bg-slate-600`}>{p.on ? `⏸ ${t('Тоқтату', 'Пауза', 'Pause')}` : `▶ ${t('Ойнату', 'Пуск', 'Play')}`}</button>
-      <button type="button" onClick={p.reset} aria-label={t('Басынан', 'Сначала', 'Reset')} className={`${BTN} bg-slate-800 text-slate-300 hover:bg-slate-700`}>↺ {t('Басынан', 'Сначала', 'Reset')}</button>
-      <span className="ml-auto text-sm font-semibold text-slate-400" aria-live="polite">{label ?? `${t('Қадам', 'Шаг', 'Step')} ${p.n} / ${max}`}</span>
+    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-700 bg-slate-900 p-2">
+      <button type="button" onClick={p.back} disabled={p.n <= 0} aria-label={t('Алдыңғы қадам', 'Предыдущий шаг', 'Previous step')} className={`${sq} border border-slate-600 text-slate-100 hover:bg-slate-800`}>◀</button>
+      <button type="button" onClick={p.toggle} aria-label={p.on ? t('Тоқтату', 'Пауза', 'Pause') : t('Ойнату', 'Пуск', 'Play')} className={`${sq} bg-violet-500 text-slate-950 hover:bg-violet-400`}>{p.on ? '❚❚' : '▶'}</button>
+      <button type="button" onClick={p.step} disabled={p.n >= max} aria-label={t('Келесі қадам', 'Следующий шаг', 'Next step')} className={`${sq} border border-slate-600 text-slate-100 hover:bg-slate-800`}>▶|</button>
+      <div className="h-2 min-w-[6rem] flex-1 overflow-hidden rounded-full bg-slate-700" aria-hidden="true"><div className="h-full rounded-full bg-violet-400 transition-all" style={{ width: `${max ? (100 * p.n) / max : 0}%` }} /></div>
+      <span className="min-w-[4.5rem] text-center text-sm font-semibold tabular-nums text-slate-300" aria-live="polite">{label ?? `${p.n} / ${max}`}</span>
+      <button type="button" onClick={p.reset} aria-label={t('Басынан', 'Сначала', 'Reset')} title={t('Басынан', 'Сначала', 'Reset')} className={`${sq} text-slate-300 hover:bg-slate-800`}>↺</button>
     </div>
   );
 }

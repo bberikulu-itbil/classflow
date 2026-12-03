@@ -39,8 +39,35 @@ export function LabWidget({ w, lang = 'kk', big = false }: { w: any; lang?: Lang
     : w.kind === 'pyfunc' ? <SimTrace w={w} lang={lang} /> : w.kind === 'pybuiltins' ? <SimBuiltins w={w} lang={lang} />
     : w.kind === 'pydict' ? <SimDict w={w} lang={lang} /> : w.kind === 'pysort' ? <SimSort w={w} lang={lang} /> : w.kind === 'pybigo' ? <SimBigO w={w} lang={lang} />
     : w.kind === 'pygraph' ? <SimGraph w={w} lang={lang} /> : w.kind === 'pytraverse' ? <SimTraverse w={w} lang={lang} /> : null;
-  return <div data-testid={`widget-${w.kind}`} className={`mx-auto w-full max-w-5xl px-4 pb-4 text-slate-100 ${big ? 'text-lg' : ''}`}>{inner}</div>;
+  const m = META[w.kind], fam = m && FAM[m[0]], name = m && pick(lang, m[1], m[2], m[3]);
+  return (
+    <div data-testid={`widget-${w.kind}`} className={`mx-auto w-full max-w-5xl px-4 pb-4 text-slate-100 ${big ? 'text-lg' : ''}`}>
+      <section aria-label={name || undefined} className="overflow-hidden rounded-3xl border border-slate-700 bg-slate-950/60">
+        {m && <header className="flex items-center gap-3 border-b border-slate-700 px-4 py-2.5">
+          <span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-full ${fam[1]}`} />
+          <b className="text-base text-white">{name}</b><span className="text-sm text-slate-400">{pick(lang, ...fam[0])}</span>
+        </header>}
+        <div className="space-y-3 p-4">{inner}</div>
+      </section>
+    </div>
+  );
 }
+
+/** Every simulation's family (its colour on the frame) and name, kk / ru / en. */
+const FAM: Record<string, [[string, string, string], string]> = {
+  logic: [['Логика және сандар', 'Логика и числа', 'Logic and numbers'], 'bg-amber-500'], sheet: [['Кестелер және SQL', 'Таблицы и SQL', 'Spreadsheets and SQL'], 'bg-teal-400'],
+  cpp: [['C++', 'C++', 'C++'], 'bg-blue-500'], py: [['Python', 'Python', 'Python'], 'bg-violet-400'],
+};
+const META: Record<string, [string, string, string, string]> = {
+  base: ['logic', 'Санау жүйелері', 'Системы счисления', 'Number systems'], code: ['logic', 'Деректер кодталуы', 'Кодирование данных', 'Data encoding'],
+  circuit: ['logic', 'Логикалық вентильдер', 'Логические вентили', 'Logic gates'], build: ['logic', 'Схема құрастырғыш', 'Конструктор схем', 'Circuit builder'], adder: ['logic', 'Қосындылағыш', 'Сумматор', 'Adder'],
+  fill: ['sheet', 'Формуланы көшіру', 'Копирование формулы', 'Copying a formula'], pct: ['sheet', 'Пайыз', 'Проценты', 'Percent'], insert: ['sheet', 'INSERT INTO', 'INSERT INTO', 'INSERT INTO'],
+  cond: ['sheet', 'IF шарты', 'Условие IF', 'IF condition'], cntif: ['sheet', 'COUNTIF / SUMIF', 'COUNTIF / SUMIF', 'COUNTIF / SUMIF'], sortf: ['sheet', 'Сұрыптау және сүзгі', 'Сортировка и фильтр', 'Sort and filter'], pivot: ['sheet', 'Жиынтық кесте', 'Сводная таблица', 'Pivot table'],
+  judge: ['cpp', 'Тестілеу жүйесі', 'Проверяющая система', 'Testing system'], cppbuild: ['cpp', 'Құрастыру қадамдары', 'Этапы сборки', 'Build steps'], intdiv: ['cpp', '/ және %', '/ и %', '/ and %'],
+  pyindex: ['py', 's[i] және кесінділер', 's[i] и срезы', 's[i] and slices'], pymethods: ['py', 'Жол әдістері', 'Методы строк', 'String methods'], pyfunc: ['py', 'Функция шақыру', 'Вызов функции', 'Calling a function'],
+  pybuiltins: ['py', 'Дайын функциялар', 'Встроенные функции', 'Built-in functions'], pydict: ['py', 'Сөздік', 'Словарь', 'Dictionary'], pysort: ['py', 'Сұрыптау', 'Сортировка', 'Sorting'],
+  pybigo: ['py', 'Алгоритм жылдамдығы', 'Скорость алгоритма', 'Algorithm speed'], pygraph: ['py', 'Граф', 'Граф', 'Graph'], pytraverse: ['py', 'Графты аралау', 'Обход графа', 'Graph traversal'],
+};
 
 /* ───────────── number systems: conversion ───────────── */
 function BaseConvert({ w, lang }: { w: any; lang: Lang }) {
