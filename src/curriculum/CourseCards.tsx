@@ -1,7 +1,7 @@
 // The course list as cards: each card says what to do today — how far each class got in the current module, and
 // a one-click start of the next lecture. Filters (grade, quarter, school year, mine/shared), hide progress, reorder by drag.
 import React, { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, Eye, EyeOff, FileText, Globe, GripVertical, Lock, Play, Users, ArrowUpDown } from 'lucide-react';
+import { Archive, CalendarDays, Eye, EyeOff, FileText, Globe, GripVertical, Lock, Play, Users, ArrowUpDown } from 'lucide-react';
 import { coverOf } from '../ui/cover';
 import { DEMO } from '../config';
 import { Button, useLoad } from '../ui';
@@ -17,7 +17,7 @@ const LS = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d
 const put = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode: keep for this visit */ } };
 
 function Visibility({ c }: { c: Course }) {
-  const [Icon, text] = !c.shared ? [Lock, 'Жабық'] : c.audience === 'grade' ? [Users, c.grade ? `${c.grade}-сынып` : 'Сынып'] : c.audience === 'classes' || c.audience === 'students' ? [Users, 'Таңдаулы'] : [Globe, 'Барлығы'];
+  const [Icon, text] = c.archived_at ? [Archive, 'Архивте'] : !c.shared ? [Lock, 'Жабық'] : c.audience === 'grade' ? [Users, c.grade ? `${c.grade}-сынып` : 'Сынып'] : c.audience === 'classes' || c.audience === 'students' ? [Users, 'Таңдаулы'] : [Globe, 'Барлығы'];
   return <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-text-secondary shadow-sm"><Icon size={13} aria-hidden="true" />{text}</span>;
 }
 
@@ -26,7 +26,7 @@ export function CourseCards({ me, data, lang, menu }: { me: Me; data: Curr; lang
   const [year, setYear] = useState(yearNow);
   const [quarter, setQuarter] = useState<number | null>(currentQuarter());
   const [grade, setGrade] = useState<number | null>(null);
-  const [scope, setScope] = useState<'mine' | 'shared'>('mine');
+  const [scope, setScope] = useState<'mine' | 'shared' | 'archive'>('mine');
   const [prog, setProg] = useState(LS('cf_course_prog', '1') === '1');
   const [sorting, setSorting] = useState(false);
   const okey = 'cf_course_order_' + me.id;
@@ -42,7 +42,9 @@ export function CourseCards({ me, data, lang, menu }: { me: Me; data: Curr; lang
     return data.courses.map((x, i) => ({ x, i })).sort((a, b) => at(a.x.id) - at(b.x.id) || a.i - b.i).map(a => a.x);
   }, [data.courses, order]);
   const grades = [...new Set(data.courses.map(x => x.grade).filter((g): g is number => !!g))].sort((a, b) => a - b);
-  const shown = sorted.filter(x => (grade === null || x.grade === grade) && (scope === 'mine' || x.shared));
+  const archived = data.courses.filter(x => x.archived_at).length;
+  // archived courses live only under «Архив»
+  const shown = sorted.filter(x => (grade === null || x.grade === grade) && (scope === 'archive' ? !!x.archived_at : !x.archived_at && (scope === 'mine' || x.shared)));
   const move = (id: string, to: number) => {
     const ids = sorted.map(x => x.id).filter(x => x !== id);
     ids.splice(Math.max(0, Math.min(ids.length, to)), 0, id);
@@ -76,6 +78,7 @@ export function CourseCards({ me, data, lang, menu }: { me: Me; data: Curr; lang
         <div role="group" aria-label="Қай курстар" className="flex rounded-xl bg-surface-2 p-0.5">
           <button type="button" aria-pressed={scope === 'mine'} className={seg(scope === 'mine')} onClick={() => setScope('mine')}>Менің курстарым</button>
           <button type="button" aria-pressed={scope === 'shared'} className={seg(scope === 'shared')} onClick={() => setScope('shared')} title="Оқушыларға ашылған курстар">Ортақ</button>
+          {(archived > 0 || scope === 'archive') && <button type="button" aria-pressed={scope === 'archive'} className={seg(scope === 'archive')} onClick={() => setScope('archive')} title="Оқушыларға көрінбейтін, сақтаулы курстар">Архив · {archived}</button>}
         </div>
       </div>
 

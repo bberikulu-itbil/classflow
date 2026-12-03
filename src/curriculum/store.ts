@@ -20,6 +20,8 @@ export interface Course {
   /** who sees a shared course (068_course_audience.sql): 'all' | 'grade' | 'classes' | 'students' */
   audience?: string;
   audience_ids?: string[];
+  /** archived: hidden from students and kept under «Архив» (097_course_archive.sql) */
+  archived_at?: string | null;
 }
 export type Kind = 'lesson' | 'course';
 /** kind 'lesson' = school-lesson module (may belong to one quarter); 'course' = course module (no quarter). grade empty = the course's grade. */
@@ -145,7 +147,7 @@ export async function loadCurr(me: Me): Promise<Curr> {
     const readMods = () => sb.from('cf_curr_modules').select('id,course_id,title,position' + (noKindCol ? '' : ',kind,quarter,grade'));
     const readCourses = async () => {
       const cols = 'id,title,subject,grade,description,cover_url,instructor,level,shared';
-      const withAud = await sb.from('cf_curr_courses').select(cols + ',audience,audience_ids').order('created_at');
+      const withAud = await sb.from('cf_curr_courses').select(cols + ',audience,audience_ids,archived_at').order('created_at');
       if (!withAud.error) return withAud;
       const full = await sb.from('cf_curr_courses').select(cols).order('created_at'); // 068 not run yet
       if (!full.error) return full;
@@ -216,6 +218,13 @@ export const updateCourse = (me: Me, id: string, updates: Partial<Course>) => {
     })
   );
 };
+
+/** Archives a course or brings it back. Only the owner may (ccourse_upd), so an update that changed no row is reported. */
+export async function archiveCourse(id: string, on: boolean) {
+  const { data, error } = await sb.from('cf_curr_courses').update({ archived_at: on ? new Date().toISOString() : null }).eq('id', id).select('id');
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error('Курсты тек оның иесі архивке жібере алады');
+}
 
 /** Opens or closes a course for students. Not kept in the browser copy of the metadata: the database is the only truth for who may see it. */
 

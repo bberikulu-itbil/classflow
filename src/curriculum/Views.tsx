@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, Eye, EyeOff, GraduationCap, Info, Languages, Layers, MoreVertical, Pencil, Play, Plus, Share2, Trash2, X } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, Eye, EyeOff, GraduationCap, Info, Languages, Layers, MoreVertical, Pencil, Play, Plus, Share2, Trash2, X } from 'lucide-react';
 import { coverOf } from '../ui/cover';
 import { DEMO } from '../config';
 import { Button, Card, EmptyState, ErrorBox, Field, LinkButton, Skeleton, inputCls, useLoad } from '../ui';
@@ -43,12 +43,14 @@ function CourseActionMenu({
   course,
   lang,
   onDelete,
+  onArchive,
   onAudience,
   audience,
 }: {
   course: Course;
   lang: Lang;
   onDelete: () => void;
+  onArchive: () => void;
   onAudience: () => void;
   /** who sees the course now, one line */ audience: string;
 }) {
@@ -154,6 +156,12 @@ function CourseActionMenu({
             <button type="button" role="menuitem" className={item} onClick={() => { setOpen(false); onAudience(); }}>
               {course.shared ? <Eye size={15} className="text-success" aria-hidden="true" /> : <EyeOff size={15} className="text-text-secondary" aria-hidden="true" />}
               <span className="min-w-0"><span className="block">Оқушыларға көрінуі</span><span className="block truncate text-[11px] text-text-muted">{audience}</span></span>
+            </button>
+          </li>
+          <li role="none">
+            <button type="button" role="menuitem" className={item} onClick={() => { setOpen(false); onArchive(); }}>
+              {course.archived_at ? <ArchiveRestore size={15} className="text-text-secondary" aria-hidden="true" /> : <Archive size={15} className="text-text-secondary" aria-hidden="true" />}
+              <span>{course.archived_at ? 'Архивтен шығару' : 'Архивке жіберу'}</span>
             </button>
           </li>
           <li role="none" className="my-1 border-t border-border/60" />
@@ -269,7 +277,7 @@ export function CoursesView({ me }: { me: Me }) {
           {data.courses.length === 0 ? (
             <EmptyState text="Әзірге курс жоқ. Жоғарыдағы «Курс қосу» батырмасы арқылы алғашқысын қосыңыз." />
           ) : (
-            <CourseCards me={me} data={data} lang={lang} menu={c => <CourseActionMenu course={c} lang={lang} onDelete={() => setAsk(c)} onAudience={() => setAud(c)} audience={audienceText(c, classNames)} />} />
+            <CourseCards me={me} data={data} lang={lang} menu={c => <CourseActionMenu course={c} lang={lang} onDelete={() => setAsk(c)} onArchive={() => act(() => st.archiveCourse(c.id, !c.archived_at))} onAudience={() => setAud(c)} audience={audienceText(c, classNames)} />} />
           )}
           {aud && <CourseAudienceDialog course={aud} onClose={() => setAud(null)} onSaved={reload} />}
           {ask && (
