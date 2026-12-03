@@ -5,6 +5,8 @@
 //   { kind: 'pybuiltins', list?, x? }     len, sum, min, max, sorted, abs, round, pow on your numbers (Python's rules in ./pynum.ts)
 //   { kind: 'pysort', algo?, list? }       bubble sort or merge sort step by step: compares, swaps, merges, counters (./pysort.ts)
 //   { kind: 'pybigo', arr? }               how many steps O(n), O(n log n), O(n²), O(n³) take for n, and the maximum subarray sum in one pass
+//   { kind: 'pygraph', edges?, directed? }  a graph you type as edges, drawn, with its adjacency matrix and adjacency list (./pygraph.ts)
+//   { kind: 'pytraverse', algo?, edges?, start? }  DFS (call stack) or BFS (queue, distances) step by step on that graph
 //   { kind: 'pydict', d?, k?, v? }         a dict as key → value rows; add, change, read, check and delete keys, with a Python console (./pydict.ts)
 // Python's rules are in ./pystr.ts (checked against CPython).
 import { useState } from 'react';
@@ -13,6 +15,7 @@ import { ARGS, at, call, hits, repr, sliceIdx, type Method } from './pystr';
 import * as N from './pynum';
 import * as D from './pydict';
 import * as S from './pysort';
+import * as Gr from './pygraph';
 import { BTN, Controls, Say, box, inp, usePlayer } from './kit';
 
 type Tf = (kk: string, ru: string, en: string) => string;
@@ -395,6 +398,90 @@ export function SimBigO({ w, lang }: { w: any; lang: Lang }) {
         <div className="rounded-xl bg-black p-3 font-mono text-sm" aria-live="polite">{k ? <>k = {k.k}: s = max({arr[k.k]}, s + {arr[k.k]}) = <b className="text-amber-300">{k.s}</b>, best = <b className="text-emerald-300">{k.best}</b></> : <span className="text-slate-500">s = 0, best = 0</span>}</div>
         <Say tone={p.n === ks.length && ks.length ? 'ok' : 'info'}>{t('s — k-да аяқталатын ең жақсы қосынды: алдыңғыны жалғастырамыз ба, әлде осы саннан қайта бастаймыз ба. Бір өту — O(n).', 's — лучшая сумма, заканчивающаяся на k: продолжить прошлую или начать заново с этого числа. Один проход — O(n).', 's is the best sum ending at k: continue the previous one or start again from this number. One pass: O(n).')}</Say>
       </div>
+    </div>
+  );
+}
+
+/* ───────────── 3.11–3.13: graphs ───────────── */
+const POS: [number, number][] = [[60, 45], [60, 215], [180, 130], [300, 45], [300, 215], [420, 130], [540, 45], [540, 215]];
+function GraphPic({ g, fill, label, t }: { g: Gr.G; fill?: (v: number) => string; label?: (v: number) => string | null; t: Tf }) {
+  return (
+    <svg viewBox="0 0 600 260" className="w-full max-w-xl" role="img" aria-label={t('Граф', 'Граф', 'Graph')}>
+      <defs><marker id="gar" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#94A3B8" /></marker></defs>
+      {g.edges.map(([u, v], i) => { const [x1, y1] = POS[u], [x2, y2] = POS[v], d = Math.hypot(x2 - x1, y2 - y1) || 1, k = 26 / d;
+        return <line key={i} x1={x1 + (x2 - x1) * k} y1={y1 + (y2 - y1) * k} x2={x2 - (x2 - x1) * k} y2={y2 - (y2 - y1) * k} stroke="#94A3B8" strokeWidth={3} markerEnd={g.directed ? 'url(#gar)' : undefined} />; })}
+      {Array.from({ length: g.n }, (_, v) => <g key={v}>
+        <circle cx={POS[v][0]} cy={POS[v][1]} r={22} fill={fill ? fill(v) : '#2563EB'} stroke="#0F172A" strokeWidth={2} />
+        <text x={POS[v][0]} y={POS[v][1] + 7} textAnchor="middle" fontSize={20} fontWeight={800} fill="#fff">{v}</text>
+        {label?.(v) != null && <text x={POS[v][0] + 26} y={POS[v][1] - 18} fontSize={15} fontWeight={800} fill="#FCD34D">{label(v)}</text>}</g>)}
+    </svg>
+  );
+}
+const DEF_EDGES = '0-1, 0-2, 0-3, 1-2, 2-4';
+export function SimGraph({ w, lang }: { w: any; lang: Lang }) {
+  const t: Tf = (kk, ru, en) => pick(lang, kk, ru, en);
+  const [txt, setTxt] = useState<string>(w.edges ?? DEF_EDGES);
+  const [dir, setDir] = useState<boolean>(!!w.directed);
+  const [sel, setSel] = useState<number | null>(null);
+  const g = Gr.parse(txt, dir) ?? Gr.parse(DEF_EDGES, dir)!, ok = !!Gr.parse(txt, dir), mx = Gr.matrix(g);
+  return (
+    <div className="space-y-3">
+      <div className={`${box} flex flex-wrap items-center gap-3`}>
+        <label className="flex items-center gap-2 text-sm text-slate-300">{t('Қабырғалар', 'Рёбра', 'Edges')}
+          <input aria-label={t('Қабырғалар', 'Рёбра', 'Edges')} value={txt} onChange={e => { setTxt(e.target.value.slice(0, 80)); setSel(null); }} className={`${inp} w-80 font-mono ${ok ? '' : 'border-red-400'}`} /></label>
+        <label className="flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={dir} onChange={e => setDir(e.target.checked)} className="h-5 w-5" />{t('Бағытталған', 'Ориентированный', 'Directed')}</label>
+        {!ok && <span className="text-sm text-red-300">{t('Үлгі: 0-1, 1-2 (төбелер 0–7)', 'Образец: 0-1, 1-2 (вершины 0–7)', 'Pattern: 0-1, 1-2 (vertices 0–7)')}</span>}
+      </div>
+      <div className="grid items-start gap-3 lg:grid-cols-2">
+        <div className="rounded-xl bg-slate-900 p-2"><GraphPic g={g} t={t} fill={v => (sel === v ? '#F59E0B' : sel !== null && g.adj[sel].includes(v) ? '#059669' : '#2563EB')} /></div>
+        <div className="space-y-2">
+          <table className="font-mono text-base" aria-label={t('Сыбайлас матрица', 'Матрица смежности', 'Adjacency matrix')}>
+            <thead><tr><th className="px-2 text-slate-500" />{mx.map((_, j) => <th key={j} className="px-2 text-sky-300">{j}</th>)}</tr></thead>
+            <tbody>{mx.map((row, i) => <tr key={i}><th className="px-2 text-sky-300"><button type="button" onClick={() => setSel(sel === i ? null : i)} className={`rounded px-1 ${sel === i ? 'bg-amber-500 text-black' : ''}`} aria-pressed={sel === i}>{i}</button></th>
+              {row.map((x, j) => <td key={j} className={`border border-slate-700 px-2 text-center ${x ? 'bg-blue-600/40 font-bold text-white' : 'text-slate-500'} ${sel === i ? 'outline outline-1 outline-amber-400' : ''}`}>{x}</td>)}</tr>)}</tbody>
+          </table>
+          <pre className="whitespace-pre-wrap rounded-xl bg-black p-3 text-sm text-emerald-300">graph = {Gr.listRepr(g)}</pre>
+        </div>
+      </div>
+      <Say tone="info">{sel !== null ? t(`${sel} төбесінің көршілері: ${g.adj[sel].join(', ') || 'жоқ'} — матрицаның ${sel}-жолындағы 1-лер, тізімдегі graph[${sel}].`, `Соседи вершины ${sel}: ${g.adj[sel].join(', ') || 'нет'} — единицы в строке ${sel} матрицы, в списке graph[${sel}].`, `Neighbours of ${sel}: ${g.adj[sel].join(', ') || 'none'} — the 1s in row ${sel} of the matrix, graph[${sel}] in the list.`)
+        : dir ? t('Бағытталған графта u→v бар болса да, v→u болмауы мүмкін: матрица енді симметриялы емес.', 'В ориентированном графе u→v не значит v→u: матрица больше не симметрична.', 'In a directed graph u→v does not mean v→u: the matrix is no longer symmetric.')
+        : t('Матрицадағы төбе нөмірін бас — оның көршілері жасылға боялады.', 'Нажми номер вершины в матрице — её соседи станут зелёными.', 'Press a vertex number in the matrix: its neighbours turn green.')}</Say>
+    </div>
+  );
+}
+export function SimTraverse({ w, lang }: { w: any; lang: Lang }) {
+  const t: Tf = (kk, ru, en) => pick(lang, kk, ru, en);
+  const [algo, setAlgo] = useState<'dfs' | 'bfs'>(w.algo || 'dfs');
+  const [txt, setTxt] = useState<string>(w.edges ?? DEF_EDGES);
+  const [s0, setS0] = useState<number>(w.start ?? 0);
+  const g = Gr.parse(txt) ?? Gr.parse(DEF_EDGES)!, ok = !!Gr.parse(txt), start = Math.min(s0, g.n - 1);
+  const steps = algo === 'dfs' ? Gr.dfs(g, start) : Gr.bfs(g, start);
+  const p = usePlayer(steps.length - 1, 0, 1100);
+  const st = steps[p.n];
+  const inBox = new Set(st.box), done = new Set(st.visited);
+  const fill = (v: number) => (v === st.cur ? '#F59E0B' : algo === 'dfs' ? (inBox.has(v) ? '#7C3AED' : done.has(v) ? '#020617' : '#2563EB') : (done.has(v) ? '#020617' : inBox.has(v) ? '#7C3AED' : '#2563EB'));
+  const tab = (k: typeof algo, l: string) => <button type="button" aria-pressed={algo === k} onClick={() => { setAlgo(k); p.reset(); }} className={`${BTN} ${algo === k ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}>{l}</button>;
+  const strip = (xs: number[], name: string) => <div className="flex items-center gap-2"><span className="w-28 text-right text-xs font-bold uppercase text-slate-400">{name}</span>
+    <div className="flex min-h-[2.5rem] gap-1">{xs.length ? xs.map((x, i) => <span key={i} className="w-10 rounded-lg border border-slate-500 bg-slate-900 py-1 text-center font-mono text-lg font-bold">{x}</span>) : <span className="py-1 text-slate-500">—</span>}</div></div>;
+  const say = { start: t(`${start}-төбеден бастаймыз.`, `Начинаем с вершины ${start}.`, `We start from vertex ${start}.`),
+    visit: t(`${st.cur} — әлі көрілмеген көрші: соған тереңдеп кіреміз (стектің үстіне).`, `${st.cur} — ещё не посещённый сосед: уходим в глубину (на вершину стека).`, `${st.cur} is an unvisited neighbour: we go deeper (onto the top of the stack).`),
+    back: t(`Жаңа көрші қалмады — артқа, ${st.cur}-ге қайтамыз.`, `Новых соседей нет — возвращаемся к ${st.cur}.`, `No new neighbours: we go back to ${st.cur}.`),
+    push: t(`${st.cur} кезектің басынан алынды; оның жаңа көршілері кезектің соңына қосылды.`, `${st.cur} взят из начала очереди; его новые соседи встали в конец.`, `${st.cur} left the front of the queue; its new neighbours joined the back.`),
+    done: t(`Бітті. Аралау реті: ${st.visited.join(', ')}.`, `Готово. Порядок обхода: ${st.visited.join(', ')}.`, `Done. The order: ${st.visited.join(', ')}.`) }[st.say];
+  return (
+    <div className="space-y-3">
+      <div className={`${box} flex flex-wrap items-center gap-3`}>
+        {tab('dfs', 'DFS')}{tab('bfs', 'BFS')}
+        <input aria-label={t('Қабырғалар', 'Рёбра', 'Edges')} value={txt} onChange={e => { setTxt(e.target.value.slice(0, 80)); p.reset(); }} className={`${inp} w-72 font-mono ${ok ? '' : 'border-red-400'}`} />
+        <label className="flex items-center gap-2 text-sm text-slate-300">start
+          <select value={start} onChange={e => { setS0(+e.target.value); p.reset(); }} className={`${inp} w-20`}>{Array.from({ length: g.n }, (_, v) => <option key={v} value={v}>{v}</option>)}</select></label>
+      </div>
+      <div className="grid items-center gap-3 lg:grid-cols-2">
+        <div className="rounded-xl bg-slate-900 p-2"><GraphPic g={g} t={t} fill={fill} label={algo === 'bfs' ? v => (st.dist?.[v] != null ? `d=${st.dist[v]}` : null) : undefined} /></div>
+        <div className="space-y-2">{strip(st.visited, t('Көрілді', 'Посещены', 'Visited'))}{strip(algo === 'dfs' ? [...st.box].reverse() : st.box, algo === 'dfs' ? t('Стек (үсті ←)', 'Стек (верх ←)', 'Stack (top ←)') : t('Кезек (басы ←)', 'Очередь (начало ←)', 'Queue (front ←)'))}</div>
+      </div>
+      <Controls p={p} max={steps.length - 1} lang={lang} />
+      <Say tone={st.say === 'done' ? 'ok' : 'info'}>{say}</Say>
     </div>
   );
 }

@@ -143,6 +143,8 @@ plan: {
 | `{ kind: 'pydict', d?, k?, v? }` | Сөздік кесте түрінде: d[k], d[k] = v, in, get, del, pop, keys / values / items; Python консолі және KeyError (`src/components/sims/pydict.ts`, CPython-мен тексерілген) |
 | `{ kind: 'pysort', algo?, list? }` | Bubble sort / merge sort қадамдап: салыстыру, алмастыру, біріктіру, санауыштар (`src/components/sims/pysort.ts`, Python-мен тексерілген) |
 | `{ kind: 'pybigo', arr? }` | n өскенде O(n), O(n log n), O(n²), O(n³) қадам саны мен уақыты; ең үлкен ішкі массивті бір өтумен қадамдап табу |
+| `{ kind: 'pygraph', edges?, directed? }` | Қабырғалардан граф сызылады; сыбайлас матрица мен тізім (сөздік) бірден; төбені басқанда көршілері жанады (`src/components/sims/pygraph.ts`) |
+| `{ kind: 'pytraverse', algo?, edges?, start? }` | DFS (шақырулар стегі) не BFS (кезек, d= қашықтық) қадамдап; visited / стек / кезек жолақтары (Python-мен тексерілген) |
 
 **C++ код тапсырмасы:** `{ type: 'code', lang: 'cpp', starter, tests: [{ input, out, hidden? }] }` (`src/lessons/olymp7/cpp/lib.ts` → `codeTask`). Тесттер серверде орындалады; эталон шешімдерді `scripts/check-olymp7-cpp.mjs` тексереді. Желі `*.supabase.co`-ға жетпесе, оларды базадан `net.http_post` арқылы іске қосыңыз.
 

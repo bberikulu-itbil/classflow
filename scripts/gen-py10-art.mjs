@@ -198,6 +198,60 @@ F['py-kadane'] = svg(320, code(24, 24, 260, [['s = 0; best = 0', '#E2E8F5'], ['f
   + [[-1, -1, 0], [2, 2, 2], [4, 6, 6], [-3, 3, 6], [5, 8, 8], [2, 10, 10], [-5, 5, 10], [2, 7, 10]].map((row, i) => row.map((v, j) => t(350 + j * 100, 80 + i * 29, String(v), { s: 15, m: true, w: j ? 800 : 600, c: [C.ink, C.orange, C.green][j] })).join('')).join('')
   + t(154, 222, 's: best sum ending here', { s: 13, w: 700, c: C.orange }) + t(154, 246, 'best: best sum so far', { s: 13, w: 700, c: C.green }) + t(154, 290, 'answer: 10', { s: 20, m: true, w: 900 }));
 
+// 3.11–3.13 graphs: the textbook graph 0-1, 0-2, 0-3, 1-2, 2-4, drawn at scale k from (ox, oy); `st` maps a vertex to [fill, text]
+const GE = [[0, 1], [0, 2], [0, 3], [1, 2], [2, 4]], GP = [[0, 0], [0, 150], [110, 75], [200, 0], [200, 150]];
+const graph = (ox, oy, k = 1, st = {}, edges = GE, pos = GP, n = 5, arrows = false, names = null) => edges.map(([u, v]) => { const [x1, y1] = pos[u], [x2, y2] = pos[v], d = Math.hypot(x2 - x1, y2 - y1), q = 22 / (d * k);
+    return ln(ox + k * (x1 + (x2 - x1) * q), oy + k * (y1 + (y2 - y1) * q), ox + k * (x2 - (x2 - x1) * q), oy + k * (y2 - (y2 - y1) * q), C.mute, 2.5, arrows); }).join('')
+  + Array.from({ length: n }, (_, v) => { const [f, c] = st[v] || [C.blue, '#fff']; return `<circle cx="${ox + k * pos[v][0]}" cy="${oy + k * pos[v][1]}" r="${17 * Math.min(1, k + 0.2)}" fill="${f}" stroke="${C.ink}" stroke-width="1.5"/>` + t(ox + k * pos[v][0], oy + k * pos[v][1] + 6, String(names ? names[v] : v), { s: 16, w: 800, c }); }).join('');
+const strip = (x, y, xs, label, c = C.ink, step = 30) => t(x - 6, y + 21, label, { s: 12, w: 800, a: 'end', c: C.mute }) + xs.map((v, i) => r(x + i * step, y, step - 4, 30, '#fff', { st: C.line, r: 6 }) + t(x + i * step + (step - 4) / 2, y + 21, String(v), { s: 15, m: true, w: 800, c })).join('');
+const BK = [C.ink, '#fff'], AM = ['#F59E0B', C.ink], VI = [C.violet, '#fff'];
+F['py-graph'] = svg(300, graph(60, 50, 1) + t(380, 70, 'V = {0, 1, 2, 3, 4}', { s: 18, m: true, w: 800, a: 'start' }) + t(380, 110, 'E = {(0,1), (0,2),', { s: 16, m: true, w: 700, a: 'start' }) + t(380, 136, '     (0,3), (1,2), (2,4)}', { s: 16, m: true, w: 700, a: 'start' })
+  + t(380, 180, 'G = (V, E)', { s: 18, m: true, w: 800, a: 'start', c: C.blue }) + t(380, 230, 'vertex = node', { s: 14, w: 700, a: 'start', c: C.mute }) + t(380, 254, 'edge = link between two', { s: 14, w: 700, a: 'start', c: C.mute }));
+F['py-graph-kinds'] = svg(300, t(130, 36, 'undirected', { s: 16, w: 800 }) + graph(40, 70, 0.85, { 0: AM, 1: AM, 2: AM }) + t(130, 262, 'path 0 → 1 → 2', { s: 14, m: true, w: 800, c: C.orange })
+  + t(470, 36, 'directed', { s: 16, w: 800 }) + graph(380, 70, 0.85, {}, [[0, 1], [0, 2], [3, 0], [1, 2], [2, 4]], GP, 5, true) + t(470, 262, '0 → 3? no, only 3 → 0', { s: 14, m: true, w: 800, c: C.violet })
+  + `<line x1="320" y1="50" x2="320" y2="270" stroke="${C.line}" stroke-width="2"/>`);
+F['py-adj-matrix'] = svg(300, graph(40, 60, 0.9) + [0, 1, 2, 3, 4].map(j => t(372 + j * 46, 52, String(j), { s: 15, m: true, w: 800, c: C.blue })).join('')
+  + [[0, 1, 1, 1, 0], [1, 0, 1, 0, 0], [1, 1, 0, 0, 1], [1, 0, 0, 0, 0], [0, 0, 1, 0, 0]].map((row, i) => t(330, 88 + i * 42, String(i), { s: 15, m: true, w: 800, c: C.blue }) + row.map((x, j) => r(350 + j * 46, 64 + i * 42, 42, 38, x ? C.sky : '#fff', { st: x ? C.blue : C.line, r: 6 }) + t(371 + j * 46, 89 + i * 42, String(x), { s: 16, m: true, w: x ? 900 : 500, c: x ? C.blue : C.mute })).join('')).join('')
+  + t(160, 262, 'a[i][j] = 1 ⇔ edge i–j', { s: 15, m: true, w: 800 }) + t(480, 290, 'symmetric: a[i][j] = a[j][i]', { s: 13, w: 700, c: C.mute }));
+F['py-adj-list'] = svg(300, graph(40, 60, 0.9) + [[0, [1, 2, 3]], [1, [0, 2]], [2, [0, 1, 4]], [3, [0]], [4, [2]]].map(([v, ns], i) => { const y = 50 + i * 44;
+    return r(330, y, 40, 34, C.sky, { st: C.blue, r: 6 }) + t(350, y + 23, String(v), { s: 16, m: true, w: 900, c: C.blue }) + ln(374, y + 17, 394, y + 17) + ns.map((x, j) => r(400 + j * 44, y, 38, 34, '#fff', { st: C.line, r: 6 }) + t(419 + j * 44, y + 23, String(x), { s: 15, m: true, w: 800 })).join(''); }).join('')
+  + t(320, 286, "graph = {0: [1, 2, 3], 1: [0, 2], 2: [0, 1, 4], 3: [0], 4: [2]}", { s: 13, m: true, w: 700 }));
+// 3.12 DFS on the textbook graph: the call stack grows while we go deeper and shrinks when we come back
+const frame = (x, title, st, vis, box, boxName) => t(x + 70, 30, title, { s: 13, w: 800 }) + graph(x + 18, 56, 0.55, st) + strip(x + 44, 160, vis, 'vis', C.ink, 23) + strip(x + 44, 200, box, boxName, C.violet, 23);
+F['py-dfs-steps'] = svg(260, frame(0, '1. start 0', { 0: AM }, [0], [0], 'stack') + frame(160, '2. 0 → 1 → 2', { 0: VI, 1: VI, 2: AM }, [0, 1, 2], [0, 1, 2], 'stack')
+  + frame(320, '3. 2 → 4', { 0: VI, 1: VI, 2: VI, 4: AM }, [0, 1, 2, 4], [0, 1, 2, 4], 'stack') + frame(480, '4. back, 0 → 3', { 0: VI, 1: BK, 2: BK, 4: BK, 3: AM }, [0, 1, 2, 4, 3], [0, 3], 'stack')
+  + t(320, 248, 'order: 0 1 2 4 3 — go as deep as possible, then come back', { s: 14, w: 800, c: C.mute }));
+F['py-dfs-code'] = svg(320, code(24, 24, 300, [['visited = [False] * n', '#E2E8F5'], ['def dfs(u):', '#E2E8F5'], ['    visited[u] = True', '#86EFAC'], ['    print(u)', '#E2E8F5'], ['    for v in graph[u]:', '#E2E8F5'], ['        if not visited[v]:', '#E2E8F5'], ['            dfs(v)', '#FDBA74'], ['dfs(0)', '#E2E8F5']], { s: 13.5, lh: 30 })
+  + [['dfs(0)', 0], ['dfs(1)', 1], ['dfs(2)', 2], ['dfs(4)', 3], ['dfs(3)', 1]].map(([c, d], i) => r(356 + d * 36, 30 + i * 52, 120, 38, i === 4 ? C.mint : C.lav, { st: i === 4 ? C.green : C.violet, r: 8 }) + t(416 + d * 36, 55 + i * 52, c, { s: 15, m: true, w: 800, c: i === 4 ? C.green : C.violet })).join('')
+  + t(470, 300, 'the function calls itself: recursion', { s: 13, w: 800, c: C.mute }));
+F['py-components'] = svg(280, graph(40, 50, 0.8, { 0: VI, 1: VI, 2: VI, 3: VI, 4: VI }) + graph(330, 60, 0.8, { 0: AM, 1: AM, 2: AM }, [[0, 1], [1, 2]], [[0, 0], [120, 0], [60, 120]], 3, false, [5, 6, 7])
+  + `<circle cx="560" cy="110" r="17" fill="#22C55E" stroke="${C.ink}" stroke-width="1.5"/>` + t(560, 116, '8', { s: 16, w: 800, c: '#fff' })
+  + t(320, 244, 'for v in range(n): if not visited[v]: dfs(v); count += 1', { s: 13, m: true, w: 700 }) + t(320, 270, '3 components', { s: 16, w: 900 }));
+// 3.13 BFS on the same graph: a queue, closest first
+F['py-bfs-steps'] = svg(260, frame(0, '1. queue [0]', { 0: VI }, [], [0], 'queue') + frame(160, '2. take 0', { 0: BK, 1: VI, 2: VI, 3: VI }, [0], [1, 2, 3], 'queue')
+  + frame(320, '3. take 1, 2', { 0: BK, 1: BK, 2: BK, 3: VI, 4: VI }, [0, 1, 2], [3, 4], 'queue') + frame(480, '4. take 3, 4', { 0: BK, 1: BK, 2: BK, 3: BK, 4: BK }, [0, 1, 2, 3, 4], [], 'queue')
+  + t(320, 248, 'order: 0 1 2 3 4 — all neighbours first, then theirs', { s: 14, w: 800, c: C.mute }));
+F['py-stack-queue'] = svg(280, t(160, 36, 'stack (DFS): last in, first out', { s: 15, w: 800, c: C.violet }) + [4, 2, 1, 0].map((v, i) => r(110, 56 + i * 44, 100, 38, i ? '#fff' : C.lav, { st: C.violet, r: 6 }) + t(160, 81 + i * 44, String(v), { s: 17, m: true, w: 800 })).join('')
+  + t(250, 81, '← push / pop', { s: 13, m: true, w: 800, a: 'start', c: C.violet })
+  + t(470, 36, 'queue (BFS): first in, first out', { s: 15, w: 800, c: C.green }) + [3, 4, 5].map((v, i) => r(360 + i * 76, 110, 70, 46, i ? '#fff' : C.mint, { st: C.green, r: 6 }) + t(395 + i * 76, 140, String(v), { s: 17, m: true, w: 800 })).join('')
+  + t(395, 186, '↑ popleft()', { s: 13, m: true, w: 800, c: C.green }) + t(547, 186, 'append() ↑', { s: 13, m: true, w: 800, c: C.green })
+  + t(470, 240, 'from collections import deque', { s: 13, m: true, w: 700, c: C.mute }));
+F['py-bfs-layers'] = svg(300, graph(60, 60, 1, { 0: AM, 1: VI, 2: VI, 3: VI, 4: ['#22C55E', '#fff'] })
+  + [[0, 'd = 0'], [1, 'd = 1'], [2, 'd = 1'], [3, 'd = 1'], [4, 'd = 2']].map(([v, l]) => t(60 + GP[v][0] + (v === 1 ? -14 : 28), 60 + GP[v][1] + (v === 1 ? 44 : -18), l, { s: 13, m: true, w: 800, a: 'start', c: C.orange })).join('')
+  + t(390, 90, 'dist = [0, 1, 1, 1, 2]', { s: 17, m: true, w: 800, a: 'start' }) + t(390, 130, 'dist[v] = dist[u] + 1', { s: 15, m: true, w: 700, a: 'start', c: C.green })
+  + t(390, 180, 'BFS reaches every vertex', { s: 14, w: 700, a: 'start', c: C.mute }) + t(390, 202, 'along the fewest edges', { s: 14, w: 700, a: 'start', c: C.mute }));
+F['py-grid-bfs'] = svg(300, ['S..#', '.#..', '...E'].map((row, i) => [...row].map((ch, j) => { const d = [[0, 1, 2, null], [1, null, 3, 4], [2, 3, 4, 5]][i][j];
+    return r(40 + j * 62, 30 + i * 62, 56, 56, ch === '#' ? C.ink : ch === 'S' ? C.sun : ch === 'E' ? C.mint : '#fff', { st: C.line, r: 6 }) + (ch === '#' ? '' : t(68 + j * 62, 66 + i * 62, ch === 'S' || ch === 'E' ? `${ch}${d}` : String(d), { s: 18, m: true, w: 800, c: ch === 'E' ? C.green : C.ink })); }).join('')).join('')
+  + t(330, 70, 'every cell gets its distance', { s: 14, w: 700, a: 'start' }) + t(330, 96, 'from S, layer by layer', { s: 14, w: 700, a: 'start' }) + t(330, 150, 'answer: 5 steps', { s: 20, m: true, w: 900, a: 'start', c: C.green })
+  + t(330, 200, '# — wall', { s: 14, m: true, w: 700, a: 'start', c: C.mute }) + t(320, 280, 'neighbours: up, down, left, right', { s: 14, w: 800, c: C.mute }));
+
+// 3.12 islands on a grid: each land component in its own colour
+F['py-islands'] = svg(300, ['##.#.', '#..#.', '...##', '.#...'].map((row, i) => [...row].map((ch, j) => { const id = { '0,0': 0, '0,1': 0, '1,0': 0, '0,3': 1, '1,3': 1, '2,3': 1, '2,4': 1, '3,1': 2 }[`${i},${j}`];
+    const [f, st] = id === undefined ? [C.sky, C.line] : [[C.green, C.green], [C.orange, C.orange], [C.violet, C.violet]][id]; return r(40 + j * 56, 30 + i * 56, 50, 50, f, { st, r: 6 }) + t(65 + j * 56, 62 + i * 56, ch, { s: 18, m: true, w: 800, c: id === undefined ? C.blue : '#fff' }); }).join('')).join('')
+  + t(360, 80, "'#' land, '.' water", { s: 15, m: true, w: 700, a: 'start' }) + t(360, 130, '3 islands', { s: 24, w: 900, a: 'start' })
+  + t(360, 176, 'dfs(i, j) turns a whole', { s: 14, w: 700, a: 'start', c: C.mute }) + t(360, 198, "island into '.'", { s: 14, w: 700, a: 'start', c: C.mute })
+  + t(320, 284, 'neighbours: up, down, left, right — not diagonal', { s: 14, w: 800, c: C.mute }));
+
 export const HEIGHTS = {};
 for (const [k, s] of Object.entries(F)) { writeFileSync(`${OUT}inf8-${k}.svg`, s); HEIGHTS[k] = +s.match(/viewBox="0 0 640 (\d+)"/)[1]; }
 console.log(JSON.stringify(HEIGHTS));
