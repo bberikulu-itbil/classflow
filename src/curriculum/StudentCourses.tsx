@@ -9,7 +9,7 @@ const LabWidget = lazy(() => import('../components/LabWidgets').then(m => ({ def
 
 // The student reads only through cf_student_courses / cf_course_lesson (058_course_share.sql): the teacher opened the course, answers and notes are stripped.
 /** `open`: a lesson the class has had (or a self-study course); an exam open now. `done`: the exam is sent in this opening. (071) */
-interface L { id: string; title: string; n: number; exam?: boolean; open?: boolean; done?: boolean; closes_at?: string | null; result?: { points: number; max: number } | null }
+interface L { id: string; title: string; n: number; exam?: boolean; open?: boolean; done?: boolean; closes_at?: string | null; result?: { points: number; max: number; hidden?: boolean } | null }
 interface M { id: string; title: string; kind: 'lesson' | 'course'; quarter: number | null; lessons: L[] }
 interface C { id: string; title: string; subject: string | null; grade: number | null; description: string | null; cover_url: string | null; instructor: string | null; modules: M[] }
 interface Lesson { title: string; slides: any[] }
@@ -95,7 +95,7 @@ export function StudentCourses() {
 
 /** An exam in the course list: locked until the teacher opens it, then «Тапсыру»; after it, the result. */
 function ExamItem({ l, onTake }: { l: L; onTake: () => void }) {
-  const res = l.result ? `${l.result.points} / ${l.result.max}` : '';
+  const res = l.result ? (l.result.hidden ? 'тапсырылды' : `${l.result.points} / ${l.result.max}`) : '';
   return (
     <div className={`flex min-h-[48px] w-full flex-wrap items-center gap-2 rounded-lg border px-3 py-2 ${l.open && !l.done ? 'border-violet-400 bg-violet-50' : 'border-border bg-surface'}`}>
       <ClipboardCheck size={16} aria-hidden="true" className="shrink-0 text-violet-700" />
@@ -111,7 +111,7 @@ import { shuffled } from './shuffle';
 type ExamData = { title?: string; closes_at: string | null; slides: any[] };
 /** `load` / `submit` replace the server calls (the teacher's demo run: their own variant, scored in the browser, nothing saved). */
 export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; back: () => void; onDone?: () => void;
-  load?: () => Promise<ExamData>; submit?: (answers: Record<string, string>) => Promise<{ points: number; max: number }> }) {
+  load?: () => Promise<ExamData>; submit?: (answers: Record<string, string>) => Promise<{ points: number; max: number; hidden?: boolean }> }) {
   const [lang, flip] = useLang();
   const q = useLoad(async () => { if (load) return load(); const r = await sb.rpc('cf_exam_get', { p_lesson: lesson.id }); if (r.error) throw new Error(r.error.message); return r.data as ExamData; }, [lesson.id, load]);
   const key = `cf_exam_${lesson.id}`;
@@ -119,7 +119,7 @@ export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; b
   const [ans, setAnsRaw] = useState<Record<number, string>>(() => { try { return JSON.parse(sessionStorage.getItem(key) || '{}'); } catch { return {}; } });
   const setAns = (f: (a: Record<number, string>) => Record<number, string>) => setAnsRaw(a => { const n = f(a); try { sessionStorage.setItem(key, JSON.stringify(n)); } catch { /* private mode */ } return n; });
   const [at, setAt] = useState(0); // the task on screen; items.length = the review page
-  const [result, setResult] = useState<{ points: number; max: number } | null>(null);
+  const [result, setResult] = useState<{ points: number; max: number; hidden?: boolean } | null>(null);
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   const backBtn = <button type="button" onClick={back} className="inline-flex min-h-[44px] items-center gap-1 text-sm text-accent underline"><ArrowLeft size={16} aria-hidden="true" />Курсқа оралу</button>;
@@ -133,9 +133,9 @@ export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; b
     const answers = Object.fromEntries(Object.entries(ans).map(([k, v]) => [k, v]));
     const r = submit ? await submit(answers).then(data => ({ data, error: null }), (e: Error) => ({ data: null, error: e })) : await sb.rpc('cf_exam_submit', { p_lesson: lesson.id, p_answers: answers });
     setBusy(false);
-    if (r.error) setErr(r.error.message); else { setResult(r.data as { points: number; max: number }); onDone?.(); try { sessionStorage.removeItem(key); } catch { /* ignore */ } }
+    if (r.error) setErr(r.error.message); else { setResult(r.data as { points: number; max: number; hidden?: boolean }); onDone?.(); try { sessionStorage.removeItem(key); } catch { /* ignore */ } }
   };
-  if (result) return <div className="space-y-3">{backBtn}<Card className="text-center"><p className="text-sm text-text-secondary">Емтихан тапсырылды</p><p className="text-4xl font-black">{result.points} / {result.max}</p></Card></div>;
+  if (result) return <div className="space-y-3">{backBtn}<Card className="text-center"><p className="text-sm text-text-secondary">Емтихан тапсырылды</p>{result.hidden ? <p className="mt-1 text-text-secondary">Нәтижені мұғалім кейін көрсетеді.</p> : <p className="text-4xl font-black">{result.points} / {result.max}</p>}</Card></div>;
   const done = (x: { s: any; i: number }) => (ans[x.i] ?? '').trim() !== '' && !(x.s.match && (ans[x.i] ?? '').includes('-'));
   const answered = items.filter(done).length;
   const review = at >= items.length, x = items[Math.min(at, items.length - 1)];
