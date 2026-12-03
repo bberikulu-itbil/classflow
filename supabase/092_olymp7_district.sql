@@ -3,7 +3,7 @@
 do $o7d$
 declare v_owner uuid; v_school uuid; v_course uuid; v_module uuid; v_lesson uuid;
 begin
-  select c.owner_id, c.school_id into v_owner, v_school from public.cf_curr_courses c where c.title = 'Informatics 7th grade' and c.grade = 7 order by c.created_at limit 1;
+  select c.owner_id, c.school_id into v_owner, v_school from public.cf_curr_courses c where c.title in ($o7$Informatics 7th grade$o7$) and c.grade = 7 order by c.created_at limit 1;
   if v_owner is null then raise exception 'Курс табылмады: Informatics 7th grade'; end if;
   select id into v_course from public.cf_curr_courses where school_id = v_school and owner_id = v_owner and title = 'Олимпиада 7' limit 1;
   if v_course is null then
