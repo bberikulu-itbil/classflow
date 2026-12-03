@@ -1,10 +1,13 @@
 // Python string simulations of the Informatics 10 chapter 3 lectures, shown under a slide that carries `widget`:
 //   { kind: 'pyindex', s? }              the string as numbered boxes (0, 1, … and -1, -2, …); s[i] and s[start:stop:step], picked one character per step
 //   { kind: 'pymethods', s?, methods? }  call a method on the string, see the result as Python prints it and that s itself did not change
+//   { kind: 'pyfunc', ex? }               a program with a function, one line per step: frames, local and global variables, return
+//   { kind: 'pybuiltins', list?, x? }     len, sum, min, max, sorted, abs, round, pow on your numbers (Python's rules in ./pynum.ts)
 // Python's rules are in ./pystr.ts (checked against CPython).
 import { useState } from 'react';
 import { pick, type Lang } from '../../lessons/lang';
 import { ARGS, at, call, hits, repr, sliceIdx, type Method } from './pystr';
+import * as N from './pynum';
 import { BTN, Controls, Say, box, inp, usePlayer } from './kit';
 
 type Tf = (kk: string, ru: string, en: string) => string;
@@ -121,6 +124,129 @@ export function SimMethods({ w, lang }: { w: any; lang: Lang }) {
         <span className="text-slate-500">&gt;&gt;&gt; s</span><br /><span className="text-slate-300">{repr(s)}</span>
       </div>
       <Say tone="info">{pick(lang, SAY[m][0], SAY[m][1], SAY[m][2])} {typeof res === 'string' ? t('s өзгерген жоқ: әдіс жаңа жол қайтарады, оны айнымалыға сақта.', 's не изменилась: метод возвращает новую строку, сохрани её в переменную.', 's did not change: the method returns a new string, keep it in a variable.') : ''}</Say>
+    </div>
+  );
+}
+
+/* ───────────── 3.4: what happens when a function is called ───────────── */
+// { kind: 'pyfunc', ex? }: three programs ('call' with two calls and return, 'scope' local vs global, 'print' print vs return),
+// run one line per step: the current line, each function's own variables (its frame), what is returned and what is printed.
+type Frame = { name: string; vars: [string, string][] };
+type Step = { line: number; frames: Frame[]; out: string[]; ret?: string; say: [string, string, string] };
+const fn = '<function>';
+function traceCall(w: number, h: number): { code: string[]; steps: Step[] } {
+  const a = w * h, b = a * 2;
+  const g = (v: [string, string][]): Frame => ({ name: 'global', vars: [['area', fn], ...v] });
+  return {
+    code: ['def area(w, h):', '    s = w * h', '    return s', '', `a = area(${w}, ${h})`, 'b = area(a, 2)', 'print(a, b)'],
+    steps: [
+      { line: 1, frames: [g([])], out: [], say: ['def функцияны жасайды, бірақ орындамайды: global ішінде тек area атауы пайда болды.', 'def создаёт функцию, но не выполняет её: в global появилось только имя area.', 'def makes the function but does not run it: only the name area appears in global.'] },
+      { line: 5, frames: [g([]), { name: 'area', vars: [['w', String(w)], ['h', String(h)]] }], out: [], say: [`Шақыру: аргументтер ${w} және ${h} параметрлерге (w, h) жазылды. Функцияның өз жиегі ашылды.`, `Вызов: аргументы ${w} и ${h} записаны в параметры (w, h). Открылся свой кадр функции.`, `A call: the arguments ${w} and ${h} go into the parameters (w, h). The function gets its own frame.`] },
+      { line: 2, frames: [g([]), { name: 'area', vars: [['w', String(w)], ['h', String(h)], ['s', String(a)]] }], out: [], say: [`s = ${w} * ${h} = ${a}. s — жергілікті айнымалы, ол тек area ішінде бар.`, `s = ${w} * ${h} = ${a}. s — локальная переменная, она есть только внутри area.`, `s = ${w} * ${h} = ${a}. s is local: it exists only inside area.`] },
+      { line: 3, frames: [g([]), { name: 'area', vars: [['w', String(w)], ['h', String(h)], ['s', String(a)]] }], out: [], ret: String(a), say: [`return ${a}: мән шақырылған жерге қайтады, функцияның жиегі жабылады.`, `return ${a}: значение возвращается туда, откуда вызвали; кадр функции закрывается.`, `return ${a}: the value goes back to where the call was; the function's frame closes.`] },
+      { line: 5, frames: [g([['a', String(a)]])], out: [], say: [`a = ${a}. w, h, s жойылды — олар енді жоқ.`, `a = ${a}. w, h, s исчезли — их больше нет.`, `a = ${a}. w, h and s are gone.`] },
+      { line: 6, frames: [g([['a', String(a)]]), { name: 'area', vars: [['w', String(a)], ['h', '2']] }], out: [], say: ['Сол функция қайта шақырылды, бұл жолы басқа аргументтермен. Жаңа жиек, жаңа w мен h.', 'Та же функция вызвана снова, теперь с другими аргументами. Новый кадр, новые w и h.', 'The same function is called again with other arguments: a new frame, new w and h.'] },
+      { line: 2, frames: [g([['a', String(a)]]), { name: 'area', vars: [['w', String(a)], ['h', '2'], ['s', String(b)]] }], out: [], say: [`s = ${a} * 2 = ${b}.`, `s = ${a} * 2 = ${b}.`, `s = ${a} * 2 = ${b}.`] },
+      { line: 3, frames: [g([['a', String(a)]]), { name: 'area', vars: [['w', String(a)], ['h', '2'], ['s', String(b)]] }], out: [], ret: String(b), say: [`return ${b}.`, `return ${b}.`, `return ${b}.`] },
+      { line: 6, frames: [g([['a', String(a)], ['b', String(b)]])], out: [], say: [`b = ${b}. Бір рет жазылған функция екі рет жұмыс істеді.`, `b = ${b}. Функция, написанная один раз, сработала дважды.`, `b = ${b}. A function written once worked twice.`] },
+      { line: 7, frames: [g([['a', String(a)], ['b', String(b)]])], out: [`${a} ${b}`], say: ['print шығарады. Бағдарлама бітті.', 'print выводит. Программа закончилась.', 'print prints. The program has ended.'] },
+    ],
+  };
+}
+const SCOPE = { code: ['total = 0', 'def add(x, y):', '    total = x + y', '    return total', '', 'add(10, 20)', 'print(total)'], steps: [
+  { line: 1, frames: [{ name: 'global', vars: [['total', '0']] }], out: [], say: ['Глобал айнымалы total = 0.', 'Глобальная переменная total = 0.', 'A global variable total = 0.'] },
+  { line: 2, frames: [{ name: 'global', vars: [['total', '0'], ['add', fn]] }], out: [], say: ['add функциясы жасалды.', 'Создана функция add.', 'The function add is made.'] },
+  { line: 6, frames: [{ name: 'global', vars: [['total', '0'], ['add', fn]] }, { name: 'add', vars: [['x', '10'], ['y', '20']] }], out: [], say: ['add(10, 20): x = 10, y = 20.', 'add(10, 20): x = 10, y = 20.', 'add(10, 20): x = 10, y = 20.'] },
+  { line: 3, frames: [{ name: 'global', vars: [['total', '0'], ['add', fn]] }, { name: 'add', vars: [['x', '10'], ['y', '20'], ['total', '30']] }], out: [], say: ['Функция ішінде total = 30 — бұл ЖАҢА, жергілікті total. Глобал total әлі 0.', 'Внутри функции total = 30 — это НОВАЯ, локальная total. Глобальная total всё ещё 0.', 'Inside the function total = 30 is a NEW, local total. The global total is still 0.'] },
+  { line: 4, frames: [{ name: 'global', vars: [['total', '0'], ['add', fn]] }, { name: 'add', vars: [['x', '10'], ['y', '20'], ['total', '30']] }], out: [], ret: '30', say: ['30 қайтарылды, бірақ оны ешкім айнымалыға жазбады — мән жоғалды.', '30 возвращено, но никто не записал его в переменную — значение потеряно.', '30 is returned, but nobody stores it — the value is lost.'] },
+  { line: 7, frames: [{ name: 'global', vars: [['total', '0'], ['add', fn]] }], out: ['0'], say: ['print(total) → 0. Дұрысы: total = add(10, 20).', 'print(total) → 0. Правильно: total = add(10, 20).', 'print(total) → 0. The fix: total = add(10, 20).'] },
+] as Step[] };
+const PRINT = { code: ['def double(n):', '    print(n * 2)', '', 'x = double(5)', 'print(x)'], steps: [
+  { line: 1, frames: [{ name: 'global', vars: [['double', fn]] }], out: [], say: ['double функциясы жасалды.', 'Создана функция double.', 'The function double is made.'] },
+  { line: 4, frames: [{ name: 'global', vars: [['double', fn]] }, { name: 'double', vars: [['n', '5']] }], out: [], say: ['double(5): n = 5.', 'double(5): n = 5.', 'double(5): n = 5.'] },
+  { line: 2, frames: [{ name: 'global', vars: [['double', fn]] }, { name: 'double', vars: [['n', '5']] }], out: ['10'], say: ['print экранға 10 шығарады, бірақ мәнді қайтармайды.', 'print выводит 10 на экран, но ничего не возвращает.', 'print shows 10 on the screen but returns nothing.'] },
+  { line: 2, frames: [{ name: 'global', vars: [['double', fn]] }, { name: 'double', vars: [['n', '5']] }], out: ['10'], ret: 'None', say: ['return жоқ, функция бітті — ол None қайтарады.', 'return нет, функция закончилась — она возвращает None.', 'No return and the function ends — it returns None.'] },
+  { line: 4, frames: [{ name: 'global', vars: [['double', fn], ['x', 'None']] }], out: ['10'], say: ['x = None. Нәтиже керек болса, print емес, return жаз.', 'x = None. Если нужен результат, пиши return, а не print.', 'x = None. If you need the result, write return, not print.'] },
+  { line: 5, frames: [{ name: 'global', vars: [['double', fn], ['x', 'None']] }], out: ['10', 'None'], say: ['print(x) → None.', 'print(x) → None.', 'print(x) → None.'] },
+] as Step[] };
+
+export function SimTrace({ w, lang }: { w: any; lang: Lang }) {
+  const t: Tf = (kk, ru, en) => pick(lang, kk, ru, en);
+  const [ex, setEx] = useState<'call' | 'scope' | 'print'>(w.ex || 'call');
+  const [aw, setAw] = useState('3'), [ah, setAh] = useState('4');
+  const W = Math.max(0, Math.min(99, parseInt(aw) || 0)), H = Math.max(0, Math.min(99, parseInt(ah) || 0));
+  const prog = ex === 'call' ? traceCall(W, H) : ex === 'scope' ? SCOPE : PRINT;
+  const p = usePlayer(prog.steps.length);
+  const st = p.n ? prog.steps[p.n - 1] : null;
+  const tab = (k: typeof ex, l: string) => <button type="button" aria-pressed={ex === k} onClick={() => { setEx(k); p.reset(); }} className={`${BTN} ${ex === k ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}>{l}</button>;
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {tab('call', t('Шақыру және return', 'Вызов и return', 'Call and return'))}{tab('scope', t('Жергілікті / глобал', 'Локальная / глобальная', 'Local / global'))}{tab('print', t('print пе, return ба?', 'print или return?', 'print or return?'))}
+        {ex === 'call' && <span className="ml-2 flex items-center gap-2 text-sm text-slate-300">area(<input aria-label="w" value={aw} onChange={e => { setAw(e.target.value.replace(/\D/g, '').slice(0, 2)); p.reset(); }} className={`${inp} w-14 text-center font-mono`} />,
+          <input aria-label="h" value={ah} onChange={e => { setAh(e.target.value.replace(/\D/g, '').slice(0, 2)); p.reset(); }} className={`${inp} w-14 text-center font-mono`} />)</span>}
+      </div>
+      <div className="grid gap-3 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <ol className="rounded-xl bg-[#0F172A] p-3 font-mono text-[15px] leading-7 text-[#E2E8F5]" aria-label={t('Код', 'Код', 'Code')}>
+          {prog.code.map((l, i) => <li key={i} aria-current={st?.line === i + 1 ? 'step' : undefined} className={`flex gap-3 rounded px-1 ${st?.line === i + 1 ? 'bg-amber-400/25 ring-1 ring-amber-400' : ''}`}>
+            <span className="w-5 select-none text-right text-slate-500">{i + 1}</span><span className="whitespace-pre">{l || ' '}</span></li>)}
+        </ol>
+        <div className="space-y-2">
+          {(st?.frames || []).map((f, i) => (
+            <div key={f.name + i} className={`rounded-xl border-2 p-2 ${f.name === 'global' ? 'border-slate-500 bg-slate-900' : 'border-violet-400 bg-violet-500/10'}`}>
+              <div className="text-xs font-bold uppercase text-slate-400">{f.name === 'global' ? t('Глобал айнымалылар', 'Глобальные переменные', 'Global variables') : `${f.name}() — ${t('жергілікті', 'локальные', 'local')}`}</div>
+              <div className="mt-1 flex flex-wrap gap-2">{f.vars.map(([k, v]) => <span key={k} className="rounded-lg bg-black/40 px-2 py-1 font-mono text-sm"><b className="text-blue-300">{k}</b> = <span className="text-emerald-300">{v}</span></span>)}</div>
+            </div>))}
+          {st?.ret && <div className="rounded-xl border-2 border-amber-400 bg-amber-400/15 p-2 font-mono text-sm">return → <b>{st.ret}</b></div>}
+          <pre className="min-h-[3rem] rounded-xl bg-black p-2 text-sm text-emerald-300" aria-live="polite">{(st?.out || []).join('\n') || ' '}</pre>
+        </div>
+      </div>
+      <Controls p={p} max={prog.steps.length} lang={lang} />
+      <Say tone={p.n === prog.steps.length ? 'ok' : 'info'}>{st ? pick(lang, st.say[0], st.say[1], st.say[2]) : t('«Қадам» бас: бағдарлама жол-жолымен орындалады.', 'Нажимай «Шаг»: программа выполняется строка за строкой.', 'Press “Step”: the program runs line by line.')}</Say>
+    </div>
+  );
+}
+
+/* ───────────── 3.5: built-in functions ───────────── */
+// { kind: 'pybuiltins', list?, x? }: a list of numbers and one number; each function shows Python's result (rules in ./pynum.ts).
+export function SimBuiltins({ w, lang }: { w: any; lang: Lang }) {
+  const t: Tf = (kk, ru, en) => pick(lang, kk, ru, en);
+  const [txt, setTxt] = useState<string>(w.list ?? '4, 3, 5, 2.5, 7, 6');
+  const [xs, setX] = useState<string>(w.x ?? '2.5');
+  const [f, setF] = useState('sorted');
+  const items = txt.split(',').map(s => s.trim()).filter(Boolean).map(N.parse);
+  const x = N.parse(xs);
+  const okList = items.length > 0 && items.length <= 12 && items.every(Boolean), list = items as N.Num[];
+  const FN: Record<string, { call: string; run: () => string; say: [string, string, string]; one?: boolean }> = {
+    len: { call: 'len(nums)', run: () => String(list.length), say: ['Элементтер саны.', 'Число элементов.', 'The number of items.'] },
+    sum: { call: 'sum(nums)', run: () => N.repr(N.sum(list)), say: ['Барлығының қосындысы. Бір float болса, нәтиже float болады.', 'Сумма всех. Если есть хоть один float, результат float.', 'The total. One float makes the result a float.'] },
+    min: { call: 'min(nums)', run: () => N.repr(N.min(list)), say: ['Ең кішісі, өз типімен.', 'Наименьший, со своим типом.', 'The smallest, with its own type.'] },
+    max: { call: 'max(nums)', run: () => N.repr(N.max(list)), say: ['Ең үлкені.', 'Наибольший.', 'The largest.'] },
+    sorted: { call: 'sorted(nums)', run: () => N.listRepr(N.sorted(list)), say: ['Өсу ретімен ЖАҢА тізім. nums өзгермейді.', 'НОВЫЙ список по возрастанию. nums не меняется.', 'A NEW list in ascending order. nums does not change.'] },
+    rsorted: { call: 'sorted(nums, reverse=True)', run: () => N.listRepr(N.sorted(list, true)), say: ['Кему ретімен.', 'По убыванию.', 'In descending order.'] },
+    abs: { one: true, call: `abs(${xs.trim()})`, run: () => N.repr(N.abs(x!)), say: ['Модулі: таңбасыз.', 'Модуль: без знака.', 'The absolute value: no sign.'] },
+    round: { one: true, call: `round(${xs.trim()})`, run: () => N.repr(N.round(x!)), say: ['Бүтінге дейін. Дәл жартысы ЖҰП санға қарай: round(2.5) = 2, round(3.5) = 4.', 'До целого. Ровно половина — к ЧЁТНОМУ: round(2.5) = 2, round(3.5) = 4.', 'To a whole number. An exact half goes to the EVEN one: round(2.5) = 2, round(3.5) = 4.'] },
+    round1: { one: true, call: `round(${xs.trim()}, 1)`, run: () => N.repr(N.round(x!, 1)), say: ['Үтірден кейін 1 таңба. Нәтиже float.', '1 знак после запятой. Результат float.', 'One digit after the point. The result is a float.'] },
+    pow: { one: true, call: `pow(${xs.trim()}, 2)`, run: () => N.repr(N.pow(x!, N.int(2))), say: ['Дәреже: pow(x, 2) = x ** 2.', 'Степень: pow(x, 2) = x ** 2.', 'A power: pow(x, 2) = x ** 2.'] },
+  };
+  const cur = FN[f], ready = cur.one ? !!x : okList;
+  return (
+    <div className="space-y-3">
+      <div className={`${box} space-y-3`}>
+        <label className="flex flex-wrap items-center gap-2 text-sm text-slate-300"><code>nums = [</code>
+          <input aria-label={t('Тізім', 'Список', 'List')} value={txt} onChange={e => setTxt(e.target.value.slice(0, 60))} className={`${inp} w-72 font-mono`} /><code>]</code></label>
+        <label className="flex flex-wrap items-center gap-2 text-sm text-slate-300"><code>x =</code>
+          <input aria-label="x" value={xs} onChange={e => setX(e.target.value.slice(0, 12))} className={`${inp} w-32 font-mono`} /></label>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('Функция', 'Функция', 'Function')}>
+          {Object.entries(FN).map(([k, v]) => <button key={k} type="button" aria-pressed={f === k} onClick={() => setF(k)} className={`${BTN} font-mono ${f === k ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}>{v.call.replace(/\(.*$/, '')}{k === 'rsorted' ? '↓' : k === 'round1' ? '(…, 1)' : ''}</button>)}
+        </div>
+      </div>
+      <div className="rounded-xl bg-black p-3 font-mono text-lg" aria-live="polite">
+        <span className="text-slate-500">&gt;&gt;&gt; {cur.call}</span><br />
+        {ready ? <span className="text-emerald-300">{cur.run()}</span> : <span className="text-red-300">{cur.one ? t('x — сан болуы керек', 'x должно быть числом', 'x must be a number') : t('Тізімге үтірмен бөлінген 1–12 сан жаз', 'Впиши 1–12 чисел через запятую', 'Type 1–12 numbers separated by commas')}</span>}
+        {!cur.one && okList && <><br /><span className="text-slate-500">&gt;&gt;&gt; nums</span><br /><span className="text-slate-300">{N.listRepr(list)}</span></>}
+      </div>
+      <Say tone="info">{pick(lang, cur.say[0], cur.say[1], cur.say[2])}</Say>
     </div>
   );
 }

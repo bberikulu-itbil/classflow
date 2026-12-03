@@ -138,6 +138,8 @@ plan: {
 | `{ kind: 'cpp', py: true, code, stdin? }` | Python мысалы: оқушы кодты өзгертіп, браузерде іске қосады (Pyodide) |
 | `{ kind: 'pyindex', s? }` | Жол қораптар түрінде: `s[i]`, теріс индекс, `s[start:stop:step]` қадаммен |
 | `{ kind: 'pymethods', s?, methods? }` | Жол әдістері: нәтиже Python шығаратындай, `s` өзгермейтіні көрінеді (`src/components/sims/pystr.ts`, CPython-мен тексерілген) |
+| `{ kind: 'pyfunc', ex? }` | Функция шақыру қадамдап: кадрлар, аргументтер, return/print айырмасы, жергілікті айнымалылар (`ex`: call / scope / print) |
+| `{ kind: 'pybuiltins', list?, x? }` | len, sum, min, max, sorted, abs, round, pow өз сандарыңмен (`src/components/sims/pynum.ts`, CPython-мен тексерілген) |
 
 **C++ код тапсырмасы:** `{ type: 'code', lang: 'cpp', starter, tests: [{ input, out, hidden? }] }` (`src/lessons/olymp7/cpp/lib.ts` → `codeTask`). Тесттер серверде орындалады; эталон шешімдерді `scripts/check-olymp7-cpp.mjs` тексереді. Желі `*.supabase.co`-ға жетпесе, оларды базадан `net.http_post` арқылы іске қосыңыз.
 

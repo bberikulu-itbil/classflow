@@ -87,6 +87,53 @@ F['py-chain'] = svg(320, code(24, 24, 592, [["name = '  Hello World  '.strip().l
     return (i ? ln(150, y - 14, 150, y + 2) + t(176, y - 2, m, { s: 14, m: true, a: 'start', c: C.violet, w: 700 }) : '') + r(24, y + 6, 340, 38, i === 3 ? C.mint : C.pane, { st: i === 3 ? C.green : C.line }) + t(40, y + 31, v, { s: 17, m: true, a: 'start', w: 800 }); }).join('')
   + t(500, 180, 'each method', { s: 15, w: 700, c: C.mute }) + t(500, 202, 'gets the result', { s: 15, w: 700, c: C.mute }) + t(500, 224, 'of the one before', { s: 15, w: 700, c: C.mute }));
 
+// 3.4 how a function is written
+F['py-def'] = svg(300, code(130, 30, 380, [['def area(w, h):', '#FDBA74'], ['    s = w * h', '#E2E8F5'], ['    return s', '#86EFAC']], { s: 20, lh: 36 })
+  + [[160, 'def', C.orange, 24], [236, 'name', C.blue, 24], [330, 'parameters', C.violet, 24]].map(([x, l, c, y]) => ln(x, y + 22, x, y + 4, c, 2.5, false) + t(x, y, l, { s: 14, w: 800, c })).join('')
+  + ln(518, 66, 560, 66, C.mute) + t(566, 72, ':', { s: 18, w: 900, a: 'start' }) + t(588, 72, 'colon', { s: 13, w: 700, a: 'start', c: C.mute })
+  + ln(118, 112, 118, 176, C.green, 3, false) + t(110, 150, 'body', { s: 14, w: 800, c: C.green, a: 'end' })
+  + t(320, 214, 'indented 4 spaces', { s: 15, w: 700, c: C.mute })
+  + code(170, 230, 300, [['print(area(3, 4))   # 12', '#93C5FD']], { s: 16 }));
+// 3.4 a call goes into the function and comes back with a value
+F['py-callflow'] = svg(320, code(24, 30, 280, [['a = area(3, 4)', '#93C5FD'], ['print(a)', '#E2E8F5']], { s: 18, lh: 34 })
+  + code(356, 30, 260, [['def area(w, h):', '#FDBA74'], ['    s = w * h', '#E2E8F5'], ['    return s', '#86EFAC']], { s: 16, lh: 30 })
+  + `<path d="M210 58 C 280 40, 300 30, 356 48" fill="none" stroke="${C.blue}" stroke-width="3" marker-end="url(#ar)"/>` + t(282, 26, 'w=3, h=4', { s: 14, m: true, w: 800, c: C.blue })
+  + `<path d="M470 118 C 420 190, 240 200, 160 76" fill="none" stroke="${C.green}" stroke-width="3" marker-end="url(#ar)"/>` + t(330, 196, 'return 12', { s: 16, m: true, w: 800, c: C.green })
+  + r(24, 232, 592, 64, C.pane, { st: C.line }) + t(320, 260, '1. arguments go into parameters   2. the body runs', { s: 15, w: 700 }) + t(320, 284, '3. return sends the value back   4. the local names disappear', { s: 15, w: 700 }));
+// 3.4 print shows, return gives back
+F['py-return-print'] = svg(320, code(24, 28, 284, [['def f(n):', '#FDBA74'], ['    print(n * 2)', '#FCA5A5'], ['', ''], ['x = f(5)', '#E2E8F5'], ['print(x)', '#E2E8F5']], { s: 16, lh: 28 })
+  + code(332, 28, 284, [['def g(n):', '#FDBA74'], ['    return n * 2', '#86EFAC'], ['', ''], ['x = g(5)', '#E2E8F5'], ['print(x)', '#E2E8F5']], { s: 16, lh: 28 })
+  + r(24, 202, 284, 64, C.pink, { st: C.red }) + t(44, 230, '10', { s: 18, m: true, w: 800, a: 'start' }) + t(44, 254, 'None', { s: 18, m: true, w: 800, a: 'start', c: C.red })
+  + r(332, 202, 284, 64, C.mint, { st: C.green }) + t(352, 242, '10', { s: 18, m: true, w: 800, a: 'start', c: C.green })
+  + t(166, 300, 'print only shows', { s: 15, w: 800, c: C.red }) + t(474, 300, 'return gives the value back', { s: 15, w: 800, c: C.green }));
+// 3.4 local names live inside the function
+F['py-scope'] = svg(320, r(24, 24, 592, 272, C.pane, { st: C.mute, r: 18 }) + t(44, 54, 'global', { s: 16, w: 900, a: 'start', c: C.mute }) + t(44, 84, 'total = 0', { s: 18, m: true, w: 800, a: 'start' }) + t(44, 112, 'add  → <function>', { s: 15, m: true, a: 'start', c: C.mute })
+  + r(250, 54, 340, 160, C.lav, { st: C.violet, r: 16 }) + t(270, 84, 'add(10, 20) — local', { s: 15, w: 900, a: 'start', c: C.violet })
+  + t(270, 118, 'x = 10    y = 20', { s: 17, m: true, w: 800, a: 'start' }) + t(270, 152, 'total = 30', { s: 17, m: true, w: 800, a: 'start', c: C.violet }) + t(270, 186, 'disappears after return', { s: 13, w: 700, a: 'start', c: C.mute })
+  + code(44, 228, 552, [['print(total)   # 0 — the global one was never changed', '#FCA5A5']], { s: 15 }));
+// 3.5 round: a half goes to the even neighbour
+F['py-round'] = svg(300, ln(40, 120, 600, 120, C.ink, 2.5, false) + [0, 1, 2, 3, 4].map(k => { const x = 80 + k * 120; return ln(x, 110, x, 130, C.ink, 2.5, false) + t(x, 156, String(k), { s: 18, w: 900, m: true, c: k % 2 ? C.mute : C.green }); }).join('')
+  + [[0.5, 0], [1.5, 2], [2.5, 2], [3.5, 4]].map(([v, r0]) => { const x = 80 + v * 120, xr = 80 + r0 * 120; return `<circle cx="${x}" cy="120" r="8" fill="${C.orange}"/>` + t(x, 150, String(v), { s: 14, w: 800, m: true, c: C.orange })
+    + `<path d="M${x} 104 Q ${(x + xr) / 2} ${60} ${xr} 104" fill="none" stroke="${C.orange}" stroke-width="2.5" marker-end="url(#ar)"/>`; }).join('')
+  + t(320, 34, 'round(0.5) = 0   round(1.5) = 2   round(2.5) = 2   round(3.5) = 4', { s: 15, m: true, w: 800 })
+  + r(24, 190, 592, 90, C.mint, { st: C.green }) + t(320, 222, 'an exact half goes to the EVEN neighbour (banker’s rounding)', { s: 16, w: 800, c: C.green })
+  + t(320, 256, 'round(2.6) = 3     round(3.14159, 2) = 3.14', { s: 16, m: true, w: 700 }));
+// 3.5 one list, many built-ins
+F['py-minmax'] = svg(300, t(40, 44, 'nums = [4, 3, 5, 2, 7, 6]', { s: 20, m: true, w: 800, a: 'start' })
+  + [['len(nums)', '6', C.ink, C.pane], ['sum(nums)', '27', C.blue, C.sky], ['min(nums)', '2', C.green, C.mint], ['max(nums)', '7', C.orange, C.sun]].map(([e, v, c, f], i) => { const x = 24 + (i % 2) * 300, y = 74 + Math.floor(i / 2) * 104;
+    return r(x, y, 290, 88, f, { st: c === C.ink ? C.line : c }) + t(x + 20, y + 52, e, { s: 20, m: true, w: 800, a: 'start', c: c === C.ink ? C.mute : c }) + t(x + 270, y + 54, v, { s: 30, m: true, w: 900, a: 'end' }); }).join(''));
+// 3.5 sorted gives a new list, .sort() changes the list itself
+F['py-sorted'] = svg(320, code(24, 24, 284, [['nums = [3, 1, 2]', '#E2E8F5'], ['new = sorted(nums)', '#86EFAC'], ['print(new)   # [1, 2, 3]', '#94A3B8'], ['print(nums)  # [3, 1, 2]', '#94A3B8']], { s: 14, lh: 28 })
+  + code(332, 24, 284, [['nums = [3, 1, 2]', '#E2E8F5'], ['r = nums.sort()', '#FDBA74'], ['print(r)     # None', '#94A3B8'], ['print(nums)  # [1, 2, 3]', '#94A3B8']], { s: 14, lh: 28 })
+  + r(24, 172, 284, 70, C.mint, { st: C.green }) + t(166, 202, 'sorted()', { s: 18, m: true, w: 900, c: C.green }) + t(166, 228, 'a NEW list; the old one stays', { s: 13, w: 700 })
+  + r(332, 172, 284, 70, C.sun, { st: C.orange }) + t(474, 202, 'list.sort()', { s: 18, m: true, w: 900, c: C.orange }) + t(474, 228, 'changes the list, returns None', { s: 13, w: 700 })
+  + t(320, 286, "sorted(nums, reverse=True) → [3, 2, 1]", { s: 16, m: true, w: 800 }));
+// 3.5 reading numbers from one input line
+F['py-read-numbers'] = svg(300, code(24, 24, 592, [['nums = list(map(int, input().split()))', '#86EFAC']], { s: 17 })
+  + [["'4 3 5 2'", 'input()', C.ink, C.pane], ["['4', '3', '5', '2']", '.split()', C.violet, C.lav], ['[4, 3, 5, 2]', 'list(map(int, …))', C.green, C.mint]].map(([v, l, c, f], i) => { const y = 90 + i * 66;
+    return (i ? ln(260, y - 14, 260, y) : '') + r(90, y, 340, 46, f, { st: c === C.ink ? C.line : c }) + t(260, y + 30, v, { s: 18, m: true, w: 800 }) + t(446, y + 30, l, { s: 13, m: true, a: 'start', w: 700, c: c === C.ink ? C.mute : c }); }).join('')
+  + t(320, 290, 'text → pieces of text → numbers', { s: 14, w: 700, c: C.mute }));
+
 export const HEIGHTS = {};
 for (const [k, s] of Object.entries(F)) { writeFileSync(`${OUT}inf8-${k}.svg`, s); HEIGHTS[k] = +s.match(/viewBox="0 0 640 (\d+)"/)[1]; }
 console.log(JSON.stringify(HEIGHTS));
