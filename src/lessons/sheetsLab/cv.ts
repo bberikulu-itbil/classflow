@@ -21,7 +21,8 @@ export const ART_H: Record<string, number> = { anatomy: 420, range: 380, recalc:
   'cpp-ipo': 300, 'cpp-judge': 340, 'cpp-verdicts': 330, 'cpp-hello': 330, 'cpp-ide': 380, 'cpp-build': 260, 'cpp-cout': 320, 'cpp-errors': 300, 'cpp-int-box': 320, 'cpp-divmod': 300, 'cpp-digits': 330, 'cpp-overflow': 320,
   // Informatics 10 chapter 3, Python strings (scripts/gen-py10-art.mjs)
   'py-string-boxes': 300, 'py-slice': 300, 'py-immutable': 320, 'py-quotes': 300, 'py-concat': 300, 'py-case': 300, 'py-find': 320, 'py-method': 260, 'py-count': 280, 'py-replace': 300, 'py-strip': 300, 'py-chain': 320,
-  'py-def': 300, 'py-callflow': 320, 'py-return-print': 320, 'py-scope': 320, 'py-round': 300, 'py-minmax': 300, 'py-sorted': 320, 'py-read-numbers': 300 };
+  'py-def': 300, 'py-callflow': 320, 'py-return-print': 320, 'py-scope': 320, 'py-round': 300, 'py-minmax': 300, 'py-sorted': 320, 'py-read-numbers': 300,
+  'py-dict': 300, 'py-dict-ops': 320, 'py-dict-methods': 320, 'py-dict-count': 300 };
 
 /** Largest font size (px of the 960 canvas) at which both languages of a text fit the box. */
 export function fit(texts: string[], w: number, h: number, max: number, min: number, lh = 1.28): number {

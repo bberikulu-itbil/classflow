@@ -134,6 +134,25 @@ F['py-read-numbers'] = svg(300, code(24, 24, 592, [['nums = list(map(int, input(
     return (i ? ln(260, y - 14, 260, y) : '') + r(90, y, 340, 46, f, { st: c === C.ink ? C.line : c }) + t(260, y + 30, v, { s: 18, m: true, w: 800 }) + t(446, y + 30, l, { s: 13, m: true, a: 'start', w: 700, c: c === C.ink ? C.mute : c }); }).join('')
   + t(320, 290, 'text → pieces of text → numbers', { s: 14, w: 700, c: C.mute }));
 
+// 3.6 a list finds a value by its number, a dict by its key
+const pair = (x, y, k, v, kc, kf) => r(x, y, 150, 44, kf, { st: kc }) + t(x + 75, y + 29, k, { s: 15, m: true, w: 800, c: kc }) + ln(x + 156, y + 22, x + 184, y + 22) + r(x + 190, y, 150, 44, C.pane, { st: C.line }) + t(x + 265, y + 29, v, { s: 15, m: true, w: 700 });
+F['py-dict'] = svg(300, t(24, 40, 'list: index → value', { s: 16, w: 800, a: 'start', c: C.blue }) + t(616, 40, 'dict: key → value', { s: 16, w: 800, a: 'end', c: C.green })
+  + ['Astana', 'Washington', 'Tokyo'].map((v, i) => r(24, 60 + i * 56, 44, 44, C.sky, { st: C.blue }) + t(46, 89 + i * 56, String(i), { s: 16, m: true, w: 800, c: C.blue }) + ln(74, 82 + i * 56, 98, 82 + i * 56) + r(104, 60 + i * 56, 150, 44, C.pane, { st: C.line }) + t(179, 89 + i * 56, `'${v}'`, { s: 14, m: true, w: 700 })).join('')
+  + [['Kazakhstan', 'Astana'], ['USA', 'Washington'], ['Japan', 'Tokyo']].map(([k, v], i) => pair(276, 60 + i * 56, `'${k}'`, `'${v}'`, C.green, C.mint)).join('')
+  + t(140, 262, "cities[2]  → 'Tokyo'", { s: 16, m: true, w: 800, c: C.blue }) + t(446, 262, "d['Japan']  → 'Tokyo'", { s: 16, m: true, w: 800, c: C.green }));
+// 3.6 add, change, delete, check
+F['py-dict-ops'] = svg(320, [["d['Japan'] = 'Tokyo'", 'new key → a new pair at the end', C.green, C.mint], ["d['USA'] = 'DC'", 'old key → its value is replaced', C.blue, C.sky], ["del d['USA']", 'the pair is removed', C.rose, C.pink], ["'Japan' in d  → True", "'Tokyo' in d → False (keys only)", C.violet, C.lav]]
+  .map(([c, e, col, f], i) => { const x = 24 + (i % 2) * 300, y = 24 + Math.floor(i / 2) * 112; return r(x, y, 292, 98, f, { st: col }) + t(x + 146, y + 42, c, { s: 16, m: true, w: 800, c: col }) + t(x + 146, y + 74, e, { s: 13, w: 700 }); }).join('')
+  + t(320, 268, "d = {'Kazakhstan': 'Astana', 'USA': 'Washington'}", { s: 14, m: true, w: 700, c: C.mute }) + t(320, 296, 'keys are unique: one key, one value', { s: 14, w: 800 }));
+// 3.6 reading safely and the views of a dict
+F['py-dict-methods'] = svg(320, t(24, 40, "d = {'A1': '123', 'A2': '456'}", { s: 18, m: true, w: 800, a: 'start' })
+  + [["d['A3']", 'KeyError: \'A3\'', C.red], ["d.get('A3')", 'None', C.green], ["d.get('A3', -1)", '-1', C.green], ['d.keys()', "dict_keys(['A1', 'A2'])", C.ink], ['d.values()', "dict_values(['123', '456'])", C.ink], ['d.items()', "dict_items([('A1', '123'), ('A2', '456')])", C.ink]]
+  .map(([e, v, c], i) => { const y = 60 + i * 42; return r(24, y, 592, 34, i < 3 ? (c === C.red ? C.pink : C.mint) : C.pane, { st: c === C.ink ? C.line : c, r: 8 }) + t(38, y + 23, e, { s: 15, m: true, w: 800, a: 'start' }) + t(200, y + 23, '→ ' + v, { s: 14, m: true, w: 700, a: 'start', c: c === C.ink ? C.mute : c }); }).join(''));
+// 3.6 counting with a dict
+F['py-dict-count'] = svg(300, code(24, 24, 352, [["text = 'red blue red green blue red'", '#E2E8F5'], ['counts = {}', '#E2E8F5'], ['for w in text.split():', '#E2E8F5'], ['    counts[w] = counts.get(w, 0) + 1', '#86EFAC'], ['print(counts)', '#E2E8F5']], { s: 12.5, lh: 30 })
+  + [['red', 3, C.rose], ['blue', 2, C.blue], ['green', 1, C.green]].map(([k, n, c], i) => { const y = 40 + i * 56; return t(398, y + 26, `'${k}'`, { s: 15, m: true, w: 800, a: 'start', c }) + r(472, y + 4, n * 38, 32, c, { r: 6 }) + t(472 + n * 38 + 10, y + 26, String(n), { s: 17, m: true, w: 900, a: 'start' }); }).join('')
+  + t(320, 252, "{'red': 3, 'blue': 2, 'green': 1}", { s: 17, m: true, w: 800 }) + t(320, 280, 'get(w, 0): a new word starts from 0', { s: 14, w: 700, c: C.mute }));
+
 export const HEIGHTS = {};
 for (const [k, s] of Object.entries(F)) { writeFileSync(`${OUT}inf8-${k}.svg`, s); HEIGHTS[k] = +s.match(/viewBox="0 0 640 (\d+)"/)[1]; }
 console.log(JSON.stringify(HEIGHTS));

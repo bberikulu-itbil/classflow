@@ -3,11 +3,13 @@
 //   { kind: 'pymethods', s?, methods? }  call a method on the string, see the result as Python prints it and that s itself did not change
 //   { kind: 'pyfunc', ex? }               a program with a function, one line per step: frames, local and global variables, return
 //   { kind: 'pybuiltins', list?, x? }     len, sum, min, max, sorted, abs, round, pow on your numbers (Python's rules in ./pynum.ts)
+//   { kind: 'pydict', d?, k?, v? }         a dict as key → value rows; add, change, read, check and delete keys, with a Python console (./pydict.ts)
 // Python's rules are in ./pystr.ts (checked against CPython).
 import { useState } from 'react';
 import { pick, type Lang } from '../../lessons/lang';
 import { ARGS, at, call, hits, repr, sliceIdx, type Method } from './pystr';
 import * as N from './pynum';
+import * as D from './pydict';
 import { BTN, Controls, Say, box, inp, usePlayer } from './kit';
 
 type Tf = (kk: string, ru: string, en: string) => string;
@@ -247,6 +249,63 @@ export function SimBuiltins({ w, lang }: { w: any; lang: Lang }) {
         {!cur.one && okList && <><br /><span className="text-slate-500">&gt;&gt;&gt; nums</span><br /><span className="text-slate-300">{N.listRepr(list)}</span></>}
       </div>
       <Say tone="info">{pick(lang, cur.say[0], cur.say[1], cur.say[2])}</Say>
+    </div>
+  );
+}
+
+/* ───────────── 3.6: dict ───────────── */
+// { kind: 'pydict', d?: [key, value][], k?, v? }: every button runs one line on d; the console keeps the last lines, the table lights the key it touched.
+const DSAY: Record<D.Op, [string, string, string]> = {
+  item: ['d[кілт] — мәнді кілт бойынша алу. Кілт жоқ болса — KeyError.', 'd[ключ] — значение по ключу. Нет ключа — KeyError.', 'd[key] gets the value by its key. No such key: KeyError.'],
+  set: ['Кілт бар болса — мәні ауысады, жоқ болса — соңына жаңа жұп қосылады.', 'Ключ есть — значение меняется, нет — в конец добавляется новая пара.', 'If the key exists its value changes; if not, a new pair is added at the end.'],
+  in: ['in тек КІЛТТЕРДЕН іздейді, мәндерден емес.', 'in ищет только среди КЛЮЧЕЙ, не среди значений.', 'in looks only at the KEYS, not at the values.'],
+  get: ['get кілт жоқ болса қате бермейді, None қайтарады.', 'get не падает, если ключа нет: возвращает None.', 'get does not fail when the key is missing: it returns None.'],
+  getd: ['get(кілт, әдепкі) — кілт жоқ болса екінші аргумент қайтады.', 'get(ключ, по умолчанию) — если ключа нет, вернётся второй аргумент.', 'get(key, default) returns the second argument when the key is missing.'],
+  del: ['del жұпты өшіреді. Кілт жоқ болса — KeyError.', 'del удаляет пару. Нет ключа — KeyError.', 'del removes the pair. No such key: KeyError.'],
+  pop: ['pop жұпты өшіріп, оның мәнін қайтарады.', 'pop удаляет пару и возвращает её значение.', 'pop removes the pair and returns its value.'],
+  keys: ['Барлық кілт, қосылған ретімен.', 'Все ключи в порядке добавления.', 'All the keys, in the order they were added.'],
+  values: ['Барлық мән.', 'Все значения.', 'All the values.'],
+  items: ['(кілт, мән) жұптары: for k, v in d.items() циклында қолданылады.', 'Пары (ключ, значение): для цикла for k, v in d.items().', '(key, value) pairs, for a loop: for k, v in d.items().'],
+  len: ['Жұптар саны.', 'Число пар.', 'The number of pairs.'],
+};
+export function SimDict({ w, lang }: { w: any; lang: Lang }) {
+  const t: Tf = (kk, ru, en) => pick(lang, kk, ru, en);
+  const start: D.Dict = w.d ?? [['Kazakhstan', 'Astana'], ['USA', 'Washington']];
+  const [d, setD] = useState<D.Dict>(start);
+  const [ks, setK] = useState<string>(w.k ?? 'Japan'), [vs, setV] = useState<string>(w.v ?? 'Tokyo');
+  const [log, setLog] = useState<{ line: string; out: string | null; err?: boolean }[]>([]);
+  const [last, setLast] = useState<{ op: D.Op; hit?: number } | null>(null);
+  const go = (op: D.Op) => {
+    const k = D.val(ks), v = D.val(vs), r = D.run(d, op, k, v);
+    setD(r.d); setLast({ op, hit: r.hit }); setLog(l => [...l, { line: D.code(op, k, v), out: r.out, err: r.err }].slice(-6));
+  };
+  const reset = () => { setD(start); setLog([]); setLast(null); };
+  const needK = (op: D.Op) => !['keys', 'values', 'items', 'len'].includes(op);
+  return (
+    <div className="space-y-3">
+      <div className={`${box} space-y-3`}>
+        <div className="flex flex-wrap gap-3">
+          <label className="flex flex-col text-xs text-slate-400">{t('кілт', 'ключ', 'key')}<input aria-label={t('Кілт', 'Ключ', 'Key')} value={ks} maxLength={14} onChange={e => setK(e.target.value)} className={`${inp} w-40 font-mono`} /></label>
+          <label className="flex flex-col text-xs text-slate-400">{t('мән', 'значение', 'value')}<input aria-label={t('Мән', 'Значение', 'Value')} value={vs} maxLength={14} onChange={e => setV(e.target.value)} className={`${inp} w-40 font-mono`} /></label>
+          <button type="button" onClick={reset} className={`${BTN} self-end bg-slate-800 text-slate-300 hover:bg-slate-700`}>↺ {t('Басынан', 'Сначала', 'Reset')}</button>
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('Әрекет', 'Действие', 'Action')}>
+          {D.OPS.map(op => <button key={op} type="button" onClick={() => go(op)} disabled={needK(op) && !ks.trim()} className={`${BTN} font-mono ${last?.op === op ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'} disabled:opacity-40`}>{D.code(op, D.val(ks || 'k'), D.val(vs || 'v'))}</button>)}
+        </div>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        <table className="w-full overflow-hidden rounded-xl text-left font-mono text-lg" aria-label="d">
+          <thead><tr className="bg-slate-800 text-xs uppercase text-slate-400"><th className="px-3 py-2">{t('кілт', 'ключ', 'key')}</th><th className="px-3 py-2">{t('мән', 'значение', 'value')}</th></tr></thead>
+          <tbody>{d.length ? d.map(([k, v], i) => <tr key={i} className={last?.hit === i ? 'bg-emerald-500/20' : 'bg-slate-900'}>
+            <td className="border-t border-slate-700 px-3 py-2 text-sky-300">{repr(k)}</td><td className="border-t border-slate-700 px-3 py-2 text-slate-100">{repr(v)}</td></tr>)
+            : <tr className="bg-slate-900"><td colSpan={2} className="px-3 py-2 text-slate-500">{'{}'} — {t('бос сөздік', 'пустой словарь', 'an empty dict')}</td></tr>}</tbody>
+        </table>
+        <div className="rounded-xl bg-black p-3 font-mono text-base" aria-live="polite">
+          <span className="text-slate-500">d = {D.dictRepr(start)}</span>
+          {log.map((x, i) => <div key={i}><span className="text-slate-400">&gt;&gt;&gt; {x.line}</span>{x.out !== null && <><br /><span className={x.err ? 'text-red-300' : 'text-emerald-300'}>{x.out}</span></>}</div>)}
+        </div>
+      </div>
+      <Say tone={log.at(-1)?.err ? 'warn' : 'info'}>{last ? pick(lang, ...DSAY[last.op]) : t('Кілт пен мән жаз да, батырманы бас. Мысалы, d[...] = ... жаңа жұп қосады.', 'Впиши ключ и значение и нажми кнопку. Например, d[...] = ... добавит новую пару.', 'Type a key and a value and press a button. For example, d[...] = ... adds a new pair.')}</Say>
     </div>
   );
 }
