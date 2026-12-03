@@ -108,7 +108,7 @@ function ExamItem({ l, onTake }: { l: L; onTake: () => void }) {
 
 /** Taking an exam: the questions of my variant on one page, a countdown to the closing time, one submission. */
 import { shuffled } from './shuffle';
-type ExamData = { title?: string; closes_at: string | null; slides: any[] };
+type ExamData = { title?: string; closes_at: string | null; shuffle?: boolean; slides: any[] };
 /** `load` / `submit` replace the server calls (the teacher's demo run: their own variant, scored in the browser, nothing saved). */
 export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; back: () => void; onDone?: () => void;
   load?: () => Promise<ExamData>; submit?: (answers: Record<string, string>) => Promise<{ points: number; max: number; hidden?: boolean }> }) {
@@ -125,7 +125,7 @@ export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; b
   const backBtn = <button type="button" onClick={back} className="inline-flex min-h-[44px] items-center gap-1 text-sm text-accent underline"><ArrowLeft size={16} aria-hidden="true" />Курсқа оралу</button>;
   if (q.loading && !q.data) return <div className="space-y-3">{backBtn}<Skeleton /></div>;
   if (q.error) return <div className="space-y-3">{backBtn}<ErrorBox message={q.error} onRetry={q.reload} /></div>;
-  const items = shuffled((q.data?.slides || []).map((s, i) => ({ s: tr(s, lang) as any, i })).filter(x => x.s.type === 'quiz' || (x.s.type === 'task' && !x.s.criteria && !x.s.levels && !x.s.sql)), key);
+  const items = shuffled((q.data?.slides || []).map((s, i) => ({ s: tr(s, lang) as any, i })).filter(x => x.s.type === 'quiz' || (x.s.type === 'task' && !x.s.criteria && !x.s.levels && !x.s.sql)), key, !!q.data?.shuffle);
   const intro = (q.data?.slides || []).map(s => tr(s, lang) as any).find(s => s.intro);
   const left = q.data?.closes_at ? new Date(q.data.closes_at).getTime() - now : null;
   const send = async () => {

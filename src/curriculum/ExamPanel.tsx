@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, Eye, EyeOff, FlaskConical, Lock, Play, X } from 'lucide-react';
+import { ChevronDown, Eye, EyeOff, FlaskConical, Lock, Play, Shuffle, X } from 'lucide-react';
 import { ScratchView, type Sheet } from './Scratch';
 import { sb } from '../config';
 import { Button } from '../ui';
@@ -7,7 +7,7 @@ import { loadClasses } from '../journal/store';
 import { byName } from '../views/session';
 
 // The teacher's side of an exam (071): open it for a class for some minutes, close it early, see the results.
-type Exam = { id: string; class_id: string | null; opens_at: string; closes_at: string | null; hide_score?: boolean };
+type Exam = { id: string; class_id: string | null; opens_at: string; closes_at: string | null; hide_score?: boolean; shuffle?: boolean };
 type Det = { i: number; ok: boolean; pts: number; max: number; v?: string };
 type Res = { exam_id: string; student_id: string; points: number; max_points: number; submitted_at: string; answers?: Record<string, string>; detail?: Det[]; profiles?: { full_name: string } | null };
 type Focus = { exam_id: string; student_id: string; kind: string; ms: number | null; at: string };
@@ -72,7 +72,7 @@ export function ExamPaperDialog({ lessonId, studentId, name, title, onClose }: {
 
 export function ExamDialog({ lessonId, title, onClose }: { lessonId: string; title: string; onClose: () => void }) {
   const [classes, setClasses] = useState<{ id: string; name: string }[]>([]);
-  const [cls, setCls] = useState(''), [mins, setMins] = useState(45), [hide, setHide] = useState(false);
+  const [cls, setCls] = useState(''), [mins, setMins] = useState(45), [hide, setHide] = useState(false), [mix, setMix] = useState(false);
   const [exams, setExams] = useState<Exam[]>([]), [res, setRes] = useState<Res[]>([]);
   const [focus, setFocus] = useState<Focus[]>([]), [slides, setSlides] = useState<any[]>([]), [open, setOpen] = useState('');
   const [names, setNames] = useState<Record<string, string>>({});
@@ -83,7 +83,7 @@ export function ExamDialog({ lessonId, title, onClose }: { lessonId: string; tit
   // the builder's time (cf_lessons.plan.exam.minutes) is the default
   useEffect(() => { sb.from('cf_lessons').select('plan,slides').eq('id', lessonId).maybeSingle().then(({ data }: any) => { const m = data?.plan?.exam?.minutes; if (m > 0) setMins(m); setSlides(data?.slides || []); }); }, [lessonId]);
   const load = async () => {
-    const e = await sb.from('cf_exams').select('id,class_id,opens_at,closes_at,hide_score').eq('lesson_id', lessonId).order('opens_at', { ascending: false });
+    const e = await sb.from('cf_exams').select('id,class_id,opens_at,closes_at,hide_score,shuffle').eq('lesson_id', lessonId).order('opens_at', { ascending: false });
     if (e.error) { setErr(/cf_exams/.test(e.error.message) ? 'Емтихан базада әлі қосылмаған (071 миграциясы керек).' : e.error.message); return; }
     setExams((e.data || []) as Exam[]);
     const r = await sb.from('cf_exam_results').select('exam_id,student_id,points,max_points,submitted_at,answers,detail,profiles:student_id(full_name)').eq('lesson_id', lessonId);
@@ -126,8 +126,9 @@ export function ExamDialog({ lessonId, title, onClose }: { lessonId: string; tit
             <select value={mins} onChange={e => setMins(+e.target.value)} className="mt-0.5 h-10 rounded-lg border border-border-input bg-surface px-2 text-sm text-text">
               {[...new Set([15, 20, 30, 40, 45, 60, 90, mins || 45])].sort((a, b) => a - b).map(m => <option key={m} value={m}>{m} минут</option>)}<option value={0}>Мен жапқанша</option>
             </select></label>
-          <Button onClick={() => act(() => sb.rpc('cf_exam_open', { p_lesson: lessonId, p_class: cls || null, p_minutes: mins, p_hide: hide }))} loading={busy} className="gap-1.5"><Play size={14} aria-hidden="true" />Ашу</Button>
+          <Button onClick={() => act(() => sb.rpc('cf_exam_open', { p_lesson: lessonId, p_class: cls || null, p_minutes: mins, p_hide: hide, p_shuffle: mix }))} loading={busy} className="gap-1.5"><Play size={14} aria-hidden="true" />Ашу</Button>
           <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={hide} onChange={e => setHide(e.target.checked)} className="h-4 w-4" />Нәтижені оқушыға көрсетпеу</label>
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm" title="Әр оқушыға сұрақтар өз ретімен шығады. Ұпай топтары болса (олимпиада), сұрақтар топ ішінде ауысады."><input type="checkbox" checked={mix} onChange={e => setMix(e.target.checked)} className="h-4 w-4" />Сұрақтардың орнын ауыстыру</label>
           <a href={'#exam-try/' + lessonId} className="ml-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-surface-2"><FlaskConical size={15} aria-hidden="true" />Демо оқушы ретінде тапсыру</a>
         </div>
         {err && <p role="alert" className="mt-2 text-sm text-danger">{err}</p>}
@@ -138,6 +139,7 @@ export function ExamDialog({ lessonId, title, onClose }: { lessonId: string; tit
             <li key={e.id} className={`flex flex-wrap items-center gap-2 rounded-lg border p-2 text-sm ${live(e) ? 'border-success/50 bg-success-soft' : 'border-border'}`}>
               <b>{name(e.class_id)}</b><span className="text-text-secondary">{when(e.opens_at)} → {e.closes_at ? when(e.closes_at) : 'жабылғанша'}</span>
               <span className="text-text-secondary">· тапсырды: {n}</span>
+              {e.shuffle && <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-xs text-text-secondary"><Shuffle size={13} aria-hidden="true" />орны ауысады</span>}
               <button type="button" onClick={() => act(() => sb.rpc('cf_exam_set_hidden', { p_exam: e.id, p_hide: !e.hide_score }))} disabled={busy}
                 title={e.hide_score ? 'Оқушылар ұпайын көрмейді. Басып, көрсетіңіз.' : 'Оқушылар ұпайын көреді. Басып, жасырыңыз.'}
                 className={`inline-flex min-h-[36px] items-center gap-1 rounded-full px-2.5 text-xs font-semibold cursor-pointer ${e.hide_score ? 'bg-warning-soft text-text' : 'bg-surface-2 text-text-secondary'} hover:opacity-80`}>
