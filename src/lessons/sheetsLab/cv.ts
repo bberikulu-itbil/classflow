@@ -18,7 +18,9 @@ const SHADOW = { x: 0, y: 2.5, blur: 9, color: 'rgba(15,23,42,0.13)' };
 export const ART_H: Record<string, number> = { anatomy: 420, range: 380, recalc: 330, formula: 380, copy: 380, refs: 400, functions: 380, charts: 330, ifflow: 330, wallet: 380, salary: 330, hero: 420, stats: 360, countif: 360, steps: 330, analysis: 330, gdocs: 380, tabletools: 360, timetable: 380, collab: 360, mergewrap: 400, cfpanel: 380, cfformula: 360, chartsteps: 330, nestedif: 380, toolbar: 260, formats: 380,
   'dollar-bug': 360, 'compare-ops': 330, 'receipt-flow': 400, 'pct-grid': 330, 'pct-two': 330, 'pct-format': 330, 'fn-vs-formula': 300, 'insert-anatomy': 380, 'three-ways': 300, quotes: 330, 'null-zero': 300, 'insert-cols': 330, 'cf-auto': 330, 'cf-boundary': 320, 'cf-scale': 320, 'cf-rows': 330, 'sumif-parts': 330, 'crit-quotes': 300, 'large-small': 300, 'pass-flow': 300, 'two-cities': 330, conclusion: 320, 'filter-funnel': 340, 'sort-dir': 330, 'sort-broken': 330, 'pivot-idea': 360, 'pivot-editor': 340, 'groupby-flow': 330, 'sum-count': 300,
   // C++ lectures (scripts/gen-cpp-art.mjs)
-  'cpp-ipo': 300, 'cpp-judge': 340, 'cpp-verdicts': 330, 'cpp-hello': 330, 'cpp-ide': 380, 'cpp-build': 260, 'cpp-cout': 320, 'cpp-errors': 300, 'cpp-int-box': 320, 'cpp-divmod': 300, 'cpp-digits': 330, 'cpp-overflow': 320 };
+  'cpp-ipo': 300, 'cpp-judge': 340, 'cpp-verdicts': 330, 'cpp-hello': 330, 'cpp-ide': 380, 'cpp-build': 260, 'cpp-cout': 320, 'cpp-errors': 300, 'cpp-int-box': 320, 'cpp-divmod': 300, 'cpp-digits': 330, 'cpp-overflow': 320,
+  // Informatics 10 chapter 3, Python strings (scripts/gen-py10-art.mjs)
+  'py-string-boxes': 300, 'py-slice': 300, 'py-immutable': 320, 'py-quotes': 300, 'py-concat': 300, 'py-case': 300, 'py-find': 320, 'py-method': 260, 'py-count': 280, 'py-replace': 300, 'py-strip': 300, 'py-chain': 320 };
 
 /** Largest font size (px of the 960 canvas) at which both languages of a text fit the box. */
 export function fit(texts: string[], w: number, h: number, max: number, min: number, lh = 1.28): number {

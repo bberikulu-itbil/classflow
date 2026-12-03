@@ -1,0 +1,19 @@
+// Informatics 10, chapter 3 "Programming" (Python): lessons 3.1–3.3 on strings, in Kazakh, Russian and English. More topics come later.
+// Simulations: src/components/sims/PySims.tsx; code tasks run in the browser (Pyodide); reference solutions: scripts/check-info10-py.mjs.
+import { P1 } from './a';
+import { P2 } from './b';
+import { P3 } from './c';
+import { planData, type LabLesson } from '../sheetsLab/dsl';
+import { markLesson } from '../sheetsLab/cv';
+
+export { REFS } from './lib';
+export const PY10_LESSONS: LabLesson[] = [P1, P2, P3].map(markLesson);
+export const PY10_COURSE = { title: 'Informatics 10th grade', grade: 10 };
+export const PY10_MODULE = { title: '3-тарау. Бағдарламалау', position: 1, quarter: 3 };
+
+export const PY10_LESSONS_DATA = PY10_LESSONS.map(l => ({
+  id: l.id, title: l.title[0], subject: 'Информатика',
+  plan: planData(l, 10),
+  terms: l.terms.map(([term, kk, ru, en]) => ({ term, definition: `${kk} · ${ru} · ${en}` })),
+  slides: l.slides,
+}));

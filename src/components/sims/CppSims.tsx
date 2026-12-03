@@ -1,5 +1,5 @@
 // C++ pieces of the «Олимпиада 7» lectures, shown under a slide that carries `widget`:
-//   { kind: 'cpp', code, stdin? }             a small editor: the program is compiled and run on the server (edge function cf-cpp)
+//   { kind: 'cpp', code, stdin?, py? }        a small editor: C++ compiled and run on the server (edge function cf-cpp); with py: true, Python in the browser (Pyodide)
 //   { kind: 'judge' }                         how a testing system checks a solution: compile, then test by test, with the verdict
 //   { kind: 'cppbuild' }                      from main.cpp to a running program: preprocessor, compiler, linker, run (and where an error stops it)
 //   { kind: 'intdiv', a?, b? }                integer division / and remainder %, with dots in groups; the int overflow next to long long
@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { pick, type Lang } from '../../lessons/lang';
 import { runCpp } from '../../utils/cpp';
+import { runPy } from '../../utils/pyodide';
 import { BTN, Controls, Say, box, inp, usePlayer } from './kit';
 
 type Tf = (kk: string, ru: string, en: string) => string;
@@ -21,7 +22,7 @@ export function CppPlay({ w, lang }: { w: any; lang: Lang }) {
   const [busy, setBusy] = useState(false);
   const run = async () => {
     setBusy(true); setOut(null);
-    const [r] = await runCpp(code, [stdin]);
+    const r = w.py ? await runPy(code, stdin) : (await runCpp(code, [stdin]))[0];
     setOut({ ok: r.ok, text: r.out || t('(шығыс жоқ)', '(вывода нет)', '(no output)') }); setBusy(false);
   };
   return (
@@ -29,11 +30,11 @@ export function CppPlay({ w, lang }: { w: any; lang: Lang }) {
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={run} disabled={busy} className={`${BTN} bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-50`}>▶ {busy ? t('Орындалуда…', 'Выполняется…', 'Running…') : t('Іске қосу', 'Запустить', 'Run')}</button>
         <button type="button" onClick={() => { setCode(w.code || ''); setStdin(w.stdin || ''); setOut(null); }} className={`${BTN} bg-slate-800 text-slate-300 hover:bg-slate-700`}>↺ {t('Бастапқы код', 'Исходный код', 'Original code')}</button>
-        <span className="ml-auto text-xs text-slate-400">main.cpp · GCC 13, C++17 · {t('серверде компиляцияланады', 'компилируется на сервере', 'compiled on the server')}</span>
+        <span className="ml-auto text-xs text-slate-400">{w.py ? <>main.py · Python 3 · {t('браузерде орындалады', 'выполняется в браузере', 'runs in the browser')}</> : <>main.cpp · GCC 13, C++17 · {t('серверде компиляцияланады', 'компилируется на сервере', 'compiled on the server')}</>}</span>
       </div>
-      <textarea aria-label={t('C++ коды', 'Код C++', 'C++ code')} value={code} onChange={e => setCode(e.target.value)} spellCheck={false} wrap="off"
+      <textarea aria-label={w.py ? t('Python коды', 'Код Python', 'Python code') : t('C++ коды', 'Код C++', 'C++ code')} value={code} onChange={e => setCode(e.target.value)} spellCheck={false} wrap="off"
         rows={Math.min(18, Math.max(6, code.split('\n').length + 1))} className="w-full rounded-xl border border-slate-600 bg-[#0F172A] p-3 font-mono text-sm leading-6 text-[#E2E8F5] outline-none focus:border-blue-400" />
-      <label className="block text-xs text-slate-400">{t('Кіріс (cin оқитын мәліметтер)', 'Ввод (данные для cin)', 'Input (what cin reads)')}
+      <label className="block text-xs text-slate-400">{w.py ? t('Кіріс (input() оқитын жолдар)', 'Ввод (строки для input())', 'Input (lines for input())') : t('Кіріс (cin оқитын мәліметтер)', 'Ввод (данные для cin)', 'Input (what cin reads)')}
         <textarea aria-label={t('Кіріс', 'Ввод', 'Input')} value={stdin} onChange={e => setStdin(e.target.value)} rows={2} className="mt-1 w-full rounded-xl border border-slate-600 bg-slate-950 p-2 font-mono text-sm text-slate-100" />
       </label>
       <pre aria-live="polite" className={`min-h-[3rem] rounded-xl p-3 text-sm ${mono} ${out ? (out.ok ? 'bg-black text-emerald-300' : 'bg-black text-red-300') : 'bg-black text-slate-500'}`}>{out ? out.text : t('▶ Нәтиже осында шығады', '▶ Здесь появится результат', '▶ The output appears here')}</pre>

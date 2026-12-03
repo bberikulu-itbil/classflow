@@ -135,6 +135,9 @@ plan: {
 | `{ kind: 'judge' }` | Тестілеу жүйесі: компиляция, тесттер, вердикт (OK / WA / TLE / CE) |
 | `{ kind: 'cppbuild' }` | Кодтан бағдарламаға: препроцессор → компилятор → байланыстырушы → іске қосу, қате қай жерде тоқтатады |
 | `{ kind: 'intdiv', a?, b? }` | Бүтін бөлу `/` және қалдық `%` нүктелермен; int толып кетуі |
+| `{ kind: 'cpp', py: true, code, stdin? }` | Python мысалы: оқушы кодты өзгертіп, браузерде іске қосады (Pyodide) |
+| `{ kind: 'pyindex', s? }` | Жол қораптар түрінде: `s[i]`, теріс индекс, `s[start:stop:step]` қадаммен |
+| `{ kind: 'pymethods', s?, methods? }` | Жол әдістері: нәтиже Python шығаратындай, `s` өзгермейтіні көрінеді (`src/components/sims/pystr.ts`, CPython-мен тексерілген) |
 
 **C++ код тапсырмасы:** `{ type: 'code', lang: 'cpp', starter, tests: [{ input, out, hidden? }] }` (`src/lessons/olymp7/cpp/lib.ts` → `codeTask`). Тесттер серверде орындалады; эталон шешімдерді `scripts/check-olymp7-cpp.mjs` тексереді. Желі `*.supabase.co`-ға жетпесе, оларды базадан `net.http_post` арқылы іске қосыңыз.
 
