@@ -46,7 +46,9 @@ function CourseActionMenu({
   onArchive,
   onAudience,
   audience,
+  mine,
 }: {
+  mine: boolean;
   course: Course;
   lang: Lang;
   onDelete: () => void;
@@ -152,6 +154,7 @@ function CourseActionMenu({
               )}
             </button>
           </li>
+          {mine ? <>
           <li role="none">
             <button type="button" role="menuitem" className={item} onClick={() => { setOpen(false); onAudience(); }}>
               {course.shared ? <Eye size={15} className="text-success" aria-hidden="true" /> : <EyeOff size={15} className="text-text-secondary" aria-hidden="true" />}
@@ -179,6 +182,7 @@ function CourseActionMenu({
               <span>Курсты өшіру</span>
             </button>
           </li>
+          </> : <li role="none" className="px-3 py-2 text-xs text-text-muted">Бұл курсты басқа адам құрған: көрінуін, архивін және өшіруін тек иесі өзгерте алады.</li>}
         </ul>
       )}
     </div>
@@ -277,7 +281,7 @@ export function CoursesView({ me }: { me: Me }) {
           {data.courses.length === 0 ? (
             <EmptyState text="Әзірге курс жоқ. Жоғарыдағы «Курс қосу» батырмасы арқылы алғашқысын қосыңыз." />
           ) : (
-            <CourseCards me={me} data={data} lang={lang} menu={c => <CourseActionMenu course={c} lang={lang} onDelete={() => setAsk(c)} onArchive={() => act(() => st.archiveCourse(c.id, !c.archived_at))} onAudience={() => setAud(c)} audience={audienceText(c, classNames)} />} />
+            <CourseCards me={me} data={data} lang={lang} menu={c => <CourseActionMenu course={c} lang={lang} mine={!c.owner_id || c.owner_id === me.id} onDelete={() => setAsk(c)} onArchive={() => act(() => st.archiveCourse(c.id, !c.archived_at))} onAudience={() => setAud(c)} audience={audienceText(c, classNames)} />} />
           )}
           {aud && <CourseAudienceDialog course={aud} onClose={() => setAud(null)} onSaved={reload} />}
           {ask && (

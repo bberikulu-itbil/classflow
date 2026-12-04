@@ -44,7 +44,7 @@ export function CourseCards({ me, data, lang, menu }: { me: Me; data: Curr; lang
   const grades = [...new Set(data.courses.map(x => x.grade).filter((g): g is number => !!g))].sort((a, b) => a - b);
   const archived = data.courses.filter(x => x.archived_at).length;
   // archived courses live only under «Архив»
-  const shown = sorted.filter(x => (grade === null || x.grade === grade) && (scope === 'archive' ? !!x.archived_at : !x.archived_at && (scope === 'mine' || x.shared)));
+  const shown = sorted.filter(x => (grade === null || x.grade === grade) && (scope === 'archive' ? !!x.archived_at : !x.archived_at && (scope === 'mine' ? !x.owner_id || x.owner_id === me.id : x.shared)));
   const move = (id: string, to: number) => {
     const ids = sorted.map(x => x.id).filter(x => x !== id);
     ids.splice(Math.max(0, Math.min(ids.length, to)), 0, id);
@@ -78,7 +78,7 @@ export function CourseCards({ me, data, lang, menu }: { me: Me; data: Curr; lang
         <div role="group" aria-label="Қай курстар" className="flex rounded-xl bg-surface-2 p-0.5">
           <button type="button" aria-pressed={scope === 'mine'} className={seg(scope === 'mine')} onClick={() => setScope('mine')}>Менің курстарым</button>
           <button type="button" aria-pressed={scope === 'shared'} className={seg(scope === 'shared')} onClick={() => setScope('shared')} title="Оқушыларға ашылған курстар">Ортақ</button>
-          {(archived > 0 || scope === 'archive') && <button type="button" aria-pressed={scope === 'archive'} className={seg(scope === 'archive')} onClick={() => setScope('archive')} title="Оқушыларға көрінбейтін, сақтаулы курстар">Архив · {archived}</button>}
+          <button type="button" aria-pressed={scope === 'archive'} className={seg(scope === 'archive')} onClick={() => setScope('archive')} title="Оқушыларға көрінбейтін, сақтаулы курстар">Архив{archived ? ` · ${archived}` : ''}</button>
         </div>
       </div>
 

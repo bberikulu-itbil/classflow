@@ -22,6 +22,8 @@ export interface Course {
   audience_ids?: string[];
   /** archived: hidden from students and kept under «Архив» (097_course_archive.sql) */
   archived_at?: string | null;
+  /** who may change, archive or delete it (ccourse_upd / ccourse_del) */
+  owner_id?: string;
 }
 export type Kind = 'lesson' | 'course';
 /** kind 'lesson' = school-lesson module (may belong to one quarter); 'course' = course module (no quarter). grade empty = the course's grade. */
@@ -147,7 +149,7 @@ export async function loadCurr(me: Me): Promise<Curr> {
     const readMods = () => sb.from('cf_curr_modules').select('id,course_id,title,position' + (noKindCol ? '' : ',kind,quarter,grade'));
     const readCourses = async () => {
       const cols = 'id,title,subject,grade,description,cover_url,instructor,level,shared';
-      const withAud = await sb.from('cf_curr_courses').select(cols + ',audience,audience_ids,archived_at').order('created_at');
+      const withAud = await sb.from('cf_curr_courses').select(cols + ',audience,audience_ids,archived_at,owner_id').order('created_at');
       if (!withAud.error) return withAud;
       const full = await sb.from('cf_curr_courses').select(cols).order('created_at'); // 068 not run yet
       if (!full.error) return full;
@@ -229,7 +231,11 @@ export async function archiveCourse(id: string, on: boolean) {
 /** Opens or closes a course for students. Not kept in the browser copy of the metadata: the database is the only truth for who may see it. */
 
 export const delCourse = (me: Me, id: string) =>
-  run(me, () => sb.from('cf_curr_courses').delete().eq('id', id), s => {
+  run(me, async () => {
+    // RLS lets only the owner delete; a delete that removed no row would otherwise look like success
+    const r = await sb.from('cf_curr_courses').delete().eq('id', id).select('id');
+    return !r.error && !r.data?.length ? { error: { message: 'Курсты тек оның иесі өшіре алады' } } : r;
+  }, s => {
     const mods = new Set(s.modules.filter(m => m.course_id === id).map(m => m.id));
     return { courses: s.courses.filter(c => c.id !== id), modules: s.modules.filter(m => m.course_id !== id), places: s.places.filter(p => !mods.has(p.module_id)) };
   });
