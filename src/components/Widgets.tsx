@@ -6,6 +6,8 @@ import { CanvasSlide } from '../lessons/canvas';
 import { KindBadge } from '../lessons/kinds';
 import { designSlide } from '../lessons/sheetsLab/cv';
 import { pick, type Lang } from '../lessons/lang';
+import { IoPanes, ExamplesTable, type Out } from './CodeIO';
+import { CheckCheck, Play, Send } from 'lucide-react';
 import { Sim, GateAsk } from './Sims';
 
 export const BTN = 'px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-semibold transition cursor-pointer';
@@ -229,8 +231,9 @@ export function LogicGate({ gate = 'AND' }: { gate?: string }) {
 
 export function CodeIDE({ s, o = {} }: { s: any; o?: any }) {
   const [code, setCode] = useState(s.starter || '');
-  const [stdin, setStdin] = useState('');
-  const [cons, setCons] = useState('▶ Нәтиже осында');
+  const examples = (s.checks || s.tests || []).filter((c: any) => !c.hidden && c.out != null);
+  const [stdin, setStdin] = useState<string>(examples[0]?.input || '');
+  const [cons, setCons] = useState<Out>(null);
   const [res, setRes] = useState<any>(null);
   const [busy, setBusy] = useState(false);
   const [hintN, setHintN] = useState(0);
@@ -242,10 +245,9 @@ export function CodeIDE({ s, o = {} }: { s: any; o?: any }) {
   const runAll = (inputs: string[]) => cpp ? runCpp(code, inputs) : Promise.all(inputs.map(x => runPy(code, x)));
 
   const handleRun = async () => {
-    setBusy(true);
-    setCons(cpp ? '⏳ Компиляция және орындау (серверде)...' : '⏳ Орындалуда (алғашқыда Python жүктеледі)...');
+    setBusy(true); setCons(null);
     const [r] = await runAll([stdin.replace(/\\n/g, '\n')]);
-    setCons(r.out || '(шығыс жоқ)');
+    setCons({ ok: r.ok, text: r.out || '(шығыс жоқ)' });
     setBusy(false);
   };
 
@@ -306,17 +308,10 @@ export function CodeIDE({ s, o = {} }: { s: any; o?: any }) {
       <div className="p-4 space-y-3 overflow-auto">
         <h2 className="text-2xl font-black">{s.title || ''}</h2>
         {s.prompt && <p className="whitespace-pre-wrap">{s.prompt}</p>}
-        {checks.filter((c: any) => !c.hidden && c.out != null).length > 0 && (
-          <div className="text-sm">
-            <div className="text-slate-400 mb-1">Мысал:</div>
-            {checks
-              .filter((c: any) => !c.hidden && c.out != null)
-              .slice(0, 2)
-              .map((c: any, i: number) => (
-                <pre key={i} className="p-2 mb-1 rounded-lg bg-slate-800 text-xs">
-                  {`Кіріс:\n${c.input || '—'}\nШығыс:\n${c.out}`}
-                </pre>
-              ))}
+        {examples.length > 0 && (
+          <div className="space-y-1.5">
+            <div className="text-sm font-semibold text-slate-300">Мысалдар</div>
+            <ExamplesTable rows={examples.slice(0, 3)} onUse={setStdin} />
           </div>
         )}
         {(o.terms || []).length > 0 && (
@@ -363,16 +358,10 @@ export function CodeIDE({ s, o = {} }: { s: any; o?: any }) {
       </div>
       <div className="flex flex-col border-l border-slate-800 min-w-0">
         <div className="flex gap-2 p-2 bg-[#111C33] flex-wrap items-center">
-          <button disabled={busy} onClick={handleRun} className="px-3 py-2 rounded-xl border border-[#33415F] text-[#E2E8F5] text-sm font-semibold hover:bg-[#1E2A44] cursor-pointer disabled:opacity-50">
-            Іске қосу
-          </button>
-          <button disabled={busy} onClick={handleCheck} className="px-3 py-2 rounded-xl bg-[#1E2A44] text-white text-sm font-semibold hover:bg-[#2A3858] cursor-pointer disabled:opacity-50">
-            Тексеру
-          </button>
-          <button disabled={busy || !o.canSubmit} onClick={handleSubmit} className={`${BTN_P} disabled:opacity-50`}>
-            Тексеру және тапсыру
-          </button>
-          <span className="text-xs text-slate-500 self-center">{cpp ? 'main.cpp · C++17' : 'main.py'}</span>
+          <button type="button" disabled={busy} onClick={handleRun} aria-label="Іске қосу" title="Іске қосу: Input-пен бір рет орындау" className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 bg-emerald-600 text-white hover:bg-emerald-500"><Play size={16} aria-hidden="true" className="fill-current" /><span className="hidden sm:inline">Іске қосу</span></button>
+          <button type="button" disabled={busy} onClick={handleCheck} aria-label="Тексеру" title="Тексеру: барлық тесттен өткізу" className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 bg-[#1E2A44] text-white hover:bg-[#2A3858]"><CheckCheck size={16} aria-hidden="true" /><span className="hidden sm:inline">Тексеру</span></button>
+          <button type="button" disabled={busy || !o.canSubmit} onClick={handleSubmit} aria-label="Тексеру және тапсыру" title="Тексеріп, мұғалімге тапсыру" className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 bg-accent text-on-accent hover:opacity-90"><Send size={16} aria-hidden="true" /><span className="hidden sm:inline">Тапсыру</span></button>
+          <span className="ml-auto font-mono text-xs text-slate-500 self-center">{cpp ? 'main.cpp · C++17' : 'main.py'}</span>
         </div>
         <div className="flex flex-1 min-h-[16rem] relative">
           <textarea
@@ -388,13 +377,7 @@ export function CodeIDE({ s, o = {} }: { s: any; o?: any }) {
             wrap="off"
           />
         </div>
-        <input
-          value={stdin}
-          onChange={e => setStdin(e.target.value)}
-          className="w-full px-2 py-1 bg-[#111C33] text-[#E2E8F5] text-xs font-mono outline-none border-t border-slate-800"
-          placeholder={cpp ? 'stdin (cin үшін, жолдарды \\n-мен бөл)' : 'stdin (input() үшін, жолдарды \\n-мен бөл)'}
-        />
-        <pre className="p-3 bg-black text-xs text-[#E2E8F5] whitespace-pre-wrap min-h-[5rem] max-h-48 overflow-auto">{cons}</pre>
+        <IoPanes input={stdin} setInput={setStdin} out={cons} busy={busy} cpp={cpp} />
         <div className="p-2 bg-slate-900 border-t border-slate-800">{res}</div>
       </div>
     </div>

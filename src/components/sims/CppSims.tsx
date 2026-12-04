@@ -4,6 +4,8 @@
 //   { kind: 'cppbuild' }                      from main.cpp to a running program: preprocessor, compiler, linker, run (and where an error stops it)
 //   { kind: 'intdiv', a?, b? }                integer division / and remainder %, with dots in groups; the int overflow next to long long
 // Only 'cpp' uses the network (it is the compiler); the three simulations are computed in the browser.
+import { Play, RotateCcw } from 'lucide-react';
+import { IoPanes } from '../CodeIO';
 import { useState } from 'react';
 import { pick, type Lang } from '../../lessons/lang';
 import { runCpp } from '../../utils/cpp';
@@ -28,16 +30,13 @@ export function CppPlay({ w, lang }: { w: any; lang: Lang }) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={run} disabled={busy} className={`${BTN} bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-50`}>▶ {busy ? t('Орындалуда…', 'Выполняется…', 'Running…') : t('Іске қосу', 'Запустить', 'Run')}</button>
-        <button type="button" onClick={() => { setCode(w.code || ''); setStdin(w.stdin || ''); setOut(null); }} className={`${BTN} bg-slate-800 text-slate-300 hover:bg-slate-700`}>↺ {t('Бастапқы код', 'Исходный код', 'Original code')}</button>
+        <button type="button" onClick={run} disabled={busy} title={t('Іске қосу', 'Запустить', 'Run')} className={`${BTN} inline-flex items-center gap-1.5 bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-50`}><Play size={16} aria-hidden="true" className="fill-current" />{t('Іске қосу', 'Запустить', 'Run')}</button>
+        <button type="button" onClick={() => { setCode(w.code || ''); setStdin(w.stdin || ''); setOut(null); }} title={t('Бастапқы кодқа қайту', 'Вернуть исходный код', 'Back to the original code')} className={`${BTN} inline-flex items-center gap-1.5 bg-slate-800 text-slate-300 hover:bg-slate-700`}><RotateCcw size={16} aria-hidden="true" />{t('Бастапқы код', 'Исходный код', 'Original code')}</button>
         <span className="ml-auto text-xs text-slate-400">{w.py ? <>main.py · Python 3 · {t('браузерде орындалады', 'выполняется в браузере', 'runs in the browser')}</> : <>main.cpp · GCC 13, C++17 · {t('серверде компиляцияланады', 'компилируется на сервере', 'compiled on the server')}</>}</span>
       </div>
       <textarea aria-label={w.py ? t('Python коды', 'Код Python', 'Python code') : t('C++ коды', 'Код C++', 'C++ code')} value={code} onChange={e => setCode(e.target.value)} spellCheck={false} wrap="off"
         rows={Math.min(18, Math.max(6, code.split('\n').length + 1))} className="w-full rounded-xl border border-slate-600 bg-[#0F172A] p-3 font-mono text-sm leading-6 text-[#E2E8F5] outline-none focus:border-blue-400" />
-      <label className="block text-xs text-slate-400">{w.py ? t('Кіріс (input() оқитын жолдар)', 'Ввод (строки для input())', 'Input (lines for input())') : t('Кіріс (cin оқитын мәліметтер)', 'Ввод (данные для cin)', 'Input (what cin reads)')}
-        <textarea aria-label={t('Кіріс', 'Ввод', 'Input')} value={stdin} onChange={e => setStdin(e.target.value)} rows={2} className="mt-1 w-full rounded-xl border border-slate-600 bg-slate-950 p-2 font-mono text-sm text-slate-100" />
-      </label>
-      <pre aria-live="polite" className={`min-h-[3rem] rounded-xl p-3 text-sm ${mono} ${out ? (out.ok ? 'bg-black text-emerald-300' : 'bg-black text-red-300') : 'bg-black text-slate-500'}`}>{out ? out.text : t('▶ Нәтиже осында шығады', '▶ Здесь появится результат', '▶ The output appears here')}</pre>
+      <div className="overflow-hidden rounded-xl border border-slate-700"><IoPanes input={stdin} setInput={setStdin} out={out} busy={busy} cpp={!w.py} lang={lang} /></div>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Lightbulb } from 'lucide-react';
+import { CheckCheck, Lightbulb, Play, Send } from 'lucide-react';
+import { IoPanes, ExamplesTable, type Out } from '../components/CodeIO';
 import { norm, runPy, sha256, warmPy } from '../utils/pyodide';
 import { Button } from '../ui';
 import type { ActivityView } from './types';
@@ -14,8 +15,8 @@ export interface IdeProps {
 
 export function HomeworkIDE({ activity, initial, readOnly, canSubmit, onEdit, onSubmit }: IdeProps) {
   const [code, setCode] = useState(initial);
-  const [stdin, setStdin] = useState('');
-  const [cons, setCons] = useState('▶ Нәтиже осында');
+  const [stdin, setStdin] = useState<string>(activity.checks.find(c => !c.hidden && c.out != null)?.input || '');
+  const [cons, setCons] = useState<Out>(null);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [summary, setSummary] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,9 +37,9 @@ export function HomeworkIDE({ activity, initial, readOnly, canSubmit, onEdit, on
   };
 
   const run = async () => {
-    setBusy(true); setTab('out'); setCons('⏳ Орындалуда (алғашқыда Python жүктеледі, 10-20 секунд)...');
+    setBusy(true); setTab('out'); setCons(null);
     const r = await runPy(code, stdin.replace(/\\n/g, '\n'));
-    setCons(r.out || '(шығыс жоқ)'); setBusy(false);
+    setCons({ ok: r.ok, text: r.out || '(шығыс жоқ)' }); setBusy(false);
   };
 
   const check = async (): Promise<{ passed: number; total: number } | null> => {
@@ -73,17 +74,14 @@ export function HomeworkIDE({ activity, initial, readOnly, canSubmit, onEdit, on
 
   return (
     <div>
-      <div role="tablist" className="flex gap-1 mb-2 md:hidden">{tabBtn('task', 'Тапсырма')}{tabBtn('code', 'Код')}{tabBtn('out', 'Нәтиже')}</div>
+      <div role="tablist" className="flex gap-1 mb-2 md:hidden">{tabBtn('task', 'Тапсырма')}{tabBtn('code', 'Код')}{tabBtn('out', 'Input / Output')}</div>
       <div className="grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] border border-border rounded-lg overflow-hidden bg-surface">
         <section aria-label="Тапсырма" className={`${show('task')} flex-col gap-3 p-4`}>
           <h2 className="text-xl font-semibold break-words">{activity.title}</h2>
           {activity.content.prompt && <p className="whitespace-pre-wrap break-words">{activity.content.prompt}</p>}
           {checks.some(c => !c.hidden && c.out != null) && (
-            <div className="text-sm space-y-1">
-              <div className="text-text-muted">Мысал:</div>
-              {checks.filter(c => !c.hidden && c.out != null).slice(0, 2).map((c, i) => (
-                <pre key={i} className="p-2 rounded-md bg-surface-2 text-xs font-mono whitespace-pre-wrap">{`Кіріс:\n${c.input || '—'}\nШығыс:\n${c.out}`}</pre>
-              ))}
+            <div className="space-y-1.5"><div className="text-sm font-semibold text-text-secondary">Мысалдар</div>
+              <ExamplesTable rows={checks.filter(c => !c.hidden && c.out != null).slice(0, 3).map(c => ({ input: c.input, out: c.out as string }))} onUse={v => { setStdin(v); setTab('out'); }} />
             </div>
           )}
           {hs.length > 0 && (
@@ -95,9 +93,9 @@ export function HomeworkIDE({ activity, initial, readOnly, canSubmit, onEdit, on
         </section>
         <section className="flex flex-col min-w-0 md:border-l border-border">
           <div className="flex gap-2 p-2 flex-wrap items-center bg-code-gutter-bg">
-            <button disabled={busy} onClick={run} className="min-h-[36px] px-3 rounded-md border border-code-gutter-text text-code-text text-sm font-semibold cursor-pointer disabled:opacity-50">Іске қосу</button>
-            <button disabled={busy} onClick={check} className="min-h-[36px] px-3 rounded-md border border-code-gutter-text text-code-text text-sm font-semibold cursor-pointer disabled:opacity-50">Тексеру</button>
-            {!readOnly && <button disabled={busy || !canSubmit} onClick={send} className="min-h-[36px] px-3 rounded-md bg-accent text-on-accent text-sm font-semibold cursor-pointer disabled:opacity-50" title={canSubmit ? '' : 'Тапсыру мүмкін емес'}>Тексеру және тапсыру</button>}
+            <button type="button" disabled={busy} onClick={run} aria-label="Іске қосу" title="Іске қосу: Input-пен бір рет орындау" className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-3 text-sm font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 bg-emerald-600 text-white hover:bg-emerald-500"><Play size={16} aria-hidden="true" className="fill-current" /><span className="hidden sm:inline">Іске қосу</span></button>
+            <button type="button" disabled={busy} onClick={check} aria-label="Тексеру" title="Тексеру: барлық тесттен өткізу" className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-3 text-sm font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 border border-code-gutter-text text-code-text hover:bg-code-bg"><CheckCheck size={16} aria-hidden="true" /><span className="hidden sm:inline">Тексеру</span></button>
+            {!readOnly && <button type="button" disabled={busy || !canSubmit} onClick={send} aria-label="Тексеру және тапсыру" className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-3 text-sm font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 bg-accent text-on-accent hover:opacity-90" title={canSubmit ? 'Тексеріп, мұғалімге тапсыру' : 'Тапсыру мүмкін емес'}><Send size={16} aria-hidden="true" /><span className="hidden sm:inline">Тапсыру</span></button>}
             <span className="text-xs text-code-gutter-text ml-auto">main.py</span>
           </div>
           <div className={`${show('code')} flex-col md:flex`}>
@@ -106,12 +104,9 @@ export function HomeworkIDE({ activity, initial, readOnly, canSubmit, onEdit, on
               onPaste={e => { pendingPaste.current = e.clipboardData.getData('text').length; }}
               onChange={e => edit(e.target.value)}
               className="w-full min-h-[16rem] bg-code-bg text-code-text font-mono text-sm leading-6 p-3 resize-y" />
-            <label htmlFor="hw-stdin" className="sr-only">stdin</label>
-            <input id="hw-stdin" value={stdin} onChange={e => setStdin(e.target.value)} placeholder="stdin (input() үшін, жолдарды \n-мен бөл)"
-              className="w-full px-3 py-2 bg-code-gutter-bg text-code-text text-xs font-mono placeholder:text-code-gutter-text" />
           </div>
-          <div className={`${show('out')} flex-col md:flex`} aria-live="polite">
-            <pre className="p-3 bg-console-bg text-console-text text-xs font-mono whitespace-pre-wrap min-h-[5rem] max-h-48 overflow-auto">{cons}</pre>
+          <div className={`${show('out')} flex-col md:flex`}>
+            <IoPanes input={stdin} setInput={setStdin} out={cons} busy={busy} />
             <div className="p-2 space-y-1 text-sm">
               {summary && <div className="font-semibold">{summary}</div>}
               {rows?.map((r, i) => (
