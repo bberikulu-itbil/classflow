@@ -7,6 +7,7 @@ import { LoginView } from './components/LoginView';
 import { RemoteView } from './components/RemoteView';
 import { BoardView } from './components/BoardView';
 import { ExamPage } from './curriculum/ExamPage';
+import { Reader } from './curriculum/StudentCourses';
 import { PublicBoard } from './components/PublicBoard';
 import { StudentSessionView } from './components/StudentSessionView';
 import { PlansView } from './components/PlansView';
@@ -160,6 +161,9 @@ export default function App() {
   }
   if (routeKey === 'exam-take' && me.role === 'student') { // the exam page: full screen, no menus (087)
     return <ExamPage lessonId={routeId} me={me} />;
+  }
+  if (routeKey === 'read' && me.role === 'student') { // a lesson on its own page, without the app's menus
+    return <main className="mx-auto max-w-7xl p-3 sm:p-6"><Reader lesson={{ id: routeId, title: '' }} back={() => { window.location.hash = 'courses/list'; }} /></main>;
   }
   if (routeKey === 'exam-try' && isStaff) { // the teacher takes the exam as a demo student: nothing is saved
     return <ExamPage lessonId={routeId} me={me} demo />;
