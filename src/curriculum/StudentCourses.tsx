@@ -95,7 +95,7 @@ export function Reader({ lesson, back }: { lesson: Pick<L, 'id' | 'title'>; back
             <div className="border-t border-border p-3">{toc}</div>
           </details>
           <div className="min-w-0 flex-1 space-y-3">
-            <div data-theme="light" role="region" aria-label={`Бет ${i + 1} / ${slides.length}`} className="min-h-[18rem] overflow-x-auto rounded-xl bg-slate-950 py-4 text-text">{renderSlide(s, { mode: 'student', lang, noOptions: true })}</div>
+            <div data-theme={(s as any).read ? undefined : 'light'} role="region" aria-label={`Бет ${i + 1} / ${slides.length}`} className={`min-h-[18rem] overflow-x-auto rounded-xl text-text ${(s as any).read ? '' : 'bg-slate-950 py-4'}`}>{renderSlide(s, { mode: 'student', lang, noOptions: true, paper: true })}</div>
             <div className="flex flex-wrap items-stretch justify-between gap-2">
               <button type="button" disabled={i === 0} onClick={() => go(i - 1)} className="inline-flex min-h-[48px] min-w-0 max-w-full items-center gap-1 rounded-lg border border-border bg-surface px-3 text-left text-sm font-semibold hover:bg-surface-2 disabled:invisible">
                 <ChevronLeft size={18} aria-hidden="true" className="shrink-0" /><span className="sr-only">Алдыңғы бет: </span><span className="truncate">{i > 0 ? title(i - 1) : ''}</span></button>

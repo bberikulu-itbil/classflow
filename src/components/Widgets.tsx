@@ -556,6 +556,31 @@ export function TextbookSlide({ s, ctx }: { s: any; ctx: any }) {
   const figs: any[] = Array.isArray(s.figs) ? s.figs : s.art ? [{ art: s.art, cap: '' }] : [];
   const pts: string[] = s.bullets || [];
   const lang = ctx.lang || 'kk';
+  const body = (t: string, i: number) => (/^#{1,3} /.test(t)
+    ? <h3 key={i} className={`${big ? 'text-3xl' : 'text-xl'} pt-1 font-extrabold ${ctx.paper ? 'text-text' : 'text-accent'}`}>{t.replace(/^#+ /, '')}</h3>
+    : /^- /m.test(t) ? <ul key={i} className="ml-6 list-disc space-y-1">{t.split('\n').map((l, j) => <li key={j}>{inline(l.replace(/^- /, ''))}</li>)}</ul>
+    : <p key={i} className="whitespace-pre-line">{inline(t)}</p>);
+  const figure = (f: any, i: number) => (
+    <figure key={i} className="overflow-hidden rounded-xl border border-border bg-white">
+      <img src={f.src || `lec/inf8-${f.art}.svg`} alt={f.cap || ''} loading="lazy" className="mx-auto h-auto w-full max-w-3xl" />
+      {f.cap && <figcaption className={`border-t border-border bg-surface-2 px-3 py-2 text-text-secondary ${big ? 'text-lg' : 'text-sm'}`}><b>{pick(lang, `${i + 1}-сурет`, `Рисунок ${i + 1}`, `Figure ${i + 1}`)}.</b> {f.cap}</figcaption>}
+    </figure>);
+  if (ctx.paper) { // self-paced reading (the student's lesson page): a reading column, not a board page
+    const mins = Math.max(1, Math.round(String(s.read || '').split(/\s+/).length / 120));
+    return (
+      <div className="cf-slide mx-auto w-full max-w-4xl space-y-5 px-1 py-2 text-text">
+        <div className="-mt-2 text-sm">
+          <span className="text-text-secondary">{pick(lang, `шамамен ${mins} мин оқу`, `около ${mins} мин чтения`, `about ${mins} min read`)}</span>
+        </div>
+        <h2 className="text-3xl font-black leading-tight md:text-4xl">{s.title}</h2>
+        {pts.length > 0 && <ol className="grid gap-2 sm:grid-cols-2">{pts.map((b, i) => (
+          <li key={i} className="flex gap-3 rounded-xl border border-border bg-surface p-3 text-base leading-snug"><b className="text-accent">{i + 1}</b><span>{inline(b)}</span></li>))}</ol>}
+        {figs.length > 0 && <div className="space-y-4">{figs.map(figure)}</div>}
+        <article className="max-w-[46rem] space-y-4 text-[17px] leading-relaxed">{paras.map(body)}
+          {s.code && <pre className="overflow-auto rounded-xl border border-border bg-surface-2 p-4 font-mono text-sm text-text">{s.code}</pre>}</article>
+      </div>
+    );
+  }
   return (
     <div className={`cf-slide mx-auto w-full ${big ? 'max-w-7xl' : 'max-w-5xl'} p-4`}>
       <article className="overflow-hidden rounded-2xl border border-border bg-surface text-text shadow-xl">
