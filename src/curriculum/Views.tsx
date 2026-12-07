@@ -660,7 +660,7 @@ export function ModulesView({ me, courseId }: { me: Me; courseId?: string }) {
                                     aria-label={`${lessonTitle(l, lang)}: ${clsName ? clsName + ' сыныбымен ' : ''}бастау`}
                                   >
                                     <Play size={14} className="fill-current" aria-hidden="true" />
-                                    <span>Бастау</span>
+                                    <span className="hidden sm:inline">Бастау</span>
                                   </Button>
                                   <LinkButton
                                     href={'#edit/' + l.id}
@@ -669,7 +669,7 @@ export function ModulesView({ me, courseId }: { me: Me; courseId?: string }) {
                                     aria-label={`${lessonTitle(l, lang)}: өңдеу`}
                                   >
                                     <Pencil size={14} aria-hidden="true" />
-                                    <span>Өңдеу</span>
+                                    <span className="hidden sm:inline">Өңдеу</span>
                                   </LinkButton>
                                   <button
                                     type="button"

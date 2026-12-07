@@ -922,21 +922,23 @@ export function CourseDetailView({ courseId, me }: { courseId: string; me: Me })
                               const l = lesson(p.lesson_id)!;
                               return (
                                 <li key={p.lesson_id} className={`group flex flex-wrap items-center justify-between gap-3 rounded-xl border p-2.5 sm:p-3 ${p.exam ? 'border-violet-300 bg-violet-50' : 'border-border/70 bg-surface'}`}>
-                                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                                  <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
                                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-xs font-bold text-text-secondary group-hover:bg-accent group-hover:text-on-accent transition-colors">
                                       {p.exam ? <ClipboardCheck size={14} aria-hidden="true" /> : labelOf.get(l.id) || i + 1}
                                     </span>
+                                    <div className="flex min-w-0 flex-1 flex-col gap-1">
                                     <a href={(p.exam ? '#exam/' : '#edit/') + l.id} className="min-w-0 font-medium text-text hover:text-accent transition-colors break-words text-sm sm:text-base leading-snug">
                                       {labelOf.get(l.id) && pg.splitNum(lessonTitle(l, lang))[0] === labelOf.get(l.id) ? pg.splitNum(lessonTitle(l, lang))[1] : lessonTitle(l, lang)}
                                     </a>
                                     {p.exam && <span className="shrink-0 rounded-md bg-violet-100 px-2 py-0.5 text-xs font-bold text-violet-800">Емтихан</span>}
                                     {!p.exam && courseClasses.length > 0 && (
-                                      <span className="flex shrink-0 gap-1.5" aria-label="Сыныптарда өтілуі">
+                                      <span className="flex flex-wrap gap-x-2 gap-y-1" aria-label="Сыныптарда өтілуі">
                                         {courseClasses.map(k => { const ok = pgc.taught.get(k)?.has(l.id); return (
                                           <span key={k} title={`${pgc.className.get(k)}: ${ok ? 'өтілді' : 'әлі өтілмеді'}`} className="inline-flex items-center gap-1 text-[11px] font-bold text-text-secondary">
                                             <span aria-hidden="true" className={`grid h-4 w-4 place-items-center rounded-full ${ok ? 'bg-success text-white' : 'border-2 border-border-input'}`}>{ok && <Check size={10} strokeWidth={4} />}</span>
                                             {pgc.className.get(k)}<span className="sr-only">{ok ? ' өтілді' : ' өтілмеді'}</span></span>); })}
                                       </span>)}
+                                    </div>
                                   </div>
 
                                   {!editing && (
@@ -951,7 +953,7 @@ export function CourseDetailView({ courseId, me }: { courseId: string; me: Me })
                                         aria-label={`${lessonTitle(l, lang)}: бастау`}
                                       >
                                         <Play size={14} className="fill-current" aria-hidden="true" />
-                                        <span>Бастау</span>
+                                        <span className="hidden sm:inline">Бастау</span>
                                       </Button>}
 
                                       <LinkButton
@@ -961,12 +963,12 @@ export function CourseDetailView({ courseId, me }: { courseId: string; me: Me })
                                         aria-label={`${lessonTitle(l, lang)}: өңдеу`}
                                       >
                                         <Pencil size={14} aria-hidden="true" />
-                                        <span>Өңдеу</span>
+                                        <span className="hidden sm:inline">Өңдеу</span>
                                       </LinkButton>
 
                                       {p.exam ? (
-                                        <Button onClick={() => setExamOf({ id: l.id, title: lessonTitle(l, lang) })} className="!min-h-[38px] px-3.5 gap-1.5 text-xs sm:text-sm font-semibold !bg-violet-600 hover:!bg-violet-700 !text-white" title="Оқушылар тапсырмаларды өздері жылжып орындайды; сабақ өткізу керек емес">
-                                          <ClipboardCheck size={14} aria-hidden="true" /><span>Емтихан: ашу, нәтиже</span>
+                                        <Button onClick={() => setExamOf({ id: l.id, title: lessonTitle(l, lang) })} className="!min-h-[38px] px-3.5 gap-1.5 text-xs sm:text-sm font-semibold !bg-violet-600 hover:!bg-violet-700 !text-white" aria-label={`${lessonTitle(l, lang)}: емтиханды ашу, нәтиже`} title="Оқушылар тапсырмаларды өздері жылжып орындайды; сабақ өткізу керек емес">
+                                          <ClipboardCheck size={14} aria-hidden="true" /><span className="hidden sm:inline">Емтихан: ашу, нәтиже</span>
                                         </Button>
                                       ) : null}
                                       <LessonMenu title={lessonTitle(l, lang)} exam={!!p.exam} kmj={pgc.kmj.get(l.id)} copied={copiedId === l.id}
