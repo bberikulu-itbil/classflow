@@ -8,7 +8,7 @@ import { byName } from '../views/session';
 import { METHODS, markOf, pctOf, percentiles, type Method } from './grading';
 
 // Data: cf_module_results / cf_module_task_stats / cf_delete_session (migration 066).
-type Row = { session_id: string; lesson_id: string; class_id: string | null; class_name: string | null; started_at: string; student_id: string; full_name: string; points: number; max_points: number; done: number; tasks: number };
+type Row = { session_id: string; lesson_id: string; class_id: string | null; class_name: string | null; started_at: string; student_id: string; full_name: string; points: number; max_points: number; done: number; tasks: number; /** the partner's name when the work was done in a pair (099) */ pair_with?: string | null };
 type Stat = { task_id: string; session_id: string; lesson_id: string; class_id: string | null; kind: string; prompt: string | null; options: string[] | null; points: number; subs: number; correct: number; wrong_answer: string | null; wrong_count: number | null };
 type Col = { key: string; session_id: string; lesson_id: string; started_at: string; max: number; tasks: number };
 type Me = { id: string; school_id: string };
@@ -130,7 +130,7 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
             <div className="space-y-3 rounded-xl border border-border bg-surface p-4 lg:col-span-2">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-bold">Оқушылар × сабақтар</h3>
-                <div className="ml-auto flex flex-wrap items-center gap-2 text-[11px] text-text-muted">{LEGEND.map(([t, c]) => <span key={t} className="inline-flex items-center gap-1"><i aria-hidden="true" className="h-3 w-3 rounded" style={{ background: c }} />{t}</span>)}</div>
+                <div className="ml-auto flex flex-wrap items-center gap-2 text-[11px] text-text-muted">{LEGEND.map(([t, c]) => <span key={t} className="inline-flex items-center gap-1"><i aria-hidden="true" className="h-3 w-3 rounded" style={{ background: c }} />{t}</span>)}<span className="inline-flex items-center gap-1"><i aria-hidden="true" className="h-3 w-3 rounded outline-dashed outline-2 -outline-offset-1 outline-fuchsia-700" />👥 жұппен</span></div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -157,8 +157,8 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
                             const p = pct(id, c), r = cell.get(`${id}|${c.key}`);
                             return (
                               <td key={c.key} className="p-0.5">
-                                <button type="button" disabled={!r} onClick={() => setPeek({ col: c, student: id, name })} aria-label={`${name}, ${titleOf(c.lesson_id)}: ${r ? `${r.points} / ${r.max_points}` : 'қатыспады'}`}
-                                  className="grid h-8 w-full place-items-center rounded-md text-xs font-bold enabled:cursor-pointer enabled:hover:ring-2 enabled:hover:ring-accent" style={{ background: p === undefined ? '#E2E8F0' : p === null ? '#DBEAFE' : heat(p), color: '#0f172a' }}>{p === undefined ? '—' : p === null ? '✓' : p}</button>
+                                <button type="button" disabled={!r} onClick={() => setPeek({ col: c, student: id, name })} aria-label={`${name}, ${titleOf(c.lesson_id)}: ${r ? `${r.points} / ${r.max_points}` : 'қатыспады'}${r?.pair_with ? `, жұппен: ${r.pair_with}` : ''}`} title={r?.pair_with ? `👥 Жұппен: ${r.pair_with}` : undefined}
+                                  className={`relative grid h-8 w-full place-items-center rounded-md text-xs font-bold enabled:cursor-pointer enabled:hover:ring-2 enabled:hover:ring-accent ${r?.pair_with ? 'outline-dashed outline-2 -outline-offset-2 outline-fuchsia-700' : ''}`} style={{ background: p === undefined ? '#E2E8F0' : p === null ? '#DBEAFE' : heat(p), color: '#0f172a' }}>{p === undefined ? '—' : p === null ? '✓' : p}{r?.pair_with && <span aria-hidden="true" className="absolute -right-0.5 -top-1 text-[10px]">👥</span>}</button>
                               </td>
                             );
                           })}

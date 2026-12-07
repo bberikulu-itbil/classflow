@@ -18,7 +18,7 @@ export async function createSession(lessonId: string, classId: string, groups: n
   // the rules picked in the start dialog, else the teacher's own defaults (Профиль → Сабақ баптаулары), where they differ from the server's
   const r = rules || getPrefs().rules, base = DEFAULT_PREFS.rules;
   await Promise.all([
-    ...(['ask', 'hand', 'ahead', 'auto', 'lang', 'self'] as const).filter(k => r[k] !== base[k]).map(k => sb.rpc('cf_set_rule', { p_session: data.id, p_rule: k, p_on: r[k] })),
+    ...(['ask', 'hand', 'ahead', 'auto', 'lang', 'self', 'pair'] as const).filter(k => r[k] !== base[k]).map(k => sb.rpc('cf_set_rule', { p_session: data.id, p_rule: k, p_on: r[k] })),
     ...(r.nav !== base.nav && !r.self ? [sb.rpc('cf_set_nav', { p_session: data.id, p_on: r.nav })] : []),
   ]).catch(() => { /* the lesson runs with the server defaults; the teacher can still switch them in the remote */ });
   return data.id;

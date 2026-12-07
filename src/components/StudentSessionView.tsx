@@ -15,6 +15,7 @@ import { ThemeMenu } from '../ui/ThemePicker';
 import { Loading } from '../ui/Loading';
 import { LessonMap } from './LessonMap';
 import { AskPanel } from './AskPanel';
+import { NameChips, PairBox, useRoster } from './PairBox';
 import { qvariantOf } from '../utils/qvariant';
 
 const TOP = 'inline-flex h-10 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-text transition hover:bg-bg cursor-pointer';
@@ -26,6 +27,7 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
   const [lvTasks, setLvTasks] = useState<LvTask[]>([]);
   const [lvSubs, setLvSubs] = useState<LvSub[]>([]);
   const [pair, setPair] = useState<Pair | null>(null);
+  const roster = useRoster(sid);
   const sheetApi = useRef<SheetApi | null>(null); // the sheet of the open task page: the panel reads cells from it
   const [, setTick] = useState(0); // a sheet edit re-renders the panel so it shows the cell's current value
   const [comment, setComment] = useState('');
@@ -297,7 +299,10 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
         </div>
       )}
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2 text-sm sm:px-5">
-        <b className="min-w-0 truncate">{session.title}</b>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <NameChips me={me} pair={pair} roster={roster} lang={lang} />
+          <b className="min-w-0 truncate">{session.title}</b>
+        </div>
         <div className="flex items-center gap-2">
           <span data-testid="my-points" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-warning-soft px-3 font-bold text-text"><Icon n="star" />{mineRow ? mineRow.points : 0}<span className="hidden sm:inline">{pick(lang, 'ұпай', 'балл', 'pts')}</span></span>
           {session.allow_lang !== false && <button className={TOP} onClick={flipLang} aria-label={pick(lang, 'Тілді ауыстыру', 'Сменить язык', 'Change language')}><Icon n="globe" />{LANG_LABEL[lang]}</button>}
@@ -538,7 +543,8 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
       </>)}
 
       {!locked && slide.helper && <HelperSheet key={sid} sid={sid} lang={lang} />}
-      {!locked && !popupActive && !dictOpen && session.allow_ask !== false && <AskPanel sid={sid} me={me} slide={viewing ?? cur} kind={pick(lang, ...(KIND_NAME[kinds[viewing ?? cur]] || KIND_NAME.info))} lang={lang} />}
+      {!locked && !popupActive && !dictOpen && (session.allow_ask !== false || session.allow_pair) && <AskPanel sid={sid} me={me} slide={viewing ?? cur} kind={pick(lang, ...(KIND_NAME[kinds[viewing ?? cur]] || KIND_NAME.info))} lang={lang}
+        ask={session.allow_ask !== false} top={session.allow_pair && session.mode !== 'practice' && session.mode !== 'try' ? <PairBox sid={sid} me={me} pair={pair} roster={roster} lang={lang} /> : null} />}
 
       {popupActive && (
         <div className="fixed inset-0 z-50 bg-amber-500 text-black flex flex-col items-center justify-center text-center p-6">

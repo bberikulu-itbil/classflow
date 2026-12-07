@@ -6,7 +6,8 @@ import { pick, type Lang } from '../lessons/lang';
 interface Q { id: string; slide_index: number; body: string; resolved: boolean }
 
 /** "Түсінбедім": an edge tab that opens a panel where the student writes a question about the slide on the screen. The teacher sees it with the slide number. */
-export function AskPanel({ sid, me, slide, kind, lang }: { sid: string; me: any; slide: number; kind: string; lang: Lang }) {
+export function AskPanel({ sid, me, slide, kind, lang, ask = true, top }: { sid: string; me: any; slide: number; kind: string; lang: Lang; /** «Түсінбедім» rule */ ask?: boolean; /** shown above the question form: the pair section (099) */ top?: React.ReactNode }) {
+  const title = ask ? pick(lang, 'Түсінбедім', 'Не понял', 'Ask') : pick(lang, 'Жұп', 'Пара', 'Pair');
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [mine, setMine] = useState<Q[]>([]);
@@ -48,19 +49,21 @@ export function AskPanel({ sid, me, slide, kind, lang }: { sid: string; me: any;
   return (
     <>
       {!open && (
-        <button type="button" data-testid="ask-open" onClick={() => setOpen(true)} aria-label={pick(lang, 'Түсінбедім: сұрақ жазу', 'Не понял: задать вопрос', 'Ask a question')}
+        <button type="button" data-testid="ask-open" onClick={() => setOpen(true)} aria-label={ask ? pick(lang, 'Түсінбедім: сұрақ жазу', 'Не понял: задать вопрос', 'Ask a question') : title}
           className="fixed bottom-4 right-4 z-30 flex h-12 items-center gap-2 rounded-full bg-text px-4 text-sm font-semibold text-bg shadow-pop sm:bottom-auto sm:right-0 sm:top-1/2 sm:h-36 sm:w-11 sm:-translate-y-1/2 sm:flex-col sm:justify-center sm:rounded-l-2xl sm:rounded-r-none sm:px-0">
-          <Icon n="help" size={20} />
-          <span className="sm:[writing-mode:vertical-rl] sm:rotate-180">{pick(lang, 'Түсінбедім', 'Не понял', 'Ask')}</span>
+          <Icon n={ask ? 'help' : 'users'} size={20} />
+          <span className="sm:[writing-mode:vertical-rl] sm:rotate-180">{title}</span>
         </button>
       )}
       {open && (
-        <aside data-testid="ask-panel" role="dialog" aria-label={pick(lang, 'Түсінбедім', 'Не понял', 'Ask a question')}
+        <aside data-testid="ask-panel" role="dialog" aria-label={title}
           className="fixed bottom-0 right-0 top-0 z-40 flex w-full flex-col gap-3 overflow-y-auto border-l border-border bg-surface p-5 shadow-pop sm:w-[22rem]">
           <div className="flex items-center justify-between">
-            <b className="text-base">{pick(lang, 'Түсінбедім', 'Не понял', 'Ask a question')}</b>
+            <b className="text-base">{title}</b>
             <button type="button" onClick={() => setOpen(false)} aria-label={pick(lang, 'Жабу', 'Закрыть', 'Close')} className="grid h-11 w-11 place-items-center rounded-xl text-text-secondary hover:bg-bg"><Icon n="x" size={20} /></button>
           </div>
+          {top}
+          {ask && <>
           <div className="flex items-center gap-2 text-sm text-text-secondary">
             <span className="rounded-full bg-bg px-2.5 py-1 font-bold text-text">{slide + 1} · {kind}</span>
             <span>{pick(lang, 'слайдына сұрақ', 'вопрос к слайду', 'question about this slide')}</span>
@@ -84,6 +87,7 @@ export function AskPanel({ sid, me, slide, kind, lang }: { sid: string; me: any;
               ))}
             </div>
           )}
+          </>}
         </aside>
       )}
     </>
