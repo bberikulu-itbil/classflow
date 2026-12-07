@@ -1,7 +1,8 @@
 // Informatics 7, textbook chapter 3, lessons 3.5-3.7 and "Check yourself" (kk / ru / en), 45 minutes each.
 import { demoSheet, info, kmj, labTask, mins, prefill, quiz, tag, titleSlide, type LabLesson, type Pic, type T } from '../sheetsLab/dsl';
 import { kmj35, page1 as p35a, page2 as p35b, sim as sim35 } from './book35';
-import { SUBTITLE, plan, reflect, shortTask } from './lib';
+import { kmj36, page1 as p36a, page2 as p36b, sim as sim36 } from './book36';
+import { SUBTITLE, plan, reflect, shortTask, today } from './lib';
 import { levels } from '../info10/lib';
 
 const pic = (name: string, title: T, data: Pic['data'], ask: string[], cols: number, rows: number, widths?: number[], note?: T): Pic => ({ name, title, data, ask, cols, rows, widths, note });
@@ -122,15 +123,21 @@ export const L6: LabLesson = {
     ['line chart', 'Сызықтық диаграмма — өзгеру жылдамдығын көрсетеді', 'Линейная диаграмма — показывает скорость изменения', 'Line chart — shows the rate of change'],
     ['pie chart', 'Дөңгелек диаграмма — бөліктің бүтінге қатынасын пайызбен көрсетеді', 'Круговая диаграмма — показывает доли целого в процентах', 'Pie chart — shows parts of a whole as percentages'],
   ],
-  plan: plan(
+  plan: kmj(mins(plan(
     ['Кесте жасай алады, пайыз есептей алады (3.3–3.5 сабақтар).', 'Умеют делать таблицу и считать проценты (уроки 3.3–3.5).', 'Can make a table and calculate percents (lessons 3.3–3.5).'], '36–37',
     [['Шығындарды суретпен көрсетудің пайдасы туралы екі сұраққа жауап береді', 'Отвечает на два вопроса о пользе наглядного показа данных', 'Answers two questions on why a picture of data helps'],
-     ['Үш диаграмма түрін және оларды таңдау ережесін үйренеді', 'Узнаёт три вида диаграмм и правило выбора', 'Learns the three chart types and how to choose'],
+     ['Оқулық беттерінен диаграмма түрлерін, үлесті және салу қадамдарын оқиды; симуляцияда кестені диаграммаға айналдырады', 'Читает на страницах учебника о видах диаграмм, долях и шагах построения; в симуляции превращает таблицу в диаграмму', 'Reads the textbook pages on chart types, shares and the steps; turns a table into a chart in the simulation'],
      ['Мұғаліммен бірге ақша шығыны кестесінен дөңгелек диаграмма салады', 'Вместе с учителем строит круговую диаграмму по таблице расходов', 'Builds a pie chart from an expenses table with the teacher'],
-     ['Өз деректері бойынша диаграмма салып, екі есеп шығарады', 'Строит диаграмму по своим данным и решает две задачи', 'Builds a chart from own data and solves two problems'],
-     ['Қысқа тест тапсырып, не үйренгенін айтады', 'Проходит короткий тест и говорит, что узнал', 'Takes a short test and says what was learned']]),
+     ['Үлестерді формуламен есептеп, диаграмма салады, L1–L3 есебін шығарады', 'Считает доли формулой, строит диаграмму, решает задачу L1–L3', 'Works out the shares with a formula, makes a chart and solves the L1–L3 problem'],
+     ['Қысқа тест тапсырып, не үйренгенін айтады', 'Проходит короткий тест и говорит, что узнал', 'Takes a short test and says what was learned']]), [5, 12, 6, 15, 7]), kmj36),
   slides: [
     titleSlide(['3.6 Деректерді графиктік түрде көрсету', '3.6 Графическое представление данных', '3.6 Graphical representation of data'], SUBTITLE('36–37')),
+    today([
+      ['Диаграмманың үш түрі: бағанды, сызықтық, дөңгелек.', 'Три вида диаграмм: столбчатая, линейная, круговая.', 'Three kinds of chart: bar, line, pie.'],
+      ['Үлес: бөлік ÷ барлығы, барлығы 100%.', 'Доля: часть ÷ всего, всего 100%.', 'Share: part ÷ total, 100% in all.'],
+      ['Диаграмма салудың бес қадамы және оның бөліктері.', 'Пять шагов построения диаграммы и её части.', 'The five steps of making a chart and its parts.'],
+      ['Жиі қателер: дұрыс емес түр және 0-ден басталмаған ось.', 'Частые ошибки: неверный вид и ось не с нуля.', 'Common mistakes: a wrong type and an axis not starting at 0.'],
+    ], ['1 минут. Жоспарды дауыстап оқыңыз. Сұрақ: «Соңғы рет қай жерде диаграмма көрдіңдер?» Соңында осы слайдқа оралып, әр пунктті белгілейміз.', '1 минута. Прочитайте план вслух. Вопрос: «Где вы последний раз видели диаграмму?» В конце вернитесь к этому слайду и отметьте каждый пункт.', '1 minute. Read the plan aloud. Ask: “Where did you last see a chart?” Come back to this slide at the end and tick each point.']),
     tag(quiz(['Қайталау: диапазон', 'Повторение: диапазон', 'Review: range'], ['A2:E6 диапазонында неше ұяшық бар?', 'Сколько ячеек в диапазоне A2:E6?', 'How many cells are in A2:E6?'],
       [['25', '25', '25'], ['10', '10', '10'], ['15', '15', '15'], ['30', '30', '30']], 0,
       ['5 баған (A–E) × 5 жол (2–6) = 25.', '5 столбцов (A–E) × 5 строк (2–6) = 25.', '5 columns (A–E) × 5 rows (2–6) = 25.']), 'warmup',
@@ -138,16 +145,9 @@ export const L6: LabLesson = {
     tag(quiz(['Қайталау: пайыз', 'Повторение: проценты', 'Review: percent'], ['2000 теңгенің 500 теңгесі неше пайыз?', 'Сколько процентов составляют 500 тенге от 2000?', 'What percent is 500 tenge of 2000?'],
       [['25%', '25%', '25%'], ['40%', '40%', '40%'], ['10%', '10%', '10%'], ['50%', '50%', '50%']], 0,
       ['500 / 2000 = 0.25 = 25%.', '500 / 2000 = 0.25 = 25%.', '500 / 2000 = 0.25 = 25%.']), 'warmup'),
-    tag(info('explain', ['Диаграмманың үш түрі', 'Три вида диаграмм', 'Three kinds of chart'], [
-      ['Диаграмма (график) — деректердің графиктік көрінісі.', 'Диаграмма (график) — графическое представление данных.', 'A chart (graph) is a graphical representation of data.'],
-      ['Бағанды: жеке элементтерді салыстыр (смартфондар бағасы). Сызықтық: өзгеру жылдамдығын көрсет (аптадағы температура).', 'Столбчатая: сравнивает отдельные элементы (цены смартфонов). Линейная: показывает скорость изменения (температура за неделю).', 'Bar: compare individual items (phone prices). Line: show the rate of change (temperature through the week).'],
-      ['Дөңгелек: бөліктің бүтінге қатынасын пайызбен көрсет (түрлі іске кеткен уақыт).', 'Круговая: показывает доли целого в процентах (время на разные занятия).', 'Pie: show a part-to-whole relation in percent (time spent on different activities).'],
-    ], { art: 'charts' }), 'together'),
-    tag(info('explain', ['Диаграмма қалай салынады', 'Как построить диаграмму', 'How to make a chart'], [
-      ['Кестені жаса, мысалы A1:E6 диапазонында.', 'Составь таблицу, например в диапазоне A1:E6.', 'Make a table, for instance in the range A1:E6.'],
-      ['Деректерді белгіле: A2:E6 (сандармен). Insert → Chart.', 'Выдели данные: A2:E6 (с числами). Insert → Chart.', 'Select the data: A2:E6 (with the numbers). Insert → Chart.'],
-      ['Оң жақтағы Chart editor-да диаграмма түрін таңда және баптауларын өзгерт.', 'В Chart editor справа выбери вид диаграммы и настрой её.', 'In the Chart editor on the right pick the chart type and adjust it.'],
-    ], { art: 'chartsteps' }), 'together', ['8 минут. Назар аударыңыз: Google Sheets диаграмма түрін өзі таңдайды, сондықтан оқушы «Chart type» ашып, мақсатқа сай түрді өзі таңдасын.', '8 минут. Подводный камень: Google Sheets сам выберет вид диаграммы; ученик должен открыть «Chart type» и выбрать вид под задачу.', '8 minutes. Pitfall: Google Sheets picks a type by itself; students must open “Chart type” and choose one that fits the task.']),
+    tag(p36a, 'together', ['12 минут: екі оқулық беті және симуляция. Сұрақ: «Смартфон бағасы, апта температурасы, сабақ кестесіндегі уақыт — әрқайсысына қай диаграмма?» (Жауабы: бағанды, сызықтық, дөңгелек). Тақтада тамақтың үлесін бірге есептеңіз: 800 ÷ 2000 = 40%.', '12 минут: две страницы учебника и симуляция. Вопрос: «Цены смартфонов, температура за неделю, время по урокам — какая диаграмма для каждого?» (Ответ: столбчатая, линейная, круговая). Посчитайте вместе долю еды: 800 ÷ 2000 = 40%.', '12 minutes: two textbook pages and the simulation. Ask: “Smartphone prices, a week of temperatures, time spent on lessons: which chart for each?” (Answer: bar, line, pie.) Work out the food share together: 800 ÷ 2000 = 40%.']),
+    tag(p36b, 'together', ['Сұрақ: «Google Sheets бағанды диаграмма ұсынды, ал бізге үлес керек. Не істейміз?» (Жауабы: Chart type → Pie chart). Жұппен: бір оқушы атаусыз диаграмма көрсетеді, екіншісі не жетпейтінін айтады.', 'Вопрос: «Google Sheets предложил столбчатую, а нам нужны доли. Что делаем?» (Ответ: Chart type → Pie chart). В парах: один показывает диаграмму без названия, другой говорит, чего не хватает.', 'Ask: “Google Sheets suggested a bar chart but we need shares. What do we do?” (Answer: Chart type → Pie chart.) In pairs: one shows a chart with no title, the other says what is missing.']),
+    tag(sim36, 'together', ['Шығындарды дөңгелек түрмен соңына дейін ойнатыңыз: 40%, 20%, 15%, 25%. Сосын «Апта температурасы» + «Дөңгелек» таңдаңыз — соңында ескерту шығады. Сұрақ: «Неге температураны қосып, 100% шығаруға болмайды?» Бір соманы өзгертіп, үлестердің қайта есептелгенін көрсетіңіз.', 'Проиграйте расходы круговой диаграммой до конца: 40%, 20%, 15%, 25%. Затем «Температура за неделю» + «Круговая» — в конце появится предупреждение. Вопрос: «Почему температуру нельзя сложить в 100%?» Измените одну сумму и покажите, что доли пересчитались.', 'Play the spending as a pie to the end: 40%, 20%, 15%, 25%. Then pick “Week temperature” + “Pie”: a warning appears at the end. Ask: “Why can the temperatures not add up to 100%?” Change one amount and show that the shares are worked out again.']),
     tag(demoSheet(['Мысал: қалтадағы ақша шығыны', 'Пример: расходы из карманных денег', 'Example: pocket money spending'], [
       ['A1:B5 деректерін белгіле.', 'Выдели данные A1:B5.', 'Select the data A1:B5.'],
       ['Insert → Chart → Chart type: Pie chart.', 'Insert → Chart → Chart type: Pie chart.', 'Insert → Chart → Chart type: Pie chart.'],
@@ -156,7 +156,7 @@ export const L6: LabLesson = {
       rows: 5, cols: 2,
       cells: { A1: ['Шығын', 'Расход', 'Item'], B1: ['Сомасы, ₸', 'Сумма, ₸', 'Amount, ₸'], A2: ['Тамақ', 'Еда', 'Food'], B2: '800', A3: ['Көлік', 'Транспорт', 'Transport'], B3: '400', A4: ['Кітаптар', 'Книги', 'Books'], B4: '300', A5: ['Ойын-сауық', 'Развлечения', 'Fun'], B5: '500' },
       fmt: { A1: { b: 1, bg: '#dbeafe' }, B1: { b: 1, bg: '#dbeafe' } },
-    }, ['10 минут. Жалпы сома 2000, үлестері 40%, 20%, 15%, 25%. Жауап: диаграмма «бөлік — бүтін» қатынасын көрсетеді, сондықтан дөңгелек.', '10 минут. Общая сумма 2000, доли 40%, 20%, 15%, 25%. Ответ: диаграмма показывает «часть — целое», поэтому круговая.', '10 minutes. Total 2000, shares 40%, 20%, 15%, 25%. Answer: the chart shows part-to-whole, so a pie.']), 'example'),
+    }, ['6 минут. Жалпы сома 2000, үлестері 40%, 20%, 15%, 25%. Жауап: диаграмма «бөлік — бүтін» қатынасын көрсетеді, сондықтан дөңгелек.', '6 минут. Общая сумма 2000, доли 40%, 20%, 15%, 25%. Ответ: диаграмма показывает «часть — целое», поэтому круговая.', '6 minutes. Total 2000, shares 40%, 20%, 15%, 25%. Answer: the chart shows part-to-whole, so a pie.']), 'example'),
     tag(info('practice', ['Практика: Қазақстан облыстары', 'Практика: области Казахстана', 'Practice: regions of Kazakhstan'], [
       ['Қазақстанда 14 облыс бар. Әр облыстың ауданы (км²) туралы ақпарат тап, екі бағанды кесте жаса: облыс атауы, ауданы.', 'В Казахстане 14 областей. Найди площадь каждой (км²) и сделай таблицу из двух столбцов: название, площадь.', 'Kazakhstan has 14 regions. Find the area of each (km²) and make a two-column table: name, area.'],
       ['Әр облыстың ауданының үлесін көрсететін дөңгелек диаграмма сал.', 'Построй круговую диаграмму долей площади каждой области.', 'Make a pie chart that shows each region’s share of the area.'],
@@ -187,6 +187,14 @@ export const L6: LabLesson = {
         ],
         notes: ['Күтілетін нәтиже: B6 = 2000; C2 = 0.4, C3 = 0.2, C4 = 0.15, C5 = 0.25; C6 = 1 (100%). Үлестердің қосындысы 100% болмаса, дөңгелек диаграмма «толмайды» — қайда қате екенін іздеу керек.', 'Ожидаемый результат: B6 = 2000; C2 = 0.4, C3 = 0.2, C4 = 0.15, C5 = 0.25; C6 = 1 (100%). Если сумма долей не 100%, круг «не замкнётся» — нужно искать ошибку.', 'Expected: B6 = 2000; C2 = 0.4, C3 = 0.2, C4 = 0.15, C5 = 0.25; C6 = 1 (100%). If the shares do not add up to 100% the pie does not close — look for the mistake.'],
       }), 'practice'),
+    tag(levels(['Деңгейлі есеп: үлестер', 'Уровневая задача: доли', 'Levelled problem: shares'], ['Апталық шығын: тамақ 600, көлік 300, кітап 100 теңге. Есептерді ретімен шығар: L1 дұрыс болса, L2 ашылады.', 'Расходы за неделю: еда 600, транспорт 300, книги 100 тенге. Решай по порядку: после верного L1 откроется L2.', 'A week of spending: food 600, transport 300, books 100 tenge. Solve in order: L2 opens after L1 is right.'], [
+      { title: ['Барлығы', 'Всего', 'Total'], prompt: ['Барлық шығын неше теңге? Тек санды жаз.', 'Сколько тенге все расходы? Напиши только число.', 'How many tenge is all the spending? Type the number only.'], accept: ['1000'],
+        why: ['600 + 300 + 100 = 1000.', '600 + 300 + 100 = 1000.', '600 + 300 + 100 = 1000.'] },
+      { title: ['Үлес', 'Доля', 'Share'], prompt: ['Тамақтың дөңгелек диаграммадағы үлесі неше пайыз? Тек санды жаз.', 'Какую долю в процентах занимает еда на круговой диаграмме? Напиши только число.', 'What share of the pie is food, in percent? Type the number only.'], accept: ['60', '60%', '60 %'],
+        why: ['600 ÷ 1000 = 0,6 = 60%.', '600 ÷ 1000 = 0,6 = 60%.', '600 ÷ 1000 = 0.6 = 60%.'] },
+      { title: ['★ Бөліктің бұрышы', '★ Угол сектора', '★ The angle of a slice'], prompt: ['Шеңбер — 360°. Көлік бөлігінің бұрышы неше градус? Тек санды жаз.', 'Круг — 360°. Сколько градусов угол сектора «транспорт»? Напиши только число.', 'A circle is 360°. How many degrees is the transport slice? Type the number only.'], accept: ['108', '108°'],
+        why: ['300 ÷ 1000 = 30%, 0,3 × 360° = 108°.', '300 ÷ 1000 = 30%, 0,3 × 360° = 108°.', '300 ÷ 1000 = 30%, 0.3 × 360° = 108°.'] },
+    ]), 'practice'),
     tag(quiz(['Диаграмма түрін таңда', 'Выбери вид диаграммы', 'Pick the chart'], ['Апта ішіндегі температураның өзгеруін көрсету үшін қай диаграмма лайық?', 'Какая диаграмма лучше всего показывает изменение температуры за неделю?', 'Which chart shows how the temperature changed through the week?'],
       [['Сызықтық', 'Линейная', 'Line chart'], ['Дөңгелек', 'Круговая', 'Pie chart'], ['Мүлде диаграмма керек емес', 'Диаграмма не нужна', 'No chart at all'], ['Дөңгелек немесе бағанды, бәрібір', 'Круговая или столбчатая, всё равно', 'Pie or bar, no difference']], 0,
       ['Өзгеру жылдамдығын (уақыт бойынша) сызықтық диаграмма жақсы көрсетеді.', 'Изменение во времени лучше всего показывает линейная диаграмма.', 'Change over time is best shown by a line chart.']), 'check'),

@@ -141,6 +141,7 @@ plan: {
 | `{ kind: 'pyfunc', ex? }` | Функция шақыру қадамдап: кадрлар, аргументтер, return/print айырмасы, жергілікті айнымалылар (`ex`: call / scope / print) |
 | `{ kind: 'pybuiltins', list?, x? }` | len, sum, min, max, sorted, abs, round, pow өз сандарыңмен (`src/components/sims/pynum.ts`, CPython-мен тексерілген) |
 | `{ kind: 'chart', type?, sets: [{ name, time?, rows }] }` | Кестеден диаграмма қадамдап: бағанның биіктігі, сектордың үлесі мен бұрышы, сызықтың нүктелері; түрі деректерге жарамаса ескертеді (`src/components/sims/chart.ts`) |
+| `{ kind: 'iffn', values, names?, col?, sets: [{ name, rules: [['>=', 75, 'Pass']], else }] }` | IF және ішкі IF жол-жолымен: шарттар ретімен тексеріледі (TRUE / FALSE), бірінші рас шарт жауап береді; шекараны өзгертуге болады (`src/components/sims/iffn.ts`, кесте қозғалтқышымен тексерілген) |
 | `{ kind: 'pydict', d?, k?, v? }` | Сөздік кесте түрінде: d[k], d[k] = v, in, get, del, pop, keys / values / items; Python консолі және KeyError (`src/components/sims/pydict.ts`, CPython-мен тексерілген) |
 | `{ kind: 'pysort', algo?, list? }` | Bubble sort / merge sort қадамдап: салыстыру, алмастыру, біріктіру, санауыштар (`src/components/sims/pysort.ts`, Python-мен тексерілген) |
 | `{ kind: 'pybigo', arr? }` | n өскенде O(n), O(n log n), O(n²), O(n³) қадам саны мен уақыты; ең үлкен ішкі массивті бір өтумен қадамдап табу |

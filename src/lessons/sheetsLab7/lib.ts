@@ -30,3 +30,7 @@ export const plan = (prior: T, pages: string, d: [T, T, T, T, T], env?: T): LabP
   source: [`${BOOK}, ${pages} беттер. Сабақтағы формулалар мен жауаптар кестеде орындалып тексерілген, деректер ойдан шығарылған.`, `${BOOK}, с. ${pages}. Формулы и ответы урока проверены выполнением в таблице, данные вымышленные.`, `${BOOK}, pp. ${pages}. The formulas and answers of the lesson were run in a sheet; the data are made up.`],
   stages: [{ k: 'warmup', min: 5, do: d[0] }, { k: 'together', min: 8, do: d[1] }, { k: 'example', min: 10, do: d[2] }, { k: 'practice', min: 15, do: d[3] }, { k: 'check', min: 7, do: d[4] }],
 });
+
+/** «Бүгін нені үйренеміз?»: the plan of the lesson right after the title (guide v0.10). The last point is always practice and the test. */
+export const today = (items: T[], notes: T) => tag(info('check', ['Бүгін нені үйренеміз?', 'Что узнаем сегодня?', 'What will we learn today?'],
+  [...items, ['Практика және тест: кесте, деңгейлі есеп.', 'Практика и тест: таблица, уровневая задача.', 'Practice and a test: a sheet, a levelled problem.']]), 'warmup', notes);

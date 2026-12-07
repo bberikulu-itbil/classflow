@@ -4,7 +4,7 @@
 //   { kind: 'code', mode: 'int' | 'text' }            how numbers (8 bits, two's complement) and characters (ASCII / Unicode / UTF-8) are stored
 //   { kind: 'pyindex' | 'pymethods' | 'pyfunc' | 'pybuiltins' | 'pydict' | 'pysort' | 'pybigo' | 'pygraph' | 'pytraverse' }  Python strings (./sims/PySims): s[i] and slices step by step, string methods
 //   { kind: 'cpp' | 'judge' | 'cppbuild' | 'intdiv' }  C++ lectures (./sims/CppSims): a runnable example (server compiler), testing system, build steps, / and %
-//   { kind: 'fill' | 'pct' | 'insert' | 'cond' | 'cntif' | 'sortf' | 'pivot' | 'chart' }  spreadsheet and SQL simulations in ./sims (copying a formula, percent, INSERT INTO,
+//   { kind: 'fill' | 'pct' | 'insert' | 'cond' | 'cntif' | 'sortf' | 'pivot' | 'chart' | 'iffn' }  spreadsheet and SQL simulations in ./sims (copying a formula, percent, INSERT INTO,
 //                                                     conditional formatting, COUNTIF/SUMIF/AVERAGEIF, WHERE + ORDER BY, GROUP BY)
 // Everything is computed in the browser; nothing is sent. Texts are in kk / ru / en.
 import { useMemo, useState } from 'react';
@@ -16,6 +16,7 @@ import { SimCond } from './sims/SimCond';
 import { SimCountif } from './sims/SimCountif';
 import { SimSortFilter } from './sims/SimSortFilter';
 import { SimChart } from './sims/SimChart';
+import { SimIf } from './sims/SimIf';
 import { SimPivot } from './sims/SimPivot';
 import { CppPlay, SimBuild, SimIntDiv, SimJudge } from './sims/CppSims';
 import { SimBigO, SimBuiltins, SimDict, SimGraph, SimIndex, SimSort, SimTraverse, SimMethods, SimTrace } from './sims/PySims';
@@ -34,7 +35,7 @@ export function LabWidget({ w, lang = 'kk', big = false }: { w: any; lang?: Lang
   const inner = w.kind === 'base' ? (w.mode === 'arith' ? <BaseArith w={w} lang={lang} /> : <BaseConvert w={w} lang={lang} />)
     : w.kind === 'circuit' ? <Circuit w={w} lang={lang} /> : w.kind === 'build' ? <Builder w={w} lang={lang} /> : w.kind === 'adder' ? <Adder w={w} lang={lang} /> : w.kind === 'code' ? (w.mode === 'text' ? <TextCode w={w} lang={lang} /> : <IntCode w={w} lang={lang} />)
     : w.kind === 'fill' ? <SimFill w={w} lang={lang} /> : w.kind === 'pct' ? <SimPct w={w} lang={lang} /> : w.kind === 'insert' ? <SimInsert w={w} lang={lang} />
-    : w.kind === 'cond' ? <SimCond w={w} lang={lang} /> : w.kind === 'cntif' ? <SimCountif w={w} lang={lang} /> : w.kind === 'sortf' ? <SimSortFilter w={w} lang={lang} /> : w.kind === 'pivot' ? <SimPivot w={w} lang={lang} /> : w.kind === 'chart' ? <SimChart w={w} lang={lang} />
+    : w.kind === 'cond' ? <SimCond w={w} lang={lang} /> : w.kind === 'cntif' ? <SimCountif w={w} lang={lang} /> : w.kind === 'sortf' ? <SimSortFilter w={w} lang={lang} /> : w.kind === 'pivot' ? <SimPivot w={w} lang={lang} /> : w.kind === 'chart' ? <SimChart w={w} lang={lang} /> : w.kind === 'iffn' ? <SimIf w={w} lang={lang} />
     : w.kind === 'cpp' ? <CppPlay w={w} lang={lang} /> : w.kind === 'judge' ? <SimJudge lang={lang} /> : w.kind === 'cppbuild' ? <SimBuild lang={lang} /> : w.kind === 'intdiv' ? <SimIntDiv w={w} lang={lang} />
     : w.kind === 'pyindex' ? <SimIndex w={w} lang={lang} /> : w.kind === 'pymethods' ? <SimMethods w={w} lang={lang} />
     : w.kind === 'pyfunc' ? <SimTrace w={w} lang={lang} /> : w.kind === 'pybuiltins' ? <SimBuiltins w={w} lang={lang} />
@@ -63,7 +64,7 @@ const META: Record<string, [string, string, string, string]> = {
   base: ['logic', 'Санау жүйелері', 'Системы счисления', 'Number systems'], code: ['logic', 'Деректер кодталуы', 'Кодирование данных', 'Data encoding'],
   circuit: ['logic', 'Логикалық вентильдер', 'Логические вентили', 'Logic gates'], build: ['logic', 'Схема құрастырғыш', 'Конструктор схем', 'Circuit builder'], adder: ['logic', 'Қосындылағыш', 'Сумматор', 'Adder'],
   fill: ['sheet', 'Формуланы көшіру', 'Копирование формулы', 'Copying a formula'], pct: ['sheet', 'Пайыз', 'Проценты', 'Percent'], insert: ['sheet', 'INSERT INTO', 'INSERT INTO', 'INSERT INTO'],
-  cond: ['sheet', 'IF шарты', 'Условие IF', 'IF condition'], cntif: ['sheet', 'COUNTIF / SUMIF', 'COUNTIF / SUMIF', 'COUNTIF / SUMIF'], sortf: ['sheet', 'Сұрыптау және сүзгі', 'Сортировка и фильтр', 'Sort and filter'], pivot: ['sheet', 'Жиынтық кесте', 'Сводная таблица', 'Pivot table'], chart: ['sheet', 'Диаграмма', 'Диаграмма', 'Chart'],
+  cond: ['sheet', 'IF шарты', 'Условие IF', 'IF condition'], cntif: ['sheet', 'COUNTIF / SUMIF', 'COUNTIF / SUMIF', 'COUNTIF / SUMIF'], sortf: ['sheet', 'Сұрыптау және сүзгі', 'Сортировка и фильтр', 'Sort and filter'], pivot: ['sheet', 'Жиынтық кесте', 'Сводная таблица', 'Pivot table'], chart: ['sheet', 'Диаграмма', 'Диаграмма', 'Chart'], iffn: ['sheet', 'IF функциясы', 'Функция IF', 'The IF function'],
   judge: ['cpp', 'Тестілеу жүйесі', 'Проверяющая система', 'Testing system'], cppbuild: ['cpp', 'Құрастыру қадамдары', 'Этапы сборки', 'Build steps'], intdiv: ['cpp', '/ және %', '/ и %', '/ and %'],
   pyindex: ['py', 's[i] және кесінділер', 's[i] и срезы', 's[i] and slices'], pymethods: ['py', 'Жол әдістері', 'Методы строк', 'String methods'], pyfunc: ['py', 'Функция шақыру', 'Вызов функции', 'Calling a function'],
   pybuiltins: ['py', 'Дайын функциялар', 'Встроенные функции', 'Built-in functions'], pydict: ['py', 'Сөздік', 'Словарь', 'Dictionary'], pysort: ['py', 'Сұрыптау', 'Сортировка', 'Sorting'],

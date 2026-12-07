@@ -285,5 +285,46 @@ files['db-types'] = svg(640, 330, defs(C.mute) + pane(640, 330) + [['centralized
 files['calc-stored'] = svg(640, 330, pane(640, 330) + [['value typed in', false], ['value = qty × price', true]].map(([h, good], k) => { const x = 24 + k * 304;
   return t(x + 140, 40, h, { s: 17, w: 900, c: good ? C.teal : C.red, f: good ? mono : undefined }) + grid(x, 60, 3, 3, 88, 34, { A1: 'qty', B1: 'price', C1: 'value', A2: 20, B2: good ? 180 : 180, C2: good ? 3600 : 3000, A3: 15, B3: 420, C3: 6300 }, { B2: C.sun, C2: good ? C.mint : '#FEE2E2', C1: C.head, A1: C.head, B1: C.head }, { fs: 15 })
     + t(x + 140, 216, 'bread: 150 → 180', { s: 15, w: 800, c: C.mute }) + t(x + 140, 246, good ? 'value updates itself: 3600' : 'value stays 3000 — wrong', { s: 15, w: 800, c: good ? C.teal : C.red }) + (good ? ok(x + 140, 280) : no(x + 140, 280)); }).join(''));
+
+// Informatics 7·3.6–3.7 and 8·3.6–3.7: charts from pocket money, IF, nested IF, table models, percent formulas, a pay sheet
+const MONEY = [['Food', 800, C.blue], ['Transport', 400, C.violet], ['Books', 300, C.green], ['Fun', 500, C.amber]];
+const pieC = (cx, cy, R, vals) => { const tot = vals.reduce((a, v) => a + v[1], 0); let a = 0; return vals.map(([, v, c]) => { const b = a + v / tot * 360, x = arc(cx, cy, R, a, b, c); a = b; return x; }).join(''); };
+files['pie-money'] = svg(640, 330, pane(640, 330) + pieC(150, 165, 120, MONEY)
+  + t(300, 44, 'share = part ÷ total', { s: 18, w: 900, a: 'start', f: mono }) + t(300, 72, 'total = 2000 ₸', { s: 16, w: 700, a: 'start', c: C.mute })
+  + MONEY.map(([g, v, c], i) => { const y = 112 + i * 50; return r(300, y - 26, 316, 40, '#fff', { st: c, sw: 2.5, r: 10 }) + t(314, y, g, { s: 15, w: 900, a: 'start', c })
+    + t(604, y, `${v} ÷ 2000 = ${v / 20}%`, { s: 15, w: 700, a: 'end', f: mono }); }).join('')
+  + t(458, 318, '40 + 20 + 15 + 25 = 100%', { s: 15, w: 800, c: C.teal }));
+files['chart-parts'] = svg(640, 340, defs(C.mute) + pane(640, 340) + t(250, 40, 'Pocket money, ₸', { s: 18, w: 900 })
+  + line(70, 270, 430, 270, C.ink, 2) + line(70, 270, 70, 70, C.ink, 2) + [0, 400, 800].map((v, i) => t(62, 274 - i * 90, v, { s: 12, a: 'end', c: C.mute })).join('')
+  + MONEY.map(([g, v, c], i) => r(92 + i * 86, 270 - v * 0.225, 56, v * 0.225, c, { r: 3 }) + t(120 + i * 86, 290, g, { s: 12, c: C.mute })).join('')
+  + t(250, 318, 'Item', { s: 13, w: 700, c: C.mute }) + `<text x="26" y="170" font-size="13" font-weight="700" fill="${C.mute}" transform="rotate(-90 26 170)" text-anchor="middle">Amount</text>`
+  + [['title', 330, 40, 470, 60], ['vertical axis', 74, 78, 470, 130], ['labels', 300, 290, 470, 200], ['bars = values', 400, 150, 470, 265]].map(([h, x, y, lx, ly]) => line(lx - 4, ly - 5, x + 6, y - 5, C.rose, 2, true) + t(lx, ly, h, { s: 15, w: 800, a: 'start', c: C.rose })).join(''));
+files['if-args'] = svg(640, 300, pane(640, 300) + t(320, 40, 'three parts, separated by ;', { s: 17, w: 800, c: C.mute })
+  + [['=IF(', C.ink, '#fff'], ['C2>=75', C.blue, C.sky], [';', C.ink, '#fff'], ['"Pass"', C.green, C.mint], [';', C.ink, '#fff'], ['"Fail"', C.rose, '#FFE4E6'], [')', C.ink, '#fff']].reduce((o, [s2, c, bg]) => {
+    const w = s2.length * 15 + 16; o.svg += (bg !== '#fff' ? r(o.x, 70, w, 56, bg, { st: c, sw: 2.5, r: 10 }) : '') + t(o.x + w / 2, 108, s2, { s: 24, w: 900, f: mono, c }); o.x += w + 4; return o; }, { x: 40, svg: '' }).svg
+  + [['condition', 'TRUE or FALSE', C.blue, 150], ['if TRUE', 'shown when true', C.green, 330], ['if FALSE', 'shown otherwise', C.rose, 490]].map(([h, d, c, x]) => t(x, 170, h, { s: 18, w: 900, c }) + t(x, 196, d, { s: 14, c: C.mute })).join('')
+  + r(40, 222, 560, 56, C.pane, { st: C.line }) + t(320, 257, '80 → Pass  ·  65 → Fail  ·  75 → Pass', { s: 15, w: 800, f: mono }));
+files['if-mistakes'] = svg(640, 330, pane(640, 330) + [['=IF(C2>=75;Pass;Fail)', 'text without quotes', '#NAME?', false], ['=IF(C2>=75;"Pass";"Fail")', 'text in "quotes"', 'Pass', true], ['=IF(C2>75;"Pass";"Fail")', 'C2 = 75 → Fail: > leaves out 75', 'Fail', false]].map(([f, d, out, good], i) => { const y = 30 + i * 96;
+  return r(24, y, 592, 80, good ? C.mint : '#FFF1F2', { st: good ? C.green : C.red, sw: 2, r: 12 }) + t(44, y + 34, f, { s: 18, w: 800, a: 'start', f: mono }) + t(44, y + 62, d, { s: 14, w: 700, a: 'start', c: good ? C.teal : C.red })
+    + t(560, y + 48, out, { s: 18, w: 900, a: 'end', f: mono, c: good ? C.teal : C.red }) + (good ? ok(590, y + 42) : no(590, y + 42)); }).join(''));
+files['model-parts'] = svg(640, 340, pane(640, 340) + grid(24, 24, 3, 6, 120, 36, { A1: 'Item', B1: 'Price', C1: 'Cost', A2: 'Ticket', B2: 800, C2: '=B2*(1-B6)', A3: 'Lunch', B3: 1500, C3: '=B3*(1-B6)', A4: 'Bus', B4: 1200, C4: '=B4*(1-B6)', A5: 'Total', C5: '=SUM(C2:C4)', A6: 'Discount', B6: '10%' },
+    { B2: C.sky, B3: C.sky, B4: C.sky, B6: C.sun, C2: C.mint, C3: C.mint, C4: C.mint, C5: C.mint }, { fs: 12 })
+  + [['data', 'numbers from the task', C.blue, C.sky], ['constant', 'one cell: 10%', '#B45309', C.sun], ['formulas', 'refer to the cells', C.teal, C.mint]].map(([h, d, c, bg], i) => r(430, 34 + i * 96, 186, 80, bg, { st: c, sw: 2.5, r: 12 }) + t(523, 68 + i * 96, h, { s: 18, w: 900, c }) + t(523, 94 + i * 96, d, { s: 13, w: 700, c: C.ink })).join(''));
+files['what-if'] = svg(640, 320, defs(C.mute) + pane(640, 320) + [['discount 10%', ['720', '1350', '1080', '3150']], ['discount 20%', ['640', '1200', '960', '2800']]].map(([h, vs], k) => { const x = 24 + k * 330;
+  return t(x + 128, 44, h, { s: 18, w: 900, c: k ? C.rose : C.blue }) + ['Ticket', 'Lunch', 'Bus', 'Total'].map((n, i) => r(x, 64 + i * 46, 256, 38, i === 3 ? C.mint : '#fff', { st: C.line, r: 8 }) + t(x + 14, 89 + i * 46, n, { s: 15, w: 700, a: 'start' }) + t(x + 242, 89 + i * 46, vs[i], { s: 16, w: 900, a: 'end', f: mono })).join(''); }).join('')
+  + line(290, 150, 344, 150, C.rose, 3, true) + t(320, 290, 'change one cell → every formula is worked out again', { s: 15, w: 800, c: C.teal }));
+files['pct-three'] = svg(640, 330, pane(640, 330) + [['15% of 2000', '=B2*C2/100', '300', 0.15, C.blue], ['+15%', '=B2*(1+C2/100)', '2300', 1.15, C.green], ['−15%', '=B2*(1-C2/100)', '1700', 0.85, C.rose]].map(([h, f, v, k, c], i) => { const y = 30 + i * 96;
+  return t(24, y + 22, h, { s: 18, w: 900, a: 'start', c }) + t(24, y + 50, f, { s: 15, w: 700, a: 'start', f: mono }) + r(240, y + 6, 300, 26, C.pane, { st: C.line, r: 6 }) + r(240, y + 6, 300 * Math.min(k, 1.2) / 1.2, 26, c, { r: 6 })
+    + t(240 + 300 / 1.2, y + 50, '2000', { s: 11, c: C.mute }) + line(240 + 300 / 1.2, y, 240 + 300 / 1.2, y + 38, C.ink, 1.5) + t(612, y + 26, v, { s: 22, w: 900, a: 'end', f: mono }); }).join('')
+  + t(320, 318, 'C2 = 15 (the percent in its own cell)', { s: 14, w: 800, c: C.teal }));
+files['pct-mistake'] = svg(640, 300, pane(640, 300) + [['=B2*(1+C2)', '2000 × (1 + 15) = 32000', false], ['=B2*(1+C2/100)', '2000 × 1.15 = 2300', true], ['=B2+15', 'adds 15 tenge, not 15%', false]].map(([f, d, good], i) => { const y = 24 + i * 88;
+  return r(24, y, 592, 74, good ? C.mint : '#FFF1F2', { st: good ? C.green : C.red, sw: 2, r: 12 }) + t(44, y + 32, f, { s: 19, w: 800, a: 'start', f: mono }) + t(44, y + 58, d, { s: 14, w: 700, a: 'start', c: good ? C.teal : C.red }) + (good ? ok(590, y + 37) : no(590, y + 37)); }).join(''));
+files['pay-pipeline'] = svg(640, 320, defs(C.mute) + pane(640, 320) + t(320, 40, 'Aigul: 150000, 6 years', { s: 17, w: 800 })
+  + [['B', 'salary', '150000', C.blue, C.sky], ['D', 'bonus (IF)', '30000', C.violet, '#EDE9FE'], ['E', 'total', '180000', C.teal, C.mint], ['F', 'tax 10%', '18000', C.rose, '#FFE4E6'], ['G', 'net', '162000', C.green, C.mint]].map(([c1, h, v, c, bg], i) => { const x = 16 + i * 124;
+    return r(x, 70, 108, 150, bg, { st: c, sw: 2.5, r: 14 }) + t(x + 54, 100, c1, { s: 20, w: 900, c }) + t(x + 54, 134, h, { s: 13, w: 800 }) + t(x + 54, 176, v, { s: 17, w: 900, f: mono }) + (i < 4 ? line(x + 110, 145, x + 122, 145, C.mute, 3, true) : ''); }).join('')
+  + t(320, 256, 'D = IF(C>=5; B*0.2; B*0.1) · E = B+D · F = E*0.1 · G = E−F', { s: 14, w: 700, f: mono }) + t(320, 292, 'fill the columns left to right; check row 2, then copy down', { s: 14, w: 800, c: C.teal }));
+files['if-order'] = svg(640, 330, pane(640, 330) + [['=IF(B2>=50;3;IF(B2>=65;4;IF(B2>=85;5;2)))', '92 → 3: the first condition already true', false], ['=IF(B2>=85;5;IF(B2>=65;4;IF(B2>=50;3;2)))', '92 → 5, 70 → 4, 55 → 3, 40 → 2', true]].map(([f, d, good], i) => { const y = 34 + i * 140;
+  return r(24, y, 592, 116, good ? C.mint : '#FFF1F2', { st: good ? C.green : C.red, sw: 2, r: 12 }) + t(44, y + 34, good ? 'largest first' : 'smallest first', { s: 16, w: 900, a: 'start', c: good ? C.teal : C.red })
+    + t(44, y + 68, f, { s: 15, w: 800, a: 'start', f: mono }) + t(44, y + 98, d, { s: 14, w: 700, a: 'start', c: good ? C.teal : C.red }) + (good ? ok(588, y + 32) : no(588, y + 32)); }).join(''));
 for (const [k, v] of Object.entries(files)) writeFileSync(OUT + `inf8-${k}.svg`, v);
 console.log('written', Object.keys(files).length, 'pictures');
