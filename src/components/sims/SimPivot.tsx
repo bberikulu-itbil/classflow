@@ -1,6 +1,6 @@
 // A pivot table / GROUP BY (Informatics 9, lesson 2.5): the records are read one by one and each drops into the box of its group,
 // where SUM, COUNT, MAX or AVG is updated. At the end every group gives one row of the result, as SELECT genre, SUM(qty) … GROUP BY genre does.
-// w = { kind: 'pivot', rows: [[title, group, number], …], group: 'genre', field: 'qty', agg: 'SUM' }
+// w = { kind: 'pivot', rows: [[title, group, number], …], group: 'genre', field: 'qty', agg: 'SUM', table?: 'books', label?: 'title' }
 import { useState } from 'react';
 import { pick, type Lang } from '../../lessons/lang';
 import { BTN, Controls, Say, box, usePlayer } from './kit';
@@ -21,7 +21,7 @@ export function SimPivot({ w, lang }: { w: any; lang: Lang }) {
   const val = (k: string) => { const xs = seen.filter(r => r[1] === k).map(r => r[2]);
     return !xs.length ? null : agg === 'SUM' ? xs.reduce((a, b) => a + b, 0) : agg === 'COUNT' ? xs.length : agg === 'MAX' ? Math.max(...xs) : r2(xs.reduce((a, b) => a + b, 0) / xs.length); };
   const expr = agg === 'COUNT' ? 'COUNT(*)' : `${agg}(${f})`;
-  const sql = `SELECT ${g}, ${expr}\nFROM books\nGROUP BY ${g};`;
+  const sql = `SELECT ${g}, ${expr}\nFROM ${w.table || 'books'}\nGROUP BY ${g};`;
   const cur = p.n > 0 ? rows[p.n - 1] : null;
   const done = p.n >= rows.length;
 
@@ -36,7 +36,7 @@ export function SimPivot({ w, lang }: { w: any; lang: Lang }) {
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="overflow-x-auto rounded-2xl border border-slate-600">
           <table className="w-full border-collapse text-left text-base">
-            <thead><tr className="bg-slate-800 text-sm text-slate-400"><th className="px-2 py-1">title</th><th className="px-2 py-1">{g}</th><th className="px-2 py-1">{f}</th></tr></thead>
+            <thead><tr className="bg-slate-800 text-sm text-slate-400"><th className="px-2 py-1">{w.label || 'title'}</th><th className="px-2 py-1">{g}</th><th className="px-2 py-1">{f}</th></tr></thead>
             <tbody>{rows.map((r, i) => { const on = i < p.n, now = i === p.n - 1;
               return <tr key={i} className={`${now ? 'outline outline-2 outline-amber-300 -outline-offset-2' : ''} ${on ? 'opacity-50' : ''} bg-slate-950`}>
                 <td className="border border-slate-700 px-2 py-1">{r[0]}</td>

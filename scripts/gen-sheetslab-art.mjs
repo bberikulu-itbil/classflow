@@ -240,5 +240,50 @@ files['groupby-flow'] = svg(640, 330, defs(C.mute) + pane(640, 330) + [['FROM bo
 files['sum-count'] = svg(640, 300, pane(640, 300) + t(320, 40, 'Classical: 3 books, 10 + 4 + 3 copies', { s: 17, w: 800 })
   + [['SUM(qty)', '17', 'adds the values', C.green, C.mint], ['COUNT(*)', '3', 'counts the records', C.blue, C.sky], ['MAX(qty)', '10', 'the largest value', C.violet, '#EDE9FE']].map(([h, v, d, c, bg], i) => { const x = 24 + i * 202;
   return r(x, 64, 188, 190, bg, { st: c, sw: 3, r: 16 }) + t(x + 94, 104, h, { s: 20, w: 900, f: mono, c }) + t(x + 94, 180, v, { s: 52, w: 900 }) + t(x + 94, 230, d, { s: 15, w: 700, c: C.mute }); }).join(''));
+
+// Informatics 9, lessons 2.6 (charts) and 2.7 (mini project: the family shop)
+const GT = [['Classical', 17], ['History', 6], ['Adventure', 24], ['Detective', 5]];
+const arc = (cx, cy, R, a0, a1, fill) => { const p = a => [cx + R * Math.sin(a * Math.PI / 180), cy - R * Math.cos(a * Math.PI / 180)];
+  const [x0, y0] = p(a0), [x1, y1] = p(a1); return `<path d="M${cx} ${cy} L${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${fill}" stroke="#fff" stroke-width="2"/>`; };
+const pie = (cx, cy, R, vals) => { const tot = vals.reduce((a, [, v]) => a + v, 0); let a = 0; return vals.map(([g, v]) => { const b = a + v / tot * 360, s = arc(cx, cy, R, a, b, GC[g]); a = b; return s; }).join(''); };
+const MON = [['Sep', 40], ['Oct', 55], ['Nov', 62], ['Dec', 48]];
+files['chart-types'] = svg(640, 330, pane(640, 330) + [['bar', 'compare groups', C.blue], ['line', 'change over time', C.violet], ['pie', 'parts of a whole', C.green]].map(([h, d, c], k) => { const x = 16 + k * 206;
+  const body = k === 0 ? line(x + 20, 230, x + 186, 230, C.line, 2) + GT.map(([g, v], i) => r(x + 26 + i * 40, 230 - v * 6, 30, v * 6, GC[g], { r: 3 }) + t(x + 41 + i * 40, 222 - v * 6, v, { s: 13, w: 800 })).join('')
+    : k === 1 ? line(x + 20, 230, x + 186, 230, C.line, 2) + `<polyline points="${MON.map(([, v], i) => `${x + 34 + i * 46},${230 - (v - 20) * 2.6}`).join(' ')}" fill="none" stroke="${C.violet}" stroke-width="4"/>` + MON.map(([m, v], i) => `<circle cx="${x + 34 + i * 46}" cy="${230 - (v - 20) * 2.6}" r="6" fill="${C.violet}"/>` + t(x + 34 + i * 46, 252, m, { s: 12, c: C.mute })).join('')
+    : pie(x + 103, 160, 74, GT);
+  return r(x, 16, 196, 298, C.pane, { st: c, sw: 2.5, r: 16 }) + t(x + 98, 52, h, { s: 22, w: 900, c }) + body + t(x + 98, 294, d, { s: 15, w: 800 }); }).join(''));
+files['chart-pie-math'] = svg(640, 330, pane(640, 330) + pie(150, 170, 120, GT) 
+  + t(300, 44, 'share = value ÷ total', { s: 18, w: 900, a: 'start', f: mono }) + t(300, 72, 'angle = share × 360°', { s: 18, w: 900, a: 'start', f: mono })
+  + GT.map(([g, v], i) => { const y = 112 + i * 50; return r(300, y - 26, 316, 40, '#fff', { st: GC[g], sw: 2.5, r: 10 }) + t(314, y, g, { s: 15, w: 900, a: 'start', c: GC[g] })
+    + t(604, y, `${v}/52 = ${Math.round(v / 52 * 100)}%  →  ${Math.round(v / 52 * 360)}°`, { s: 15, w: 700, a: 'end', f: mono }); }).join('')
+  + t(458, 318, 'all slices: 100% = 360°', { s: 15, w: 800, c: C.teal }));
+files['chart-flow'] = svg(640, 330, defs(C.mute) + pane(640, 330)
+  + r(16, 24, 190, 130, '#0F172A', { r: 12 }) + ['SELECT genre,', '  SUM(qty)', 'FROM books', 'GROUP BY genre;'].map((s, i) => t(28, 54 + i * 26, s, { s: 14, w: 700, a: 'start', f: mono, c: '#FCD34D' })).join('')
+  + t(111, 204, '1. query', { s: 16, w: 900, c: C.blue }) + line(212, 90, 236, 90, C.mute, 3, true)
+  + grid(244, 24, 2, 5, 84, 26, { A1: 'genre', B1: 'total', A2: 'Classical', B2: 17, A3: 'History', B3: 6, A4: 'Adventure', B4: 24, A5: 'Detective', B5: 5 }, { A1: C.sky, B1: C.sky, A2: C.sun, B2: C.sun, A3: C.sun, B3: C.sun, A4: C.sun, B4: C.sun, A5: C.sun, B5: C.sun }, { fs: 12 })
+  + t(345, 204, '2. select A1:B5', { s: 16, w: 900, c: C.blue }) + line(452, 90, 470, 90, C.mute, 3, true)
+  + line(476, 150, 626, 150, C.line, 2) + GT.map(([g, v], i) => r(482 + i * 36, 150 - v * 4.8, 30, v * 4.8, GC[g], { r: 3 })).join('') + t(551, 204, '3. chart', { s: 16, w: 900, c: C.blue })
+  + r(16, 222, 608, 92, C.mint, { st: C.green, r: 14 }) + t(320, 258, 'one row of the summary = one bar (or one slice)', { s: 17, w: 800, c: C.teal }) + t(320, 290, 'change a number → the chart redraws', { s: 15, c: C.ink }));
+files['chart-axis'] = svg(640, 330, pane(640, 330) + [['axis starts at 15', false], ['axis starts at 0', true]].map(([h, good], k) => { const x = 24 + k * 304, base = 15 * (good ? 0 : 1), sc = good ? 7 : 18;
+  return t(x + 140, 40, h, { s: 17, w: 900, c: good ? C.teal : C.red }) + line(x + 20, 250, x + 270, 250, C.line, 2) + t(x + 14, 254, good ? '0' : '15', { s: 13, a: 'end', c: C.mute })
+    + [['Classical', 17], ['Adventure', 24]].map(([g, v], i) => { const h = (v - base) * sc; return r(x + 60 + i * 110, 250 - h, 70, h, GC[g], { r: 4 }) + t(x + 95 + i * 110, 242 - h, v, { s: 16, w: 900 }) + t(x + 95 + i * 110, 272, g, { s: 13, c: C.mute }); }).join('')
+    + (good ? ok(x + 140, 300) : no(x + 140, 300)); }).join('') + t(176, 326, '24 looks 4 times bigger than 17', { s: 12, w: 700, c: C.red }) + t(480, 326, 'heights match the numbers', { s: 12, w: 700, c: C.teal }));
+files['project-steps'] = svg(640, 300, defs(C.mute) + pane(640, 300) + [['design', '2.2', 'fields, types', C.blue], ['fill', '2.3', 'INSERT', C.teal], ['query', '2.4', 'WHERE', C.violet], ['group', '2.5', 'GROUP BY', C.green], ['chart', '2.6', 'bar, pie', '#B45309']].map(([h, n, d, c], i) => { const x = 14 + i * 124;
+  return r(x, 60, 108, 150, '#fff', { st: c, sw: 3, r: 14 }) + t(x + 54, 100, n, { s: 15, w: 800, c: C.mute }) + t(x + 54, 140, h, { s: 20, w: 900, c }) + t(x + 54, 182, d, { s: 12, w: 700, f: mono }) + (i < 4 ? line(x + 110, 135, x + 122, 135, C.mute, 3, true) : ''); }).join('')
+  + t(320, 40, 'goods: from an idea to a report', { s: 18, w: 900 }) + t(320, 260, 'the same five steps work for any database', { s: 15, w: 800, c: C.teal }));
+files['goods-schema'] = svg(640, 330, pane(640, 330) + r(24, 24, 300, 282, '#fff', { st: C.blue, sw: 3, r: 14 }) + r(24, 24, 300, 44, C.sky, { r: 14 }) + t(174, 54, 'goods', { s: 20, w: 900, f: mono, c: C.blue })
+  + [['id', 'INTEGER', 'key'], ['name', 'TEXT', ''], ['category', 'TEXT', ''], ['qty', 'INTEGER', ''], ['price', 'INTEGER', '']].map(([f, ty, k], i) => t(44, 104 + i * 40, f, { s: 17, w: 800, a: 'start', f: mono }) + t(304, 104 + i * 40, ty + (k ? ' 🔑' : ''), { s: 14, w: 700, a: 'end', c: C.mute })).join('')
+  + r(352, 120, 264, 110, C.sun, { st: C.amber, sw: 3, r: 14, d: '8 6' }) + t(484, 156, 'value = qty × price', { s: 18, w: 900, f: mono, c: '#B45309' }) + t(484, 186, 'calculated field', { s: 15, w: 800 }) + t(484, 212, 'not stored, worked out', { s: 13, c: C.mute })
+  + t(484, 268, 'Нан: 20 × 150 = 3000', { s: 16, w: 800, f: mono }));
+files['db-types'] = svg(640, 330, defs(C.mute) + pane(640, 330) + [['centralized', C.blue], ['personal', C.green], ['distributed', C.violet]].map(([h, c], k) => { const x = 16 + k * 206, cx = x + 98;
+  const srv = (sx, sy) => r(sx - 22, sy - 26, 44, 52, c, { r: 6 }) + line(sx - 12, sy - 10, sx + 12, sy - 10, '#fff', 2) + line(sx - 12, sy + 4, sx + 12, sy + 4, '#fff', 2);
+  const pc = (px, py) => r(px - 18, py - 12, 36, 24, '#fff', { st: C.ink, sw: 2, r: 3 }) + line(px - 8, py + 16, px + 8, py + 16, C.ink, 2);
+  const body = k === 0 ? srv(cx, 150) + [[-70, 90], [70, 90], [-70, 215], [70, 215], [0, 245]].map(([dx, dy]) => line(cx, 150, cx + dx * 0.72, 150 + (dy - 150) * 0.72, C.line, 2) + pc(cx + dx, dy)).join('')
+    : k === 1 ? pc(cx, 150) + t(cx, 200, '1 computer', { s: 14, w: 700, c: C.mute }) + t(cx, 222, 'a small group', { s: 14, w: 700, c: C.mute })
+    : [[cx - 55, 110], [cx + 55, 110], [cx, 210]].map(([a, b]) => srv(a, b)).join('') + line(cx - 33, 110, cx + 33, 110, c, 2.5) + line(cx - 45, 136, cx - 12, 184, c, 2.5) + line(cx + 45, 136, cx + 12, 184, c, 2.5);
+  return r(x, 16, 196, 298, C.pane, { st: c, sw: 2.5, r: 16 }) + t(cx, 50, h, { s: 18, w: 900, c }) + body + t(cx, 292, k === 0 ? 'a bank, ticket booking' : k === 1 ? 'our family shop' : 'many sites, one DB', { s: 14, w: 800 }); }).join(''));
+files['calc-stored'] = svg(640, 330, pane(640, 330) + [['value typed in', false], ['value = qty × price', true]].map(([h, good], k) => { const x = 24 + k * 304;
+  return t(x + 140, 40, h, { s: 17, w: 900, c: good ? C.teal : C.red, f: good ? mono : undefined }) + grid(x, 60, 3, 3, 88, 34, { A1: 'qty', B1: 'price', C1: 'value', A2: 20, B2: good ? 180 : 180, C2: good ? 3600 : 3000, A3: 15, B3: 420, C3: 6300 }, { B2: C.sun, C2: good ? C.mint : '#FEE2E2', C1: C.head, A1: C.head, B1: C.head }, { fs: 15 })
+    + t(x + 140, 216, 'bread: 150 → 180', { s: 15, w: 800, c: C.mute }) + t(x + 140, 246, good ? 'value updates itself: 3600' : 'value stays 3000 — wrong', { s: 15, w: 800, c: good ? C.teal : C.red }) + (good ? ok(x + 140, 280) : no(x + 140, 280)); }).join(''));
 for (const [k, v] of Object.entries(files)) writeFileSync(OUT + `inf8-${k}.svg`, v);
 console.log('written', Object.keys(files).length, 'pictures');
