@@ -1,8 +1,9 @@
 // Checks lessons rewritten to docs/informatics-lesson-guide.md (v0.9.1): a full ҚМЖ plan, textbook pages, 4+ figures, a simulation.
 // Run: node replica/unit/guide.test.mjs   (add a lesson id to GUIDE when it is brought to the guide)
 import { build } from 'esbuild'; import assert from 'node:assert/strict'; import { existsSync } from 'node:fs';
-const GUIDE = { 'src/lessons/sheetsLab/index.ts': ['SHEETSLAB_LESSONS_DATA', ['inf8lab-3', 'inf8lab-4', 'inf8lab-5', 'inf8lab-6', 'inf8lab-7']], 'src/lessons/sheetsLab7/index.ts': ['SHEETS7_LESSONS_DATA', ['inf7lab-4', 'inf7lab-5', 'inf7lab-6', 'inf7lab-7']], 'src/lessons/sheetsLab9/index.ts': ['SHEETS9_LESSONS_DATA', ['inf9db-3', 'inf9db-4', 'inf9db-5', 'inf9db-6', 'inf9db-7']] };
-const KINDS = new Set(['fill', 'pct', 'insert', 'base', 'circuit', 'build', 'adder', 'code', 'cond', 'cntif', 'sortf', 'pivot', 'chart', 'iffn']);
+const GUIDE = { 'src/lessons/sheetsLab/index.ts': ['SHEETSLAB_LESSONS_DATA', ['inf8lab-3', 'inf8lab-4', 'inf8lab-5', 'inf8lab-6', 'inf8lab-7']], 'src/lessons/sheetsLab7/index.ts': ['SHEETS7_LESSONS_DATA', ['inf7lab-4', 'inf7lab-5', 'inf7lab-6', 'inf7lab-7']], 'src/lessons/sheetsLab9/index.ts': ['SHEETS9_LESSONS_DATA', ['inf9db-3', 'inf9db-4', 'inf9db-5', 'inf9db-6', 'inf9db-7']],
+  'src/lessons/info11/index.ts': ['HW11_BY_ID', ['info11-hw-1', 'info11-hw-2', 'info11-hw-3', 'info11-hw-4', 'info11-hw-5', 'info11-hw-6']] };
+const KINDS = new Set(['fill', 'pct', 'insert', 'base', 'circuit', 'build', 'adder', 'code', 'cond', 'cntif', 'sortf', 'pivot', 'chart', 'iffn', 'vmstack', 'vmwizard', 'touch', 'sensors', 'mobtime', 'netspeed']);
 const words = s => String(s || '').split(/\s+/).filter(Boolean).length;
 let n = 0;
 for (const [entry, [name, ids]] of Object.entries(GUIDE)) {
@@ -15,7 +16,7 @@ for (const [entry, [name, ids]] of Object.entries(GUIDE)) {
     assert.ok(p.codes?.length, `${id}: codes`);
     assert.equal(p.stages.reduce((a, s) => a + s.min, 0), 45, `${id}: stages add up to 45`);
     for (const s of p.stages) assert.ok(s.do && s.t && s.ev, `${id}: stage ${s.k} has do, t, ev`);
-    const pages = l.slides.filter(s => s.kind === 'explain');
+    const pages = l.slides.filter(s => s.kind === 'explain' && !s.widget); // a simulation page has no textbook text
     assert.ok(pages.length >= 2, `${id}: 2+ explain pages`);
     let figs = 0;
     for (const s of pages) {

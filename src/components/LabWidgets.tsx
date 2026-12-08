@@ -4,6 +4,7 @@
 //   { kind: 'code', mode: 'int' | 'text' }            how numbers (8 bits, two's complement) and characters (ASCII / Unicode / UTF-8) are stored
 //   { kind: 'pyindex' | 'pymethods' | 'pyfunc' | 'pybuiltins' | 'pydict' | 'pysort' | 'pybigo' | 'pygraph' | 'pytraverse' }  Python strings (./sims/PySims): s[i] and slices step by step, string methods
 //   { kind: 'cpp' | 'judge' | 'cppbuild' | 'intdiv' }  C++ lectures (./sims/CppSims): a runnable example (server compiler), testing system, build steps, / and %
+//   { kind: 'vmstack' | 'vmwizard' | 'touch' | 'sensors' | 'mobtime' | 'netspeed' }  Informatics 11 chapter 3 hardware (./sims/HwVm, ./sims/HwPhone)
 //   { kind: 'fill' | 'pct' | 'insert' | 'cond' | 'cntif' | 'sortf' | 'pivot' | 'chart' | 'iffn' }  spreadsheet and SQL simulations in ./sims (copying a formula, percent, INSERT INTO,
 //                                                     conditional formatting, COUNTIF/SUMIF/AVERAGEIF, WHERE + ORDER BY, GROUP BY)
 // Everything is computed in the browser; nothing is sent. Texts are in kk / ru / en.
@@ -18,6 +19,8 @@ import { SimSortFilter } from './sims/SimSortFilter';
 import { SimChart } from './sims/SimChart';
 import { SimIf } from './sims/SimIf';
 import { SimPivot } from './sims/SimPivot';
+import { SimTouch, SimVmStack, SimVmWizard } from './sims/HwVm';
+import { SimMobTime, SimNetSpeed, SimSensors } from './sims/HwPhone';
 import { CppPlay, SimBuild, SimIntDiv, SimJudge } from './sims/CppSims';
 import { SimBigO, SimBuiltins, SimDict, SimGraph, SimIndex, SimSort, SimTraverse, SimMethods, SimTrace } from './sims/PySims';
 
@@ -40,7 +43,9 @@ export function LabWidget({ w, lang = 'kk', big = false }: { w: any; lang?: Lang
     : w.kind === 'pyindex' ? <SimIndex w={w} lang={lang} /> : w.kind === 'pymethods' ? <SimMethods w={w} lang={lang} />
     : w.kind === 'pyfunc' ? <SimTrace w={w} lang={lang} /> : w.kind === 'pybuiltins' ? <SimBuiltins w={w} lang={lang} />
     : w.kind === 'pydict' ? <SimDict w={w} lang={lang} /> : w.kind === 'pysort' ? <SimSort w={w} lang={lang} /> : w.kind === 'pybigo' ? <SimBigO w={w} lang={lang} />
-    : w.kind === 'pygraph' ? <SimGraph w={w} lang={lang} /> : w.kind === 'pytraverse' ? <SimTraverse w={w} lang={lang} /> : null;
+    : w.kind === 'pygraph' ? <SimGraph w={w} lang={lang} /> : w.kind === 'pytraverse' ? <SimTraverse w={w} lang={lang} />
+    : w.kind === 'vmstack' ? <SimVmStack w={w} lang={lang} /> : w.kind === 'vmwizard' ? <SimVmWizard w={w} lang={lang} /> : w.kind === 'touch' ? <SimTouch lang={lang} />
+    : w.kind === 'sensors' ? <SimSensors lang={lang} /> : w.kind === 'mobtime' ? <SimMobTime w={w} lang={lang} /> : w.kind === 'netspeed' ? <SimNetSpeed w={w} lang={lang} /> : null;
   const m = META[w.kind], fam = m && FAM[m[0]], name = m && pick(lang, m[1], m[2], m[3]);
   return (
     <div data-testid={`widget-${w.kind}`} className={`mx-auto w-full max-w-5xl px-4 pb-4 text-slate-100 ${big ? 'text-lg' : ''}`}>
@@ -59,6 +64,7 @@ export function LabWidget({ w, lang = 'kk', big = false }: { w: any; lang?: Lang
 const FAM: Record<string, [[string, string, string], string]> = {
   logic: [['Логика және сандар', 'Логика и числа', 'Logic and numbers'], 'bg-amber-500'], sheet: [['Кестелер және SQL', 'Таблицы и SQL', 'Spreadsheets and SQL'], 'bg-teal-400'],
   cpp: [['C++', 'C++', 'C++'], 'bg-blue-500'], py: [['Python', 'Python', 'Python'], 'bg-violet-400'],
+  hw: [['Аппараттық және мобильді жабдық', 'Оборудование и мобильные устройства', 'Hardware and mobile devices'], 'bg-emerald-400'],
 };
 const META: Record<string, [string, string, string, string]> = {
   base: ['logic', 'Санау жүйелері', 'Системы счисления', 'Number systems'], code: ['logic', 'Деректер кодталуы', 'Кодирование данных', 'Data encoding'],
@@ -68,6 +74,8 @@ const META: Record<string, [string, string, string, string]> = {
   judge: ['cpp', 'Тестілеу жүйесі', 'Проверяющая система', 'Testing system'], cppbuild: ['cpp', 'Құрастыру қадамдары', 'Этапы сборки', 'Build steps'], intdiv: ['cpp', '/ және %', '/ и %', '/ and %'],
   pyindex: ['py', 's[i] және кесінділер', 's[i] и срезы', 's[i] and slices'], pymethods: ['py', 'Жол әдістері', 'Методы строк', 'String methods'], pyfunc: ['py', 'Функция шақыру', 'Вызов функции', 'Calling a function'],
   pybuiltins: ['py', 'Дайын функциялар', 'Встроенные функции', 'Built-in functions'], pydict: ['py', 'Сөздік', 'Словарь', 'Dictionary'], pysort: ['py', 'Сұрыптау', 'Сортировка', 'Sorting'],
+  vmstack: ['hw', 'Гипервизор қабаттары', 'Слои гипервизора', 'Hypervisor layers'], vmwizard: ['hw', 'Виртуалды машина жасау', 'Создание виртуальной машины', 'Creating a virtual machine'], touch: ['hw', 'Сенсорлық экран', 'Сенсорный экран', 'Touchscreen'],
+  sensors: ['hw', 'Смартфон сенсорлары', 'Датчики смартфона', 'Smartphone sensors'], mobtime: ['hw', 'Даму уақыт сызығы', 'Лента развития', 'Development timeline'], netspeed: ['hw', '4G және 5G', '4G и 5G', '4G and 5G'],
   pybigo: ['py', 'Алгоритм жылдамдығы', 'Скорость алгоритма', 'Algorithm speed'], pygraph: ['py', 'Граф', 'Граф', 'Graph'], pytraverse: ['py', 'Графты аралау', 'Обход графа', 'Graph traversal'],
 };
 
