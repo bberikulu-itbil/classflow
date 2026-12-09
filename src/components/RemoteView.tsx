@@ -242,7 +242,7 @@ export function RemoteView({ sid, me }: { sid: string; me: any; onLogout: () => 
   const toggleNav = () => run(() => sb.rpc('cf_set_nav', { p_session: sid, p_on: !session.student_nav }));
   const lockAll = () => run(() => sb.rpc('cf_lock', { p_session: sid, p_student: null, p_locked: !session.locked }));
   // allow_ask / allow_hand come with migration 063: without the column the rule counts as on
-  const ruleOn = (k: string) => k === 'nav' ? !!session.student_nav : k === 'lock' ? !!session.locked : k === 'ask' ? session.allow_ask !== false : k === 'auto' ? !!session.auto_task : k === 'ahead' ? !!session.allow_ahead : k === 'lang' ? session.allow_lang !== false : k === 'self' ? !!session.self_paced : k === 'pair' ? !!session.allow_pair : session.allow_hand !== false;
+  const ruleOn = (k: string) => k === 'nav' ? !!session.student_nav : k === 'lock' ? !!session.locked : k === 'ask' ? session.allow_ask !== false : k === 'auto' ? !!session.auto_task : k === 'ahead' ? !!session.allow_ahead : k === 'lang' ? session.allow_lang !== false : k === 'self' ? !!session.self_paced : k === 'pair' ? !!session.allow_pair : k === 'focus' ? session.track_focus !== false : session.allow_hand !== false;
   /** «Оқушы көзімен»: a private copy of this lesson (090) where the teacher is the only student; it opens in a new tab. */
   const tryAsStudent = async () => {
     const w = window.open('', '_blank'); // opened before the await, or the browser blocks it

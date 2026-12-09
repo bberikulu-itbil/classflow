@@ -27,7 +27,7 @@ with sync_playwright() as p:
     S.clear(); S.update(fresh()); A = page(); A.goto(URL); A.wait_for_selector('text=Цикл дегеніміз не?'); A.wait_for_timeout(500)
     check('G1', 'пульт батырмалары', A, ['Артқа', 'Келесі', 'Ережелер', 'Тақта', 'Аяқтау', 'Оқушы көзімен', 'Жауаптар', 'Ұпай'])
     A.locator('[role=tab]:has-text("Ережелер")').first.click(); A.wait_for_timeout(400)
-    check('G2', '8 ереже', A, ['Сұрақ қою', 'Қол көтеру', 'Өз бетімен өту', 'Алға өту', 'Өткенді қарау', 'Авто-тапсырма', 'Жұппен жұмыс', 'Тілді ауыстыру'])
+    check('G2', '9 ереже', A, ['Сұрақ қою', 'Қол көтеру', 'Өз бетімен өту', 'Алға өту', 'Өткенді қарау', 'Авто-тапсырма', 'Жұппен жұмыс', 'Шығуды бақылау', 'Тілді ауыстыру'])
     n0 = len(calls('cf_goto')); seen = []
     A.once('dialog', lambda d: (seen.append(d.message), d.accept()))
     A.get_by_role('button', name=re.compile('^Келесі')).first.click(); A.wait_for_timeout(800)

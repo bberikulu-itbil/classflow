@@ -62,14 +62,14 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
   const taskRef = useRef<any>(null), slideIdxRef = useRef<number | null>(null), shortRef = useRef('');
   // «ask to go ahead» rule: a slide beyond the board the teacher allowed me (cf_participants.ahead_ok, migration 072)
   const [ahead, setAhead] = useState<number | null>(null);
-  const aheadRef = useRef<number | null>(null), selfRef = useRef(false);
+  const aheadRef = useRef<number | null>(null), selfRef = useRef(false), focusRef = useRef(true); // focusRef: the «Шығуды бақылау» rule
   const goAhead = (i: number | null) => { aheadRef.current = i; setAhead(i); setTimeout(() => refresh(), 0); };
   shortRef.current = shortAnswer;
 
   const refresh = async () => {
     try {
       const sRes = await sb.from('cf_sessions').select('*').eq('id', sid).single();
-      if (sRes.data) setSession(sRes.data);
+      if (sRes.data) { setSession(sRes.data); focusRef.current = sRes.data.track_focus !== false; }
       if (sRes.data?.status === 'ended') {
         setEnded(true);
         return;
@@ -135,7 +135,7 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
     let warnCount = 0;
 
     const away = () => {
-      if (awayAt || ended) return;
+      if (awayAt || ended || !focusRef.current) return;
       awayAt = Date.now();
       quiet('cf_report_focus', { p_session: sid, p_kind: 'away' });
     };
@@ -144,6 +144,7 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
       if (!awayAt) return;
       const ms = Date.now() - awayAt;
       awayAt = null;
+      if (!focusRef.current) return; // the teacher switched the rule off while the student was away
       quiet('cf_report_focus', { p_session: sid, p_kind: 'return', p_ms: ms });
       setBannerText(`⚠ Сабақ бетінен ${Math.round(ms / 1000)} сек шықтың (${++warnCount} рет). Мұғалімге белгілі.`);
       setBannerShow(true);
