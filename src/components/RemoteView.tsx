@@ -15,6 +15,44 @@ import { LessonMap, kindOf } from './LessonMap';
 import { StageClock } from './StageClock';
 import { RULE_DEFS } from '../views/rules';
 
+const MOOD = ['😕', '🙂', '🤩'];
+const STOP = new Set(['мен', 'және', 'бен', 'пен', 'бұл', 'сол', 'өте', 'бір', 'да', 'де', 'та', 'те', 'ма', 'ме', 'ба', 'бе', 'па', 'пе', 'жоқ', 'бар', 'еді', 'деп', 'үшін', 'бүгін', 'маған', 'менің']);
+/** Lesson feedback (103) in three views: cards, grouped by mood, and the most frequent words. */
+function FeedbackList({ fbs, nameOf }: { fbs: any[]; nameOf: (id: string) => string }) {
+  const [view, setView] = useState<'list' | 'mood' | 'words'>('list');
+  const card = (f: any) => (
+    <li key={f.student_id} className="flex items-start gap-3 rounded-xl border border-border bg-surface p-3">
+      <span className="text-2xl" aria-hidden="true">{MOOD[f.mood - 1]}</span>
+      <div className="min-w-0 flex-1"><div className="text-sm font-semibold">{nameOf(f.student_id)}</div>{f.body && <div className="whitespace-pre-wrap break-words">{f.body}</div>}</div>
+    </li>
+  );
+  const words: [string, number][] = Object.entries<number>(fbs.flatMap(f => (f.body || '').toLowerCase().match(/[\p{L}\d]{3,}/gu) || []).filter((w: string) => !STOP.has(w))
+    .reduce((m: Record<string, number>, w: string) => ({ ...m, [w]: (m[w] || 0) + 1 }), {})).sort((x, y) => y[1] - x[1]).slice(0, 30);
+  const top = words[0]?.[1] || 1;
+  return (
+    <section data-testid="feedbacks" className="space-y-2 pt-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-sm font-semibold">💬 Кері байланыс · {fbs.length} · {MOOD.map((e, i) => `${e} ${fbs.filter(f => f.mood === i + 1).length}`).join('  ')}</h3>
+        <div role="tablist" className="ml-auto flex gap-1">
+          {([['list', 'Тізім'], ['mood', 'Көңіл-күй'], ['words', 'Сөздер']] as const).map(([k, l]) => (
+            <button key={k} type="button" role="tab" aria-selected={view === k} data-testid={`fb-view-${k}`} onClick={() => setView(k)}
+              className={`rounded-full px-3 py-1 text-xs font-bold ${view === k ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text-secondary'}`}>{l}</button>
+          ))}
+        </div>
+      </div>
+      {view === 'list' && <ul className="space-y-2">{fbs.map(card)}</ul>}
+      {view === 'mood' && <div className="grid gap-2 sm:grid-cols-3">{[3, 2, 1].map(m => (
+        <div key={m} className="space-y-2 rounded-xl border border-border bg-bg p-2">
+          <div className="text-center text-sm font-bold">{MOOD[m - 1]} {fbs.filter(f => f.mood === m).length}</div>
+          <ul className="space-y-2">{fbs.filter(f => f.mood === m).map(card)}</ul>
+        </div>))}</div>}
+      {view === 'words' && (words.length ? <p data-testid="fb-words" className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl border border-border bg-surface p-3">
+        {words.map(([w, n]) => <span key={w} title={`${n}`} style={{ fontSize: `${0.8 + 1.2 * n / top}rem` }} className={n === top ? 'font-black text-accent' : 'font-semibold'}>{w}</span>)}
+      </p> : <p className="text-sm text-text-muted">Мәтін жоқ, тек көңіл-күй белгіленген.</p>)}
+    </section>
+  );
+}
+
 const TYPE: Record<string, string> = { title: 'Тақырып', content: 'Мазмұн', bullets: 'Тізім', quiz: 'Тест', task: 'Тапсырма', code: 'Код', flashcards: 'Карточка', matching: 'Сәйкестендіру', logic: 'Логика', sim: 'Симулятор', leaderboard: 'Рейтинг', summary: 'Қорытынды' };
 const PRESENCE: Record<string, string> = { online: 'онлайн', away: 'беттен шықты', offline: 'офлайн', left: 'сабақтан шықты' };
 const TABS = [{ key: 'class', label: 'Сынып', icon: LayoutGrid }, { key: 'subs', label: 'Жауаптар', icon: ClipboardList }, { key: 'rules', label: 'Ережелер', icon: SlidersHorizontal }];
@@ -542,22 +580,7 @@ export function RemoteView({ sid, me }: { sid: string; me: any; onLogout: () => 
                 ))}
               </ul>
             ))}
-            {tab === 'subs' && fbs.length > 0 && (
-              <section data-testid="feedbacks" className="space-y-2 pt-3">
-                <h3 className="text-sm font-semibold">💬 Кері байланыс · {fbs.length} · {[1, 2, 3].map(m => `${['😕', '🙂', '🤩'][m - 1]} ${fbs.filter(f => f.mood === m).length}`).join('  ')}</h3>
-                <ul className="space-y-2">
-                  {fbs.map(f => (
-                    <li key={f.student_id} className="flex items-start gap-3 rounded-xl border border-border bg-surface p-3">
-                      <span className="text-2xl" aria-hidden="true">{['😕', '🙂', '🤩'][f.mood - 1]}</span>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-sm font-semibold">{parts.find(p => p.student_id === f.student_id)?.full_name || 'Оқушы'}</div>
-                        {f.body && <div className="whitespace-pre-wrap break-words">{f.body}</div>}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
+            {tab === 'subs' && fbs.length > 0 && <FeedbackList fbs={fbs} nameOf={id => parts.find(p => p.student_id === id)?.full_name || 'Оқушы'} />}
             {tab === 'class' && (
               <details className="rounded-xl border border-border bg-surface">
                 <summary className="flex min-h-[48px] cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold"><Trophy size={17} className="text-text-secondary" aria-hidden="true" /><span className="flex-1">Ұпай</span>{leaderboard.length > 0 && <span className="text-xs font-normal text-text-secondary">1-орын: {leaderboard[0].full_name} · {leaderboard[0].points}</span>}</summary>
