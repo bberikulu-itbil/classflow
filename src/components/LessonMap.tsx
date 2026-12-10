@@ -26,8 +26,9 @@ export const kindOf = (s: any): Kind =>
 export const kindName = (k: string, lang: Lang) => pick(lang, ...NAME[state(k)]);
 
 /** One icon per slide, grouped by kind. Slides not shown yet are locked (only their kind is known); shown ones open for look-back when the teacher allows it. */
-export function LessonMap({ kinds, count, cur, viewing, nav, lang, onPick, all = false }: {
-  kinds: string[]; count: number; cur: number; viewing: number | null; nav: boolean; lang: Lang; onPick: (i: number | null) => void;
+export function LessonMap({ kinds, count, cur, viewing, nav, lang, onPick, all = false, done = {} }: {
+  kinds: string[]; count: number;
+  /** slides where the student sent a task: true = all right, false = sent with a mistake */ done?: Record<number, boolean>; cur: number; viewing: number | null; nav: boolean; lang: Lang; onPick: (i: number | null) => void;
   /** teacher: every slide opens, also the ones not shown yet */ all?: boolean;
 }) {
   const shown = viewing ?? cur;
@@ -58,7 +59,7 @@ export function LessonMap({ kinds, count, cur, viewing, nav, lang, onPick, all =
         <button key={i} type="button" disabled={!nav && !live} aria-label={`${label}: ${live ? pick(lang, 'тақтадағы слайд', 'слайд на доске', 'board slide') : pick(lang, 'көрілді', 'пройден', 'seen')}`} title={`${i + 1} · ${kind}`}
           onClick={() => onPick(live ? null : i)}
           className={`${base} h-10 w-10 ${nav || live ? 'cursor-pointer' : 'cursor-default'}`}
-          style={{ background: tint, color: fg, border: `${live ? 2 : 1}px solid ${live ? solid : bd}` }}><Icon n={ICON[k]} size={20} /></button>,
+          style={i in done ? { background: done[i] ? '#15803D' : '#B45309', color: '#FFFFFF', border: `${live ? 2 : 1}px solid ${live ? solid : 'transparent'}` } : { background: tint, color: fg, border: `${live ? 2 : 1}px solid ${live ? solid : bd}` }}><Icon n={i in done ? 'check' : ICON[k]} size={20} /></button>,
       );
     }
   }

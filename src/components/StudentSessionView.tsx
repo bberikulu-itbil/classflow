@@ -65,6 +65,19 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
   const aheadRef = useRef<number | null>(null), selfRef = useRef(false), focusRef = useRef(true); // focusRef: the «Шығуды бақылау» rule
   const goAhead = (i: number | null) => { aheadRef.current = i; setAhead(i); setTimeout(() => refresh(), 0); };
   shortRef.current = shortAnswer;
+  // slides where I sent a task (the lesson map paints them): slide index -> true when every answer there was right
+  const [done, setDone] = useState<Record<number, boolean>>({});
+  const sendingRef = useRef(false); // one send at a time: a double click must not count as a resend (the resend earns 80%)
+  const loadDone = async () => {
+    try {
+      const subs = ((await sb.from('cf_submissions').select('task_id,is_correct').eq('session_id', sid).eq('student_id', me.id)).data || []) as { task_id: string; is_correct: boolean | null }[];
+      if (!subs.length) { setDone({}); return; }
+      const tasks = ((await sb.from('cf_tasks').select('id,slide_index').in('id', subs.map(x => x.task_id))).data || []) as { id: string; slide_index: number }[];
+      const at = new Map(tasks.map(t => [t.id, t.slide_index])), out: Record<number, boolean> = {};
+      for (const x of subs) { const i = at.get(x.task_id); if (i == null) continue; out[i] = (out[i] ?? true) && x.is_correct !== false; }
+      setDone(out);
+    } catch { /* the map just stays as it was */ }
+  };
 
   const refresh = async () => {
     try {
@@ -181,6 +194,7 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
       .forEach(([tb, filter]) => ch.on('postgres_changes', { event: '*', schema: 'public', table: tb, filter }, fast));
     ([['cf_scores', S], ['cf_submissions', `student_id=eq.${me.id}`]] as const)
       .forEach(([tb, filter]) => ch.on('postgres_changes', { event: '*', schema: 'public', table: tb, filter }, slow));
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'cf_submissions', filter: `student_id=eq.${me.id}` }, coalesce(loadDone, 1500, 2000));
 
     ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'cf_commands', filter: `session_id=eq.${sid}` }, e => {
       const c = e.new;
@@ -224,6 +238,7 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
   const [kinds, setKinds] = useState<string[]>([]);
   useEffect(() => {
     sb.rpc('cf_slide_kinds', { p_session: sid }).then(r => setKinds(Array.isArray(r.data) ? r.data : []), () => {});
+    loadDone();
   }, [sid, session?.lesson_id, session?.slide_count]);
 
   const loadDict = async () => {
@@ -255,9 +270,13 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
   const locked = (mePart && mePart.locked) || (session && session.locked);
 
   const submitLevel = async (taskId: string, ans: string) => {
-    const { error } = await sb.rpc('cf_submit', { p_task: taskId, p_answer: ans, p_meta: null });
-    if (error) alert(error.message);
-    await refresh();
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    try {
+      const { error } = await sb.rpc('cf_submit', { p_task: taskId, p_answer: ans, p_meta: null });
+      if (error) alert(error.message);
+    } finally { sendingRef.current = false; }
+    await refresh(); loadDone();
   };
   /** End of the extra seconds: what is on the screen is sent (typed answer or sheet), then the student follows the teacher. */
   const autoSend = async () => {
@@ -279,9 +298,10 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
   const optsOf = (t: any): string[] => { const v = vText(t)?.options; if (v) return v;
     const o = lslide.options; return Array.isArray(o) && Array.isArray(t?.options) && o.length === t.options.length && !t.variant ? o : t?.options ?? []; };
   const submitAnswer = async (ans: string, meta: any = null) => {
-    if (!task) return;
-    await sb.rpc('cf_submit', { p_task: task.id, p_answer: ans, p_meta: meta });
-    refresh();
+    if (!task || sendingRef.current) return;
+    sendingRef.current = true;
+    try { await sb.rpc('cf_submit', { p_task: task.id, p_answer: ans, p_meta: meta }); } finally { sendingRef.current = false; }
+    refresh(); loadDone();
   };
 
   return (
@@ -338,7 +358,7 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
         </div>
       </header>
 
-      <LessonMap kinds={kinds} count={session.slide_count || 0} cur={cur} viewing={viewing} nav={nav || self} all={self} lang={lang} onPick={self ? (i => i !== null && goAhead(i)) : setViewIdx} />
+      <LessonMap kinds={kinds} done={done} count={session.slide_count || 0} cur={cur} viewing={viewing} nav={nav || self} all={self} lang={lang} onPick={self ? (i => i !== null && goAhead(i)) : setViewIdx} />
       {self && (
         <div data-testid="self-bar" className="flex flex-wrap items-center justify-center gap-2 border-b border-border bg-surface p-2 text-sm">
           <button className={TOP} disabled={cur <= 0} onClick={() => goAhead(cur - 1)}>← {pick(lang, 'Алдыңғы', 'Назад', 'Back')}</button>
