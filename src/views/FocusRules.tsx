@@ -20,7 +20,7 @@ const DEF = Object.fromEntries(RULE_DEFS.map(r => [r.key, r]));
 function Switch({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onClick}
-      className={`flex h-6 w-11 shrink-0 items-center rounded-full px-0.5 cursor-pointer ${on ? 'justify-end bg-accent' : 'justify-start bg-text-muted/60'}`}>
+      className={`flex h-6 w-11 shrink-0 items-center rounded-full px-0.5 cursor-pointer ${on ? 'justify-end bg-accent' : 'justify-start bg-text-muted'}`}>
       <span aria-hidden="true" className="h-5 w-5 rounded-full bg-white shadow" />
     </button>
   );
