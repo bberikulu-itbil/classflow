@@ -11,7 +11,6 @@ import { Gradebook } from '../journal/Gradebook';
 import { CoursesView, ModulesView } from '../curriculum/Views';
 import { ScheduleView } from '../schedule/View';
 import { TimetableView } from '../schedule/Timetable';
-import { StudentFeedback } from '../views/student';
 import { VocabBase, VocabLink, VocabTest, VocabShare } from '../vocab/Teacher';
 import { StudentVocab, StudentCards, StudentQuiz } from '../vocab/Student';
 import { ProfileCard } from '../components/ProfileView';
@@ -19,6 +18,9 @@ import { ContestCatalog } from '../contests/Catalog';
 import { RoomsView, RequestsView } from '../rooms/Rooms';
 import { WishlistView } from '../rooms/Wishlist';
 import { StudentCourses } from '../curriculum/StudentCourses';
+import { ExamsHub } from '../exam/ExamsHub';
+import { FocusRules } from '../views/FocusRules';
+import { StudentGrades } from '../views/StudentGrades';
 
 export function SectionTabs({ section, active }: { section: Section; active: string }) {
   if (section.subs.length < 2) return null; // one screen: a tab strip with one tab says nothing
@@ -60,6 +62,8 @@ const VIEWS: Record<string, (c: Ctx) => React.ReactNode> = {
   'teacher:journal:lessons': c => <PastSessions meId={c.me.id} />,
   'teacher:tasks:queue': () => <ReviewQueue />,
   'teacher:tasks:jeopardy': c => <Jeopardy me={c.me} />,
+  'teacher:tasks:summative': c => <ExamsHub me={c.me} />,
+  'teacher:settings:focus': () => <FocusRules />,
   'teacher:lessons:courses': c => <CoursesView me={c.me} />,
   'teacher:lessons:modules': c => <ModulesView me={c.me} />,
   'teacher:lessons:schedule': c => <ScheduleView me={c.me} />,
@@ -81,7 +85,7 @@ const VIEWS: Record<string, (c: Ctx) => React.ReactNode> = {
   'student:rooms:requests': c => <RequestsView me={c.me} />,
   'student:rooms:wishlist': c => <WishlistView me={c.me} />,
   'student:contests:catalog': c => <ContestCatalog me={c.me} role="student" />,
-  'student:grades:feedback': () => <StudentFeedback />,
+  'student:grades:all': () => <StudentGrades />,
   'student:vocab:mine': c => <StudentVocab me={c.me} />,
   'student:vocab:cards': c => <StudentCards me={c.me} />,
   'student:vocab:test': c => <StudentQuiz me={c.me} />,

@@ -163,12 +163,45 @@ export function StudentCourses() {
         </section>))}
     </div>
   );
-  return !data?.length ? <EmptyState text="Мұғалім әзірге ешқандай курсты ашпаған. Ол ашқанда осында көрінеді." /> : (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{data.map(c => (
-      <button key={c.id} type="button" onClick={() => setCid(c.id)} aria-label={`Ашу: ${c.title}`} className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface text-left hover:border-accent/50">
-        <div className="h-28 w-full shrink-0 bg-accent-soft">{c.cover_url ? <img src={c.cover_url} alt="" className="h-full w-full object-cover" /> : <div aria-hidden="true" className="grid h-full w-full place-items-center text-on-accent-soft"><GraduationCap size={40} strokeWidth={1.5} /></div>}</div>
-        <div className="space-y-1 p-3"><h3 className="line-clamp-2 font-semibold leading-tight">{c.title}</h3><p className="text-xs text-text-secondary">{[c.subject, c.grade && `${c.grade}-сынып`].filter(Boolean).join(' · ')}</p><p className="text-xs text-text-muted">{c.modules.length} модуль · {c.modules.reduce((a, m) => a + m.lessons.length, 0)} дәріс</p></div>
-      </button>))}</div>
+  if (!data?.length) return <EmptyState text="Мұғалім әзірге ешқандай курсты ашпаған. Ол ашқанда осында көрінеді." />;
+  // progress of a course: lectures the class has had / all lectures (exams aside); the next one = the first opened lecture whose practice is not finished
+  const lect = (c: C) => c.modules.flatMap(m => m.lessons).filter(l => !l.exam);
+  const full = (l: L) => { const p = prog.data?.[l.id]; return !!p && p.total > 0 && p.done >= p.total; };
+  const next = data.flatMap(c => lect(c).filter(l => l.open !== false && l.n > 0 && !full(l)).map(l => ({ c, l })))[0];
+  const exam = data.flatMap(c => c.modules.flatMap(m => m.lessons).filter(l => l.exam && l.open && !l.done).map(l => ({ c, l })))[0];
+  return (
+    <div className="space-y-4">
+      {exam && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-warning/40 bg-warning-soft p-4">
+          <ClipboardCheck size={22} aria-hidden="true" className="shrink-0 text-warning" />
+          <p className="min-w-0 flex-1 font-semibold">Ашық БЖБ: {exam.l.title} <span className="font-normal text-text-secondary">· {exam.c.title}</span></p>
+          <button type="button" onClick={() => { window.location.hash = 'exam-take/' + exam.l.id; }} className="min-h-[40px] rounded-lg bg-accent px-3.5 text-sm font-semibold text-on-accent cursor-pointer">Тапсыру</button>
+        </div>)}
+      {next && (
+        <div className="flex flex-wrap items-center gap-5 rounded-2xl bg-accent p-5 text-on-accent">
+          <div className="min-w-0 flex-1 basis-64">
+            <p className="text-xs font-bold uppercase tracking-wider opacity-80">Келесі сабақ</p>
+            <p className="mt-1 text-xl font-extrabold break-words">{next.l.title}</p>
+            <p className="text-sm opacity-90">{next.c.title}{prog.data?.[next.l.id]?.total ? ` · жаттығу ${prog.data[next.l.id].done}/${prog.data[next.l.id].total}` : ''}</p>
+          </div>
+          <button type="button" onClick={() => read(next.c.id, next.l.id)} className="min-h-[44px] rounded-xl bg-surface px-5 font-bold text-on-accent-soft cursor-pointer hover:opacity-90">Жалғастыру</button>
+        </div>)}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{data.map(c => {
+        const ls = lect(c), had = ls.filter(l => l.open !== false).length, p = ls.length ? Math.round((had / ls.length) * 100) : 0;
+        return (
+          <button key={c.id} type="button" onClick={() => setCid(c.id)} aria-label={`Ашу: ${c.title}`} className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface text-left hover:border-accent/50">
+            <div className="h-28 w-full shrink-0 bg-accent-soft">{c.cover_url ? <img src={c.cover_url} alt="" className="h-full w-full object-cover" /> : <div aria-hidden="true" className="grid h-full w-full place-items-center text-on-accent-soft"><GraduationCap size={40} strokeWidth={1.5} /></div>}</div>
+            <div className="flex flex-1 flex-col gap-2 p-3">
+              <h3 className="line-clamp-2 font-semibold leading-tight">{c.title}</h3>
+              <p className="text-xs text-text-secondary">{[c.subject, c.grade && `${c.grade}-сынып`].filter(Boolean).join(' · ')}</p>
+              <div className="mt-auto space-y-1">
+                <span className="block h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label="Өтілген дәрістер" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100}><span className="block h-full rounded-full bg-accent" style={{ width: `${p}%` }} /></span>
+                <p className="text-xs text-text-muted">{had} / {ls.length} дәріс өтілді · {c.modules.length} модуль</p>
+              </div>
+            </div>
+          </button>);
+      })}</div>
+    </div>
   );
 }
 

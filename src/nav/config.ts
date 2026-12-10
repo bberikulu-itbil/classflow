@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Award, BookOpen, ClipboardCheck, Gamepad2, DoorOpen, House, Inbox, Layers, NotebookText, Presentation, Send, ShoppingCart, SlidersHorizontal, Trophy } from 'lucide-react';
+import { Award, BookOpen, ClipboardCheck, Gamepad2, DoorOpen, GraduationCap, House, Inbox, Layers, NotebookText, Presentation, Send, ShoppingCart, SlidersHorizontal, Trophy } from 'lucide-react';
 
 export type Role = 'teacher' | 'student';
 
@@ -29,6 +29,7 @@ export const TEACHER: Section[] = [
     { key: 'assigned', label: 'Күнделікті тапсырмалар', icon: Send, to: 'assign' },
     { key: 'jeopardy', label: 'Jeopardy', icon: Gamepad2, to: 'tasks/jeopardy' },
     { key: 'queue', label: 'Тексеру кезегі', icon: Inbox, to: 'tasks/queue' },
+    { key: 'summative', label: 'БЖБ / ТЖБ', icon: GraduationCap, to: 'tasks/summative' },
   ] },
   { key: 'contests', label: 'Сайыстар', icon: Trophy, routes: ['contests', 'contest'], subs: [
     { key: 'catalog', label: 'Сайыстар каталогы', icon: Trophy, to: 'contests/catalog', also: ['contest'] },
@@ -51,6 +52,7 @@ export const TEACHER: Section[] = [
   ] },
   { key: 'settings', label: 'Профиль және баптаулар', icon: SlidersHorizontal, routes: ['settings', 'profile'], hidden: true, subs: [
     { key: 'profile', label: 'Профиль және аккаунт', to: 'settings/profile' },
+    { key: 'focus', label: 'Focus ережелері', to: 'settings/focus' },
   ] },
 ];
 
@@ -64,7 +66,7 @@ export const STUDENT: Section[] = [
     { key: 'catalog', label: 'Каталог', icon: Trophy, to: 'contests/catalog' },
   ] },
   { key: 'grades', label: 'Бағаларым', icon: Award, routes: ['grades'], subs: [
-    { key: 'feedback', label: 'Мұғалім пікірлері', to: 'grades/feedback' },
+    { key: 'all', label: 'Бағаларым', to: 'grades/all' },
   ] },
   { key: 'vocab', label: 'Сөздігім', icon: BookOpen, routes: ['vocab'], subs: [
     { key: 'mine', label: 'Терминдерім', to: 'vocab/mine' },

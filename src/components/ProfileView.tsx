@@ -8,14 +8,12 @@ import { ROLE_NAMES } from '../nav/config';
 import { Button, Card, Field, inputCls } from '../ui';
 import { DEFAULT_PREFS, getPrefs, quartersError, resetPrefs, setPrefs } from '../prefs';
 import type { Prefs, Span } from '../prefs';
-import { RULE_DEFS } from '../views/rules';
 import { InstallCard } from '../ui/InstallCard';
 
 // <input type="date"> needs a year; the stored value is only month-day, so any non-leap year works.
 const toDate = (md: string) => (md ? `${+md.slice(0, 2) >= 9 ? 2001 : 2002}-${md}` : '');
 const Msg = ({ m }: { m: { t: string; bad?: boolean } | null }) => (m ? <p role={m.bad ? 'alert' : 'status'} className={'text-sm ' + (m.bad ? 'text-danger' : 'text-success')}>{m.t}</p> : null);
 
-const RULE_LIST = RULE_DEFS.map(r => [r.key, r.name, r.icon] as const);
 
 /** Teaching defaults: the quarter calendar (drives the quarter filters and the schedule) and two start values. Stored on this device. */
 function TeachingSettings() {
@@ -31,7 +29,6 @@ function TeachingSettings() {
     sb.rpc('cf_save_my_prefs', { p_prefs: getPrefs() }).then(({ error }) => setMsg(error ? { t: 'Осы құрылғыда сақталды, аккаунтқа сақталмады: ' + error.message, bad: true } : { t: 'Баптаулар сақталды: енді кез келген құрылғыда бірдей' }));
   };
   const reset = () => { resetPrefs(); setP(DEFAULT_PREFS); setMsg({ t: 'Әдепкі мәндер қайтарылды. Аккаунтқа жазу үшін «Сақтау» басыңыз' }); };
-  const rule = (k: keyof Prefs['rules']) => { setMsg(null); setP(o => ({ ...o, rules: { ...o.rules, [k]: !o.rules[k] } })); };
   return (
     <Card className="space-y-4">
       <div>
@@ -52,17 +49,7 @@ function TeachingSettings() {
         <Field label="Сабақты бастағандағы топ саны (1–8)">{id => <input id={id} inputMode="numeric" className={inputCls} value={Number.isNaN(p.groups) ? '' : p.groups} onChange={e => num('groups', e.target.value)} />}</Field>
         <Field label="ҚБ бағанының ең жоғары ұпайы (1–100)">{id => <input id={id} inputMode="numeric" className={inputCls} value={Number.isNaN(p.kbMax) ? '' : p.kbMax} onChange={e => num('kbMax', e.target.value)} />}</Field>
       </div>
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold">Жаңа сабақтың әдепкі ережелері</h3>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {RULE_LIST.map(([k, name, Icon]) => { const on = p.rules[k]; return (
-            <button key={k} type="button" role="switch" aria-checked={on} onClick={() => rule(k)} className={`flex min-h-[52px] items-center gap-3 rounded-xl border px-3 text-left ${on ? 'border-success/40 bg-success-soft' : 'border-border bg-surface hover:bg-surface-2'}`}>
-              <span aria-hidden="true" className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${on ? 'bg-success text-white' : 'bg-surface-2 text-text-secondary'}`}><Icon size={16} /></span>
-              <span className="flex-1 text-sm font-semibold">{name}</span>
-              <span aria-hidden="true" className={`flex h-6 w-11 shrink-0 items-center rounded-full px-0.5 ${on ? 'justify-end bg-success' : 'justify-start bg-text-muted'}`}><span className="h-5 w-5 rounded-full bg-white" /></span>
-            </button>); })}
-        </div>
-      </div>
+      <a href="#settings/focus" className="flex min-h-[52px] items-center justify-between gap-3 rounded-xl border border-border px-3 text-sm font-semibold hover:bg-surface-2"><span>Жаңа сабақтың ережелері</span><span className="text-accent">Focus ережелері →</span></a>
       <Field label="Жаңа емтиханның уақыты, мин (5–240)">{id => <input id={id} inputMode="numeric" className={inputCls} value={Number.isNaN(p.examMin) ? '' : p.examMin} onChange={e => { setMsg(null); setP(o => ({ ...o, examMin: e.target.value === '' ? NaN : Number(e.target.value) })); }} />}</Field>
       <Msg m={msg} />
       <div className="flex flex-wrap gap-2"><Button onClick={save}>Баптауларды сақтау</Button><Button variant="secondary" onClick={reset}>Әдепкіге қайтару</Button></div>
