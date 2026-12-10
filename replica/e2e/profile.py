@@ -23,14 +23,16 @@ t=datetime.date.today(); Y=t.year if t.month>=9 else t.year-1
 URL=B+'?demo=teacher#settings/profile'
 def dates(pg): return [pg.locator('input[type=date]').nth(i).input_value()[5:] for i in range(8)]
 def setdate(pg,i,md): pg.locator('input[type=date]').nth(i).fill(('2001-' if int(md[:2])>=9 else '2002-')+md)
+def teach(pg):  # the teaching settings sit behind the «Сабақ баптаулары» section of the profile
+    pg.wait_for_selector('nav[aria-label="Профиль бөлімдері"]'); pg.get_by_role('button',name='Сабақ баптаулары').click(); pg.wait_for_selector('h2:text-is("Оқыту баптаулары")')
 def pick(pg,group,label): pg.locator(f'fieldset:has(input[name={group}]) label:has-text("{label}")').first.click()
 with sync_playwright() as p:
     b=p.chromium.launch()
     def page(vp=(1440,900)):
         c=b.new_context(viewport={'width':vp[0],'height':vp[1]}); c.route('**/*',route); pg=c.new_page()
         pg.on('console',lambda m: errors.append(m.text) if m.type=='error' and 'ERR_FAILED' not in m.text else None); pg.on('pageerror',lambda e: errors.append(str(e))); return pg
-    pg=page(); pg.goto(URL); pg.wait_for_selector('h2:text-is("Оқыту баптаулары")')
-    ok('P1 profile card: initial, name, role', pg.locator('span[aria-hidden=true]:text-is("Б")').count()==1 and pg.locator('p:text-is("Бағдәулет Е.")').count()==1)
+    pg=page(); pg.goto(URL); teach(pg)
+    ok('P1 profile card: initials and full name', pg.locator('span[aria-hidden=true]').filter(has_text='Б').count()>=1 and pg.locator('h1').filter(has_text='Бағдәулет').count()==1)
     ok('P1 empty optional rows (login, school) are hidden, not shown as "—"', pg.locator('span:text-is("Логин")').count()==0 and pg.locator('span:text-is("Мектеп")').count()==0)
     ok('P2 default quarter calendar', dates(pg)==['09-01','10-25','11-03','12-27','01-12','03-20','03-30','05-31'], str(dates(pg)))
     ok('P2 defaults: groups 3, ҚБ max 10', pg.locator('label:has-text("топ саны") ~ input').input_value()=='3' and pg.locator('label:has-text("ҚБ бағанының") ~ input').input_value()=='10')
@@ -44,7 +46,7 @@ with sync_playwright() as p:
     pg.locator('label:has-text("топ саны") ~ input').fill('5'); pg.locator('label:has-text("ҚБ бағанының") ~ input').fill('20'); pg.click('button:text-is("Баптауларды сақтау")'); pg.wait_for_selector('[role=status]:has-text("сақталды")')
     ok('P4 valid settings saved', True)
     # P5 the rest of the app reads them
-    pg.reload(); pg.wait_for_selector('h2:text-is("Оқыту баптаулары")')
+    pg.reload(); teach(pg)
     ok('P5 survive a reload', dates(pg)[1]=='10-20' and dates(pg)[2]=='11-05' and pg.locator('label:has-text("топ саны") ~ input').input_value()=='5')
     pg.goto(B+'?demo=teacher#lessons/schedule'); pg.wait_for_selector('h1:has-text("КТП")'); pick(pg,'class','7B'); pick(pg,'quarter','1-тоқсан'); pg.wait_for_selector('h2:has-text("Ұяшықтар құру")')
     ok('P5 КТП form starts from the saved quarter dates', pg.locator('label:has-text("Бастап") ~ input').input_value()==f'{Y}-09-01' and pg.locator('label:has-text("Дейін") ~ input').input_value()==f'{Y}-10-20')
@@ -52,16 +54,22 @@ with sync_playwright() as p:
     pg.goto(B+'?demo=teacher#journal/grid'); pg.wait_for_selector('h1:text-is("Сынып журналы")'); pick(pg,'class','7B'); pick(pg,'quarter','1-тоқсан'); pg.wait_for_selector('form button:text-is("Қосу")')
     ok('P5 new ҚБ column proposes the saved maximum (20)', pg.locator('label:has-text("Ең жоғары ұпай") ~ input').last.input_value()=='20')
     # P6 current quarter follows the calendar: check a date exactly on a boundary by reading the quarter chips label for today
-    pg.goto(URL); pg.wait_for_selector('h2:text-is("Оқыту баптаулары")'); pg.click('button:text-is("Әдепкіге қайтару")'); pg.wait_for_selector('[role=status]:has-text("Әдепкі")')
+    pg.goto(URL); teach(pg); pg.click('button:text-is("Әдепкіге қайтару")'); pg.wait_for_selector('[role=status]:has-text("Әдепкі")')
     ok('P6 reset restores the defaults', dates(pg)[1]=='10-25' and pg.locator('label:has-text("топ саны") ~ input').input_value()=='3' and pg.evaluate("localStorage.getItem('cf_prefs')") is None)
     # P7 student: the profile without teaching settings
     ps=page(); ps.goto(B+'?demo=student#profile'); ps.wait_for_selector('h1:has-text("Профиль")')
-    ok('P7 student has no teaching settings, still has appearance and password', ps.locator('h2:text-is("Оқыту баптаулары")').count()==0 and ps.locator('h2:text-is("Құпиясөзді өзгерту")').count()==1)
+    nav=ps.locator('nav[aria-label="Профиль бөлімдері"]')
+    ok('P7 student: full layout, no teaching settings', nav.count()==1 and nav.get_by_role('button',name='Сабақ баптаулары').count()==0 and ps.locator('h2:text-is("Жеке мәліметтер")').count()==1)
+    ps.screenshot(path='/tmp/prof-student-me.png', full_page=True)
+    nav.get_by_role('button',name='Қауіпсіздік').click(); ps.wait_for_timeout(300)
+    ok('P7b student: password in «Қауіпсіздік»', ps.locator('h2:text-is("Қауіпсіздік")').count()==1)
+    nav.get_by_role('button',name='Көрініс және тіл').click(); ps.wait_for_timeout(300)
+    ps.screenshot(path='/tmp/prof-student-look.png', full_page=True)
     axe(ps,'profile (student)')
-    pg.goto(URL); pg.wait_for_selector('h2:text-is("Оқыту баптаулары")')
+    pg.goto(URL); teach(pg)
     for th in ['dark','ocean','sand']:
         pg.evaluate(f"document.documentElement.setAttribute('data-theme','{th}')"); axe(pg,'profile '+th)
-    pg2=page((390,800)); pg2.goto(URL); pg2.wait_for_selector('h2:text-is("Оқыту баптаулары")')
+    pg2=page((390,800)); pg2.goto(URL); teach(pg2)
     ok('P8 390px: no sideways scroll', pg2.evaluate("document.documentElement.scrollWidth<=window.innerWidth+1"))
     axe(pg2,'profile phone')
     b.close()

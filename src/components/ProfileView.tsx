@@ -189,7 +189,22 @@ const Look = () => (
   </div>
 );
 
-/** Profile page: a header (photo, name, roles, numbers) and sections — Профиль, Сабақ баптаулары, Көрініс және тіл, Қауіпсіздік. Students get a short one-column page. */
+/** A student's own data: read-only, names are fixed by the school. */
+function StudentMe({ me, info }: { me: any; info: { school: string; login: string; cls: string } }) {
+  const w = (me.full_name || '').trim().split(/\s+/);
+  const rows: [string, string][] = [['Тегі', w[0] || ''], ['Аты', w[1] || ''], ['Әкесінің аты', w.slice(2).join(' ')], ['Сынып', info.cls], ['Логин', info.login], ['Мектеп', info.school]];
+  return (
+    <Card className="space-y-4">
+      <h2 className="text-lg font-bold">Жеке мәліметтер</h2>
+      <dl className="grid gap-3 sm:grid-cols-3">
+        {rows.filter(([, v]) => v).map(([k, v]) => <div key={k} className="rounded-xl bg-surface-2 px-3.5 py-2.5"><dt className="text-xs font-semibold text-text-muted">{k}</dt><dd className="break-words font-semibold">{v}</dd></div>)}
+      </dl>
+      <p className="text-sm text-text-secondary">Аты-жөнің не сыныбың қате болса, сынып жетекшіңе айт. Құпия сөзді «Қауіпсіздік» бөлімінде ауыстырасың.</p>
+    </Card>
+  );
+}
+
+/** Profile page: a header (photo, name, roles, numbers) and sections — Профиль, Сабақ баптаулары, Көрініс және тіл, Қауіпсіздік. Students get the same layout without «Сабақ баптаулары», with their own numbers and read-only data. */
 export function ProfileCard({ me, onLogout }: { me: any; onLogout: () => void }) {
   const staff = me.role !== 'student';
   const [tab, setTab] = useState<'me' | 'teach' | 'look' | 'safe'>('me');
@@ -215,12 +230,23 @@ export function ProfileCard({ me, onLogout }: { me: any; onLogout: () => void })
           sb.from('cf_timetable').select('class_id').eq('owner_id', me.id).then((r: any) => new Set((r.data || []).map((x: any) => x.class_id).filter(Boolean)).size, () => '—'),
         ]);
         stats = [['Өткен сабақ', ses], ['Курс', crs], ['Сынып', tt], ['ҚМЖ дайын', kmj]];
+      } else {
+        // RLS lets a student read only their own participations, submissions and the scores of their sessions
+        const rows = (q: any) => q.then((r: any) => r.data || [], () => []);
+        const [ses, subs, pts] = await Promise.all([
+          sb.from('cf_participants').select('session_id', { count: 'exact', head: true }).eq('student_id', me.id).then((r: any) => r.count ?? '—', () => '—'),
+          rows(sb.from('cf_submissions').select('is_correct').eq('student_id', me.id)),
+          rows(sb.from('cf_scores').select('points').eq('student_id', me.id)),
+        ]);
+        const graded = subs.filter((x: any) => x.is_correct !== null);
+        stats = [['Сабақ', ses], ['Жауап', subs.length], ['Дұрыс', graded.length ? Math.round(100 * graded.filter((x: any) => x.is_correct).length / graded.length) + '%' : '—'], ['Ұпай', pts.reduce((t: number, x: any) => t + (+x.points || 0), 0)]];
       }
       setInfo({ school: sc?.data?.name || '', login: e.endsWith('@' + CF.emailDomain) ? e.split('@')[0] : e, cls: cls?.data?.name || '', homeroom: (home?.data || []).map((x: any) => x.name), stats });
     })();
   }, [me.id]);
 
-  const NAV: [typeof tab, string, typeof UserRound][] = [['me', 'Профиль', UserRound], ['teach', 'Сабақ баптаулары', CalendarDays], ['look', 'Көрініс және тіл', Palette], ['safe', 'Қауіпсіздік', ShieldCheck]];
+  const NAV = ([['me', 'Профиль', UserRound], ['teach', 'Сабақ баптаулары', CalendarDays], ['look', 'Көрініс және тіл', Palette], ['safe', 'Қауіпсіздік', ShieldCheck]] as [typeof tab, string, typeof UserRound][])
+    .filter(([k]) => staff || k !== 'teach');
   const logout = async () => { await sb.auth.signOut(); onLogout(); window.location.hash = ''; };
   const subjects = String(me.subject || '').split(',').map((x: string) => x.trim()).filter(Boolean);
 
@@ -247,16 +273,6 @@ export function ProfileCard({ me, onLogout }: { me: any; onLogout: () => void })
     </Card>
   );
 
-  if (!staff) return (
-    <div className="max-w-2xl space-y-4">
-      {header}
-      <Look />
-      <Security onLogout={onLogout} />
-      <p className="text-center text-sm text-text-secondary">Аты-жөнің қате болса, сынып жетекшіңе айт.</p>
-      <Button variant="danger" onClick={logout}><LogOut size={16} aria-hidden="true" />Шығу</Button>
-    </div>
-  );
-
   return (
     <div className="max-w-6xl space-y-4">
       {header}
@@ -270,7 +286,7 @@ export function ProfileCard({ me, onLogout }: { me: any; onLogout: () => void })
           <button type="button" onClick={logout} className="flex min-h-[46px] w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm font-bold text-danger hover:bg-danger-soft"><LogOut size={18} aria-hidden="true" />Шығу</button>
         </nav>
         <div className="min-w-0 flex-[999_1_520px]">
-          {tab === 'me' && <MeSection me={me} />}
+          {tab === 'me' && (staff ? <MeSection me={me} /> : <StudentMe me={me} info={info} />)}
           {tab === 'teach' && <TeachingSettings />}
           {tab === 'look' && <Look />}
           {tab === 'safe' && <Security onLogout={onLogout} />}
