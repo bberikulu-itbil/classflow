@@ -26,6 +26,10 @@ export function SimPct({ w, lang }: { w: any; lang: Lang }) {
   const tab = (m: 'share' | 'part', label: string) => <button type="button" onClick={() => { setMode(m); setSlip(false); p.reset(); }} aria-pressed={mode === m}
     className={`${BTN} ${mode === m ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}>{label}</button>;
   const full = Math.max(0, Math.min(100, pct));
+  const res = mode === 'share' ? 'B4' : 'B3', REF: Record<string, string> = { B2: '#2563EB', B3: '#DC2626' };
+  const rows: [number, string, string, string?][] = mode === 'share'
+    ? [[2, t('Барлығы', 'Всего', 'Whole'), whole, REF.B2], [3, t('Бөлігі', 'Часть', 'Part'), part, REF.B3], [4, t('Үлесі', 'Доля', 'Share'), p.n >= 3 && ok ? shown : p.n >= 2 && ok ? fmt(stored) : '?']]
+    : [[2, t('Барлығы', 'Всего', 'Whole'), whole, REF.B2], [3, `${pp || 0}%-${t('ы', '', '')}`.replace(/-$/, ''), p.n >= 2 && ok ? shown : '?']];
 
   return (
     <div className="space-y-3">
@@ -41,20 +45,39 @@ export function SimPct({ w, lang }: { w: any; lang: Lang }) {
         </div>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="min-w-0 space-y-3">
+          {/* the same look as the lesson spreadsheet: name box, fx bar with coloured references, the cells they point at */}
+          <div data-testid="pct-fx" className="flex items-stretch overflow-hidden rounded-xl border border-slate-700 bg-slate-950 font-mono">
+            <span className="border-r border-slate-700 px-3 py-2 font-bold text-emerald-300">{res}</span>
+            <span className="px-2 py-2 italic text-slate-400">fx</span>
+            <span className="py-2 pr-3 text-lg font-bold">{formula.split(/(B\d)/).map((x, i) => <span key={i} style={/^B\d$/.test(x) ? { color: REF[x] } : undefined}>{x}</span>)}</span>
+          </div>
+          <table className="w-full border-collapse overflow-hidden rounded-xl font-mono text-base">
+            <thead><tr className="bg-slate-800 text-xs text-slate-400"><th className="w-10 py-1" /><th className="py-1 font-semibold">A</th><th className="w-1/3 py-1 font-semibold">B</th></tr></thead>
+            <tbody>{rows.map(([n, label, val, ref]) => (
+              <tr key={n} className="border-t border-slate-700">
+                <th className={`bg-slate-800 px-2 py-2 text-center text-xs ${`B${n}` === res ? 'text-emerald-300' : 'text-slate-400'}`}>{n}</th>
+                <td className="border-r border-slate-700 px-3 py-2 font-sans">{label}</td>
+                <td className="px-3 py-2 text-right font-bold" style={ref ? { boxShadow: `inset 0 0 0 2px ${ref}` } : `B${n}` === res && p.n >= 2 ? { boxShadow: 'inset 0 0 0 2px var(--color-success)', color: 'var(--color-success)' } : undefined}>{val}</td>
+              </tr>))}</tbody>
+          </table>
+          <div role="img" aria-label={t(`100 шаршының ${fmt(full, 2)}-ы боялған`, `Закрашено ${fmt(full, 2)} из 100 клеток`, `${fmt(full, 2)} of 100 squares filled`)}
+            className="grid w-60 max-w-full grid-cols-10 gap-0.5 rounded-xl border border-slate-600 bg-slate-950 p-2">
+            {Array.from({ length: 100 }, (_, i) => { const f = p.n >= 3 ? Math.max(0, Math.min(1, full - i)) : 0;
+              return <span key={i} className="aspect-square rounded-[3px] bg-slate-800" style={f ? { background: `linear-gradient(90deg, ${slip ? '#E11D48' : '#10B981'} ${f * 100}%, var(--color-surface-2) ${f * 100}%)` } : undefined} />; })}
+          </div>
+        </div>
         <ol className="space-y-2">
           {[[t('Формула', 'Формула', 'Formula'), <><span className="text-amber-300">{formula}</span> <span className="text-slate-400">→ {subst}</span></>],
             [t('Ұяшықта сақталған мән', 'Значение в ячейке', 'Value stored in the cell'), <span className="text-blue-400">{ok ? fmt(stored) : '—'}</span>],
             [mode === 'share' ? t('Percent пішімі', 'Формат Percent', 'Percent format') : t('Нәтиже', 'Результат', 'Result'), <span className={slip ? 'text-red-300' : 'text-emerald-300'}>{ok ? shown : '—'}</span>]]
-            .map(([h, v], i) => <li key={i} className={`rounded-xl border px-4 py-3 transition ${p.n > i ? 'border-slate-500 bg-slate-900' : 'border-dashed border-slate-700 bg-transparent opacity-40'}`}>
-              <div className="text-xs font-bold uppercase tracking-wide text-slate-400">{i + 1}. {h}</div>
-              <div className="font-mono text-2xl font-black">{p.n > i ? v : '…'}</div></li>)}
+            .map(([h, v], i) => { const done = p.n > i, now = p.n === i + 1;
+              return <li key={i} className={`flex gap-3 rounded-xl px-4 py-3 transition ${now ? 'bg-blue-700 ring-2 ring-blue-400' : done ? 'bg-slate-800' : 'border border-dashed border-slate-700 opacity-50'}`}>
+                <span aria-hidden="true" className={`grid h-8 w-8 shrink-0 place-items-center rounded-full font-black ${now ? 'bg-blue-400 text-on-accent' : done ? 'bg-emerald-950 text-emerald-300' : 'bg-slate-800 text-slate-400'}`}>{done && !now ? '✓' : i + 1}</span>
+                <div className="min-w-0"><div className="text-xs font-bold uppercase tracking-wide text-slate-400">{h}</div>
+                  <div className="font-mono text-2xl font-black">{done ? v : '…'}</div></div></li>; })}
         </ol>
-        <div role="img" aria-label={t(`100 шаршының ${fmt(full, 2)}-ы боялған`, `Закрашено ${fmt(full, 2)} из 100 клеток`, `${fmt(full, 2)} of 100 squares filled`)}
-          className="grid w-60 max-w-full grid-cols-10 gap-0.5 self-start rounded-xl border border-slate-600 bg-slate-950 p-2">
-          {Array.from({ length: 100 }, (_, i) => { const f = p.n >= 3 ? Math.max(0, Math.min(1, full - i)) : 0;
-            return <span key={i} className="aspect-square rounded-[3px] bg-slate-800" style={f ? { background: `linear-gradient(90deg, ${slip ? '#E11D48' : '#10B981'} ${f * 100}%, var(--color-surface-2) ${f * 100}%)` } : undefined} />; })}
-        </div>
       </div>
 
       <Controls p={p} max={3} lang={lang} />

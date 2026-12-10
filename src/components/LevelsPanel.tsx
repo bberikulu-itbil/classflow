@@ -65,18 +65,30 @@ export function LevelsPanel({ slide, tasks, subs, pair, uid, lang, onSubmit, rea
   return (
     <section data-testid="levels-panel" className="w-full space-y-3">
       {pair && (
-        <div data-testid="pair-banner" className="rounded-2xl border border-fuchsia-400/50 bg-fuchsia-500/10 p-3 text-fuchsia-100">
+        <div data-testid="pair-banner" className="rounded-2xl border border-accent bg-accent-soft p-3 text-on-accent-soft">
           <b>👥 {t.pair}: {pair.host_name} + {pair.partner_name}</b>
           <div className="text-sm">{isPartner ? t.partner : t.both}</div>
         </div>
       )}
+      {/* design: stepper L1..Ln — ✓ done, current highlighted, 🔒 locked */}
+      <ol data-testid="levels-stepper" className="flex items-center gap-1" aria-label={t.title}>
+        {levels.map((l, i) => {
+          const no = lvNo(l, i), ok = done(l, i), lock = i > 0 && !done(levels[i - 1], i - 1);
+          return (
+            <li key={no} className="flex flex-1 items-center gap-1 last:flex-none">
+              <span aria-current={!ok && !lock ? 'step' : undefined} className={`grid h-8 min-w-8 place-items-center rounded-full px-2 text-sm font-black ${ok ? 'bg-success text-on-accent' : lock ? 'border-2 border-dashed border-border text-text-muted' : 'bg-accent text-on-accent ring-2 ring-accent-soft'}`}>{ok ? '✓' : lock ? '🔒' : `L${no}`}</span>
+              {i < levels.length - 1 && <span className={`h-0.5 flex-1 rounded ${ok ? 'bg-success' : 'bg-border'}`} />}
+            </li>
+          );
+        })}
+      </ol>
       {levels.map((l, i) => {
         const no = lvNo(l, i);
         const locked = i > 0 && !done(levels[i - 1], i - 1);
         return (
-          <div key={no} data-testid={`level-${no}`} data-locked={locked} className={`rounded-2xl border p-3 ${locked ? 'border-slate-700 bg-slate-900/60 opacity-70' : 'border-amber-400/40 bg-slate-900'}`}>
+          <div key={no} data-testid={`level-${no}`} data-locked={locked} className={`rounded-2xl border p-3 ${locked ? 'border-border bg-surface opacity-70' : 'border-accent bg-surface'}`}>
             <div className="flex items-center gap-2 font-black text-lg">
-              <span className="rounded-lg bg-amber-500/20 px-2 py-0.5 text-amber-300">L{no}</span>
+              <span className="rounded-lg bg-accent-soft px-2 py-0.5 text-on-accent-soft">L{no}</span>
               {l.title && <span>{l.title}</span>}
               <span className="ml-auto text-sm font-semibold text-slate-400">{l.points} ⭐{done(l, i) ? ' · ✓' : locked ? ' · 🔒' : ''}</span>
             </div>
@@ -88,12 +100,12 @@ export function LevelsPanel({ slide, tasks, subs, pair, uid, lang, onSubmit, rea
                   const cell: string | undefined = readCell && variant?.cell ? String(variant.cell) : undefined, cellNow = cell ? cellAnswer(readCell!(cell)) : '';
                   const open = task?.status === 'open', manual = sub && sub.is_correct == null;
                   return (
-                    <div key={v} data-testid={`task-${no}${v}`} className="rounded-xl bg-slate-800 p-3 space-y-2">
-                      {(!!pair || (l.variants || []).length > 1) && <div className="text-xs font-bold uppercase tracking-wide text-fuchsia-300">{v} {t.variant}</div>}
+                    <div key={v} data-testid={`task-${no}${v}`} className="rounded-xl border border-border bg-bg p-3 space-y-2">
+                      {(!!pair || (l.variants || []).length > 1) && <div className="text-xs font-bold uppercase tracking-wide text-accent">{v} {t.variant}</div>}
                       <p className="whitespace-pre-wrap">{prompt}</p>
-                      {sub?.is_correct === true && <div className="font-bold text-emerald-400">✓ {t.ok}{sub.points != null ? ` · ${sub.points}/${task?.points}` : ''}</div>}
-                      {sub?.is_correct === false && <div className="font-bold text-red-400">✗ {t.bad}</div>}
-                      {manual && <div className="font-bold text-amber-300">⏳ {t.wait}</div>}
+                      {sub?.is_correct === true && <div className="font-bold text-success">✓ {t.ok}{sub.points != null ? ` · ${sub.points}/${task?.points}` : ''}</div>}
+                      {sub?.is_correct === false && <div className="font-bold text-danger">✗ {t.bad}</div>}
+                      {manual && <div className="font-bold text-warning">⏳ {t.wait}</div>}
                       {sub?.feedback && <div className="text-sm text-slate-300">{sub.feedback}</div>}
                       {!task ? <p className="text-sm text-slate-500">{t.notOpen}</p>
                         : !open ? <p className="text-sm text-slate-400">⏹ {t.closed}{task.reveal?.answer?.accept ? ` · ${t.right}: ${task.reveal.answer.accept.join(' / ')}` : ''}</p>

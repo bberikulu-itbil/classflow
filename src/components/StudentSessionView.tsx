@@ -52,6 +52,7 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
   const [newDef, setNewDef] = useState('');
 
   const [shortAnswer, setShortAnswer] = useState('');
+  const [quizPick, setQuizPick] = useState<{ task: string; i: number } | null>(null);
   const [sqlRes, setSqlRes] = useState<SqlResult | null>(null); // the last successful run of the SQL task on the screen
   useEffect(() => { setSqlRes(null); }, [currentSlideData?.index]);
   const ideCacheRef = useRef<{ [idx: number]: any }>({});
@@ -444,6 +445,12 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
                       <img src={slide.picture} alt={slide.pictureAlt || slide.title || ''} className="h-auto w-full rounded-xl" />
                     </figure>
                   )}
+                  {hasCrit && slide.sheet && <CriteriaPanel
+                      criteria={slide.criteria as Criterion[]} lang={lang} sub={mySub} maxPoints={(slide.criteria as Criterion[]).reduce((n, c) => n + (c.points ?? 1), 0)}
+                      open={task?.status === 'open' && task.kind === 'sheet'} notOpen={!task || task.kind !== 'sheet'} closed={!!task && task.kind === 'sheet' && task.status !== 'open'}
+                      live={c => (c.look ? sheetApi.current?.look(c.cell, c.look) ?? '0' : cellAnswer(sheetApi.current?.get(c.cell) ?? ''))}
+                      onSend={() => submitAnswer(criteriaAnswer(slide.criteria as Criterion[], c => cellAnswer(sheetApi.current?.get(c) ?? ''), c => sheetApi.current?.raw(c) ?? '', (c, k) => sheetApi.current?.look(c, k) ?? '0'))}
+                    />}
                   {slide.sql && <Suspense fallback={null}><SqlBox key={`${sid}:${currentSlideData.index}`} cfg={slide.sql} lang={lang} storageKey={`cf-sql:${me.id}:${sid}:${currentSlideData.index}`} onResult={setSqlRes} /></Suspense>}
                   {hasLevels && <LevelsPanel slide={slide} tasks={lvTasks} subs={lvSubs} pair={pair} uid={me.id} lang={lang} onSubmit={submitLevel} readCell={slide.sheet ? (l => sheetApi.current?.get(l) ?? '') : undefined} />}
                 </div>
@@ -451,12 +458,6 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
                   <div className="min-w-0 space-y-3 lg:sticky lg:top-2">
                     {slide.picture && <div className="px-1 text-sm font-bold text-text-secondary">📊 {pick(lang, 'Мына жерге енгіз', 'Вводи сюда', 'Enter it here')}</div>}
                     {sheetBox}
-                    {hasCrit && <CriteriaPanel
-                      criteria={slide.criteria as Criterion[]} lang={lang} sub={mySub} maxPoints={(slide.criteria as Criterion[]).reduce((n, c) => n + (c.points ?? 1), 0)}
-                      open={task?.status === 'open' && task.kind === 'sheet'} notOpen={!task || task.kind !== 'sheet'} closed={!!task && task.kind === 'sheet' && task.status !== 'open'}
-                      live={c => (c.look ? sheetApi.current?.look(c.cell, c.look) ?? '0' : cellAnswer(sheetApi.current?.get(c.cell) ?? ''))}
-                      onSend={() => submitAnswer(criteriaAnswer(slide.criteria as Criterion[], c => cellAnswer(sheetApi.current?.get(c) ?? ''), c => sheetApi.current?.raw(c) ?? '', (c, k) => sheetApi.current?.look(c, k) ?? '0'))}
-                    />}
                   </div>
                 )}
               </div>
@@ -503,15 +504,19 @@ export function StudentSessionView({ sid, me }: { sid: string; me: any }) {
             {task.variant && task.level == null && <div data-testid="my-variant" className="rounded-2xl border-2 border-violet-400 bg-violet-50 p-4">
               <div className="text-xs font-bold uppercase tracking-wide text-violet-700">{pick(lang, 'Сенің нұсқаң', 'Твой вариант', 'Your variant')}: {task.variant}</div>
               <p className="mt-1 whitespace-pre-wrap text-lg font-semibold text-slate-900">{vText(task)?.prompt ?? task.prompt}</p></div>}
-            {optsOf(task).map((o: string, i: number) => (
-              <button
-                key={i}
-                className="p-4 rounded-2xl bg-slate-800 hover:bg-blue-700 text-left text-lg border border-slate-600 cursor-pointer"
-                onClick={() => submitAnswer(String(i))}
-              >
-                {String.fromCharCode(65 + i)}. {o}
-              </button>
-            ))}
+            {/* design: pick an option (A–D badge), then send — a mis-tap no longer submits */}
+            {optsOf(task).map((o: string, i: number) => {
+              const on = quizPick?.task === task.id && quizPick?.i === i;
+              return (
+                <button key={i} type="button" data-testid={`quiz-opt-${i}`} aria-pressed={on} onClick={() => setQuizPick({ task: task.id, i })}
+                  className={`flex items-center gap-3 rounded-2xl border-2 p-3 text-left text-lg cursor-pointer ${on ? 'border-accent bg-accent-soft' : 'border-border bg-surface hover:border-accent'}`}>
+                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg font-black ${on ? 'bg-accent text-on-accent' : 'bg-surface-2'}`}>{String.fromCharCode(65 + i)}</span>
+                  <span>{o}</span>
+                </button>
+              );
+            })}
+            <button type="button" data-testid="quiz-send" className={`${BTN_P} w-full !py-3 disabled:opacity-50`} disabled={quizPick?.task !== task.id}
+              onClick={() => quizPick?.task === task.id && submitAnswer(String(quizPick!.i))}>{pick(lang, 'Жауапты жіберу', 'Отправить ответ', 'Send the answer')}</button>
           </div>
         ) : task.kind === 'code' ? (
           <p className="text-emerald-400 text-sm">📝 Тапсырма ашық: кодты жазып, «✔ Тексеру», сосын «📤 Жіберу» бас.</p>

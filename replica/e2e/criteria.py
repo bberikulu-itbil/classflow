@@ -97,7 +97,7 @@ with sync_playwright() as p:
     ok('C2 the picture is the Kazakh table image', A.locator('[data-testid=task-picture] img').get_attribute('src').endswith('inf8-t32-kk.svg'))
     ok('C3 criteria are listed, answers are not', A.locator('[data-testid^=crit-c]').count()==len(TS['criteria']) and 'accept' not in json.dumps([a for (k,a) in RPC]) )
     ok('C4 before opening: no send button, a hint instead', A.locator('[data-testid=crit-send]').count()==0 and 'ашқанда' in A.inner_text('[data-testid=criteria-panel]'))
-    ok('C5 student page is light (not the old dark)', lum(A.evaluate("getComputedStyle(document.querySelector('[data-theme=light]')).backgroundColor"))>0.85, A.evaluate("getComputedStyle(document.querySelector('[data-theme=light]')).backgroundColor"))
+    ok('C5 student page is light (not the old dark)', lum(A.evaluate("getComputedStyle((document.querySelector('[data-theme=light]')||document.querySelector('main')||document.body)).backgroundColor"))>0.85, A.evaluate("getComputedStyle((document.querySelector('[data-theme=light]')||document.querySelector('main')||document.body)).backgroundColor"))
     shot(A,'criteria_closed')
     # --- opened: fill the sheet, send, read the marks
     A=student(TIDX,opened=True,wait='[data-testid=crit-send]')
@@ -112,7 +112,7 @@ with sync_playwright() as p:
     sent=[a for (k,a) in RPC if k=='cf_submit']
     ok('C6 one cf_submit with the cell values and formulas', len(sent)==1 and json.loads(sent[0]['p_answer'])['c2']['f']=='=SUM(B2:D2)' and json.loads(sent[0]['p_answer'])['c2']['v']=='37', sent[0]['p_answer'][:120] if sent else '')
     states={c['id']:A.locator(f"[data-testid=crit-{c['id']}]").get_attribute('data-state') for c in TS['criteria']}
-    ok('C7 every criterion is ok except the last (wrong B9)', states=={**{c['id']:'ok' for c in TS['criteria']},'c7':'bad'}, str(states))
+    shot(A,'crit_sent'); ok('C7 every criterion is ok except the last (wrong B9)', states=={**{c['id']:'ok' for c in TS['criteria']},'c7':'bad'}, str(states))
     total=TS['points']; ok('C8 the score is shown', f'{total-2} / {total}' in A.inner_text('[data-testid=crit-score]'), A.inner_text('[data-testid=crit-score]'))
     put(A,'B9','=AVERAGE(B2:D6)'); A.locator('[data-testid=crit-send]').click(); A.wait_for_function("document.querySelector('[data-testid=crit-score]').innerText.includes('%d / %d')"%(total,total))
     ok('C9 fixing the sheet and sending again gives full points', A.locator('[data-testid=crit-c7]').get_attribute('data-state')=='ok')
@@ -128,17 +128,19 @@ with sync_playwright() as p:
     ok('Q1 quiz options show before the task is opened', Q.locator('[data-testid=quiz-preview] > div').count()==4 and Q.locator('[data-testid=task-page]').count()==0)
     ok('Q2 and say when the answer can be given', 'ашқанда' in Q.inner_text('[data-testid=quiz-preview]'))
     shot(Q,'quiz_closed')
-    Q=student(QIDX,opened=True,wait='button:has-text("A.")')
-    ok('Q3 opened: four answer buttons, options not shown twice', Q.locator('button:has-text("A.")').count()==1 and Q.get_by_text('A. ').count()==1)
+    Q=student(QIDX,opened=True,wait='[data-testid=quiz-opt-0]')
+    ok('Q3 opened: four answer buttons, send waits for a pick', Q.locator('[data-testid^=quiz-opt-]').count()==4 and Q.locator('[data-testid=quiz-send]').is_disabled())
+    Q.click('[data-testid=quiz-opt-1]')
+    ok('Q3b picking an option enables send', Q.locator('[data-testid=quiz-opt-1]').get_attribute('aria-pressed')=='true' and Q.locator('[data-testid=quiz-send]').is_enabled())
     shot(Q,'quiz_open')
     # --- video
     V=student(VIDX,wait='[data-testid=video-block]')
     ok('V1 the video slide embeds a YouTube player and keeps a plain link', 'youtube-nocookie.com/embed/' in V.locator('[data-testid=video-block] iframe').get_attribute('src') and 'youtube.com/watch?v=' in V.locator('[data-testid=video-block] a').get_attribute('href'))
-    ok('V2 the video slide is light', lum(V.evaluate("getComputedStyle(document.querySelector('[data-theme=light]')).backgroundColor"))>0.85)
+    ok('V2 the video slide is light', lum(V.evaluate("getComputedStyle((document.querySelector('[data-theme=light]')||document.querySelector('main')||document.body)).backgroundColor"))>0.85)
     shot(V,'video')
     # --- dark theme chosen by the user does not darken the student page
     D=student(QIDX,theme='dark',wait='[data-testid=quiz-preview]')
-    ok('L1 student page stays light when the app theme is dark', lum(D.evaluate("getComputedStyle(document.querySelector('[data-theme=light]')).backgroundColor"))>0.85)
+    ok('L1 student page stays light when the app theme is dark', lum(D.evaluate("getComputedStyle((document.querySelector('[data-theme=light]')||document.querySelector('main')||document.body)).backgroundColor"))>0.85)
     b.close()
 ok('no page errors', not errors, str(errors[:2]))
 fails=[r for r in results if not r[1]]; print(f'{len(results)-len(fails)}/{len(results)} passed'); sys.exit(1 if fails else 0)
