@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Award, BookOpen, ClipboardCheck, FolderKanban, Gamepad2, DoorOpen, GraduationCap, House, Inbox, Layers, Library, NotebookText, PencilRuler, Presentation, Scale, Send, ShieldCheck, ShoppingCart, SlidersHorizontal, Sparkles, Trophy } from 'lucide-react';
+import { Award, BookOpen, ClipboardCheck, Gamepad2, DoorOpen, House, Inbox, Layers, NotebookText, Presentation, Send, ShoppingCart, SlidersHorizontal, Trophy } from 'lucide-react';
 
 export type Role = 'teacher' | 'student';
 
@@ -24,20 +24,11 @@ export const TEACHER: Section[] = [
     { key: 'modules', label: 'Модульдер', to: 'lessons/modules' },
     { key: 'timetable', label: 'Сабақ кестесі', to: 'lessons/timetable' },
     { key: 'schedule', label: 'КТП', to: 'lessons/schedule' },
-    { key: 'gallery', label: 'Ортақ кітапхана', icon: Library, items: ['Дайын дәрістер', 'Әріптестердің материалдары'] },
   ] },
   { key: 'tasks', label: 'Тапсырмалар', icon: ClipboardCheck, routes: ['tasks', 'assign', 'review'], to: 'assign', subs: [
     { key: 'assigned', label: 'Күнделікті тапсырмалар', icon: Send, to: 'assign' },
-    { key: 'projects', label: 'Жобалар', icon: FolderKanban, items: ['Ұзақмерзімді жұмыстарды бақылау'] },
     { key: 'jeopardy', label: 'Jeopardy', icon: Gamepad2, to: 'tasks/jeopardy' },
-    { key: 'bank', label: 'Тапсырмалар банкі', icon: Library, items: ['Түрі, сыныбы, оқу мақсаты бойынша іздеу'] },
-    { key: 'builder', label: 'Конструктор', icon: PencilRuler, items: ['Жеке, жұптық және топтық тапсырмалар'] },
     { key: 'queue', label: 'Тексеру кезегі', icon: Inbox, to: 'tasks/queue' },
-    { key: 'summative', label: 'БЖБ / ТЖБ', icon: GraduationCap, items: ['Бөлім және тоқсан бойынша жиынтық бағалау'] },
-    { key: 'proctoring', label: 'Прокторинг', icon: ShieldCheck, items: ['Емтихан кезіндегі академиялық адалдық'] },
-    { key: 'settings', label: 'Емтихан баптаулары', items: ['Уақытты шектеу', 'Сұрақтар ретін араластыру', 'Нәтижені автоматты жариялау'] },
-    { key: 'variants', label: 'Емтихан нұсқалары', items: ['Бір сыныпқа 6-7 нұсқаға дейін'] },
-    { key: 'grading', label: 'Бағалау жүйесі', icon: Scale, items: ['Баллдық, пайыздық және критериалды бағалау', 'Максималды балл және рубрикалар', 'Автоматты, AI және қолмен тексеру'] },
   ] },
   { key: 'contests', label: 'Сайыстар', icon: Trophy, routes: ['contests', 'contest'], subs: [
     { key: 'catalog', label: 'Сайыстар каталогы', icon: Trophy, to: 'contests/catalog', also: ['contest'] },
@@ -51,11 +42,6 @@ export const TEACHER: Section[] = [
     { key: 'lessons', label: 'Сабақ журналы', to: 'journal/lessons' },
     { key: 'grid', label: 'Сынып журналы', to: 'journal/grid' },
     { key: 'classes', label: 'Сыныптар', to: 'journal/classes' },
-    { key: 'reports', label: 'Есептер және топтар', items: ['Сынып және оқушы есептері', 'Сақталған жұптар мен топтар', 'Сынып жетекшісіне арналған көрініс'] },
-  ] },
-  { key: 'edustudio', label: 'EduStudio', icon: Sparkles, routes: ['edustudio'], subs: [
-    { key: 'materials', label: 'Материал жасау', items: ['Модуль немесе тақырып бойынша конспект'] },
-    { key: 'tests', label: 'Тест генерациясы', items: ['Сұрақтар, интерактив және сабақтар', 'Бірнеше тест нұсқасын автоматты құрастыру'] },
   ] },
   { key: 'vocab', label: 'Сөздігім', icon: BookOpen, routes: ['vocab'], subs: [
     { key: 'base', label: 'Терминдер базасы', to: 'vocab/base' },
@@ -65,8 +51,6 @@ export const TEACHER: Section[] = [
   ] },
   { key: 'settings', label: 'Профиль және баптаулар', icon: SlidersHorizontal, routes: ['settings', 'profile'], hidden: true, subs: [
     { key: 'profile', label: 'Профиль және аккаунт', to: 'settings/profile' },
-    { key: 'lang', label: 'Интерфейс тілі', items: ['Қазақша, орысша, ағылшынша'] },
-    { key: 'focus', label: 'Focus ережелері', items: ['Сабақ кезіндегі Focus режимінің ережелері'] },
   ] },
 ];
 
@@ -75,27 +59,15 @@ export const STUDENT: Section[] = [
   { key: 'tasks', label: 'Тапсырмалар', icon: ClipboardCheck, routes: ['tasks', 'hw'], to: 'hw', subs: [] },
   { key: 'courses', label: 'Курстарым', icon: Layers, routes: ['courses'], subs: [
     { key: 'list', label: 'Менің курстарым', to: 'courses/list' },
-    { key: 'pace', label: 'Өз қарқынымен оқу', items: ['Сабақтарды өз уақытында орындау'] },
-    { key: 'replay', label: 'Өткен слайдтар', items: ['Өткен слайдтарды қайта қарау'] },
-    { key: 'progress', label: 'Прогресс', items: ['Курс бойынша прогресс'] },
   ] },
   { key: 'contests', label: 'Сайыстар', icon: Trophy, routes: ['contests'], subs: [
     { key: 'catalog', label: 'Каталог', icon: Trophy, to: 'contests/catalog' },
-    { key: 'active', label: 'Белсенді сайыс', items: ['Белсенді сайысқа кіру'] },
-    { key: 'upcoming', label: 'Алдағы сайыстар', items: ['Күнтізбе'] },
-    { key: 'results', label: 'Нәтижелер', items: ['Өткен сайыстар нәтижесі'] },
-    { key: 'rating', label: 'Рейтинг', items: ['Сынып, параллель, лицей бойынша'] },
   ] },
   { key: 'grades', label: 'Бағаларым', icon: Award, routes: ['grades'], subs: [
-    { key: 'quarter', label: 'Тоқсандық бағалар', items: ['Әр пән бойынша тоқсан бағасы'] },
-    { key: 'exams', label: 'БЖБ/ТЖБ', items: ['Бөлім және тоқсан бойынша жиынтық бағалау'] },
-    { key: 'attendance', label: 'Қатысу', items: ['Сабаққа қатысу'] },
-    { key: 'focus', label: 'Focus ескертулерім', items: ['Сабақ кезіндегі өз ескертулерім'] },
     { key: 'feedback', label: 'Мұғалім пікірлері', to: 'grades/feedback' },
   ] },
   { key: 'vocab', label: 'Сөздігім', icon: BookOpen, routes: ['vocab'], subs: [
     { key: 'mine', label: 'Терминдерім', to: 'vocab/mine' },
-    { key: 'own', label: 'Өз сөздерім', items: ['Өзім қосқан сөздер'] },
     { key: 'cards', label: 'Карточкалар', to: 'vocab/cards' },
     { key: 'test', label: 'Өзін-өзі тексеру', to: 'vocab/test' },
   ] },
