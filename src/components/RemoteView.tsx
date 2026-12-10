@@ -65,6 +65,8 @@ export function RemoteView({ sid, me }: { sid: string; me: any; onLogout: () => 
   const [tab, setTab] = useState('class');
   const [pickId, setPickId] = useState(''); // the student whose actions are open in the class grid
   const [planStages, setPlanStages] = useState<{ k: string; min: number }[]>([]);
+  const [fbs, setFbs] = useState<any[]>([]); // lesson feedback from the summary slide (103)
+  const loadFbs = () => sb.from('cf_feedback').select('*').eq('session_id', sid).order('updated_at', { ascending: false }).then(r => { if (r.data) setFbs(r.data); }, () => {});
   const [asks, setAsks] = useState<any[]>([]); // «Түсінбедім» questions of this session
   const loadAsks = () => sb.from('cf_questions').select('*').eq('session_id', sid).order('created_at', { ascending: false }).then(r => { if (r.data) setAsks(r.data); }, () => {});
   const [className, setClassName] = useState('');
@@ -142,7 +144,8 @@ export function RemoteView({ sid, me }: { sid: string; me: any; onLogout: () => 
     ch.on('postgres_changes', { event: '*', schema: 'public', table: 'cf_sessions', filter: `id=eq.${sid}` }, fast);
     ['cf_tasks', 'cf_pairs'].forEach(tb => ch.on('postgres_changes', { event: '*', schema: 'public', table: tb, filter: S }, fast));
     ['cf_participants', 'cf_submissions', 'cf_scores'].forEach(tb => ch.on('postgres_changes', { event: '*', schema: 'public', table: tb, filter: S }, slow));
-    loadAsks();
+    loadAsks(); loadFbs();
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'cf_feedback', filter: `session_id=eq.${sid}` }, () => loadFbs());
     ch.on('postgres_changes', { event: '*', schema: 'public', table: 'cf_questions', filter: `session_id=eq.${sid}` }, () => loadAsks());
     ch.subscribe();
     const iv = setInterval(refresh, 8000);
@@ -539,6 +542,22 @@ export function RemoteView({ sid, me }: { sid: string; me: any; onLogout: () => 
                 ))}
               </ul>
             ))}
+            {tab === 'subs' && fbs.length > 0 && (
+              <section data-testid="feedbacks" className="space-y-2 pt-3">
+                <h3 className="text-sm font-semibold">💬 Кері байланыс · {fbs.length} · {[1, 2, 3].map(m => `${['😕', '🙂', '🤩'][m - 1]} ${fbs.filter(f => f.mood === m).length}`).join('  ')}</h3>
+                <ul className="space-y-2">
+                  {fbs.map(f => (
+                    <li key={f.student_id} className="flex items-start gap-3 rounded-xl border border-border bg-surface p-3">
+                      <span className="text-2xl" aria-hidden="true">{['😕', '🙂', '🤩'][f.mood - 1]}</span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-semibold">{parts.find(p => p.student_id === f.student_id)?.full_name || 'Оқушы'}</div>
+                        {f.body && <div className="whitespace-pre-wrap break-words">{f.body}</div>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {tab === 'class' && (
               <details className="rounded-xl border border-border bg-surface">
                 <summary className="flex min-h-[48px] cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold"><Trophy size={17} className="text-text-secondary" aria-hidden="true" /><span className="flex-1">Ұпай</span>{leaderboard.length > 0 && <span className="text-xs font-normal text-text-secondary">1-орын: {leaderboard[0].full_name} · {leaderboard[0].points}</span>}</summary>
