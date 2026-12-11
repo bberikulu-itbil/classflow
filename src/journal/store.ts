@@ -5,7 +5,7 @@ import { currentQuarter, schoolYear } from '../lessons/model';
 import type { Cls } from '../lessons/model';
 import type { Kind } from './grades';
 
-export interface Col { id: string; class_id: string; school_year: number; quarter: number; kind: Kind; title: string; held_on: string; max_points: number; slot_id?: string | null }
+export interface Col { id: string; class_id: string; school_year: number; quarter: number; kind: Kind; title: string; held_on: string; max_points: number; slot_id?: string | null; session_id?: string | null; sent_at?: string | null }
 export interface Stu { id: string; full_name: string; photo?: string | null }
 /** Marks by "columnId|studentId". A missing key = not assessed. */
 export type Marks = Record<string, number>;
@@ -57,14 +57,16 @@ async function loadStudents(classId: string): Promise<Stu[]> {
   return (data || []) as Stu[];
 }
 
+let noSendCol = false; // 106_journal_send.sql not run yet: no lesson link of a sent column
 let noSlotCol = false; // 010_journal_slots.sql not run yet: columns cannot be linked to lessons
 /** The whole school year of one class (all four quarters): the screen shows one quarter and the annual table needs all of them. */
 export async function loadBook(me: Me, classId: string, year: number): Promise<Book> {
   const students = await loadStudents(classId);
   const inScope = (c: Col) => c.class_id === classId && c.school_year === year;
   if (!noTable) {
-    const read = () => sb.from('cf_assessments').select('id,class_id,school_year,quarter,kind,title,held_on,max_points' + (noSlotCol ? '' : ',slot_id')).eq('class_id', classId).eq('school_year', year);
+    const read = () => sb.from('cf_assessments').select('id,class_id,school_year,quarter,kind,title,held_on,max_points' + (noSlotCol ? '' : ',slot_id') + (noSendCol ? '' : ',session_id,sent_at')).eq('class_id', classId).eq('school_year', year);
     let a = await read();
+    if (a.error?.code === '42703' && !noSendCol) { noSendCol = true; a = await read(); } // 106_journal_send.sql not run yet
     if (a.error?.code === '42703' && !noSlotCol) { noSlotCol = true; a = await read(); }
     if (!a.error) {
       const cols = (a.data || []) as unknown as Col[];

@@ -238,6 +238,7 @@ export function Gradebook({ me }: { me: Me }) {
                         <div className="flex items-start justify-center gap-1">
                           <span className="min-w-0 text-center"><span className="block font-semibold text-text break-words">{c.title}</span>
                             <span className="block text-xs">{dm(c.held_on)} · max {c.max_points}</span>
+                            {c.session_id && <span className="block text-xs text-accent" title={c.sent_at ? `ClassFlow сабағынан жіберілген, соңғы рет ${dm(c.sent_at.slice(0, 10))}` : 'ClassFlow сабағынан жіберілген'}>сабақтан</span>}
                             {c.kind !== 'kb' && <span className="block text-xs">{(() => { const [a, b, d] = thresholds(c.max_points); return `3≥${a} · 4≥${b} · 5≥${d}`; })()}</span>}
                           </span>
                           <button type="button" aria-label={`${c.title}: бағанды өшіру`} onClick={() => setAsk(c)} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-border"><Trash2 size={14} aria-hidden="true" /></button>

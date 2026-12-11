@@ -16,6 +16,8 @@ import { LessonScaleCard } from '../journal/ScaleEditor';
 import { loadScales } from '../journal/scaleStore';
 import { effective, gradeOf } from '../journal/scale';
 import type { Band, Scale } from '../journal/scale';
+import { SendToJournal } from '../journal/SendToJournal';
+import { loadJournalStatus } from '../journal/send';
 
 const STATUS: Record<string, string> = { live: 'Жалғасуда', ended: 'Аяқталды' };
 
@@ -40,6 +42,9 @@ function ClassPanel({ lessonId, classId, sessions, bands }: { lessonId: string; 
   const { data, error, loading, reload } = useLoad(() => loadResults(ids), [ids.join()]);
   const live = sessions.find(s => s.status === 'live');
   const [grading, setGrading] = useState<string | null>(null);
+  // journal status of the class's ended lessons (null = 106_journal_send.sql not run yet: no buttons)
+  const ended = sessions.filter(s => s.status !== 'live' && classId).map(s => s.id);
+  const jr = useLoad(() => loadJournalStatus(ended), [ended.join()]);
   const rows = data ? classTable(sessions, data.parts, data.scores) : [];
   // the scale turns each lesson's points into a grade; several lessons with this class = one grade per lesson, oldest first
   const ordered = [...sessions].sort((a, b) => (sessDate(a) || '').localeCompare(sessDate(b) || ''));
@@ -91,10 +96,13 @@ function ClassPanel({ lessonId, classId, sessions, bands }: { lessonId: string; 
                     <span className="w-36 text-sm text-text-muted">{fmtDate(sessDate(s))}</span>
                     <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold text-text-secondary">{STATUS[s.status] || s.status}</span>
                     {data && <span className="text-sm text-text-secondary">{x.n} оқушы · {x.sum} ұпай{x.best && ` · үздік: ${x.best}`}</span>}
-                    {s.status === 'ended' && (
-                      <Button variant="secondary" className="ml-auto !min-h-[36px]" aria-expanded={grading === s.id}
-                        onClick={() => setGrading(grading === s.id ? null : s.id)}>{grading === s.id ? 'Жабу' : 'Бағалау'}</Button>
-                    )}
+                    <span className="ml-auto flex flex-wrap items-center gap-2">
+                      {s.status === 'ended' && (
+                        <Button variant="secondary" className="!min-h-[36px]" aria-expanded={grading === s.id}
+                          onClick={() => { if (grading === s.id) jr.reload(); setGrading(grading === s.id ? null : s.id); }}>{grading === s.id ? 'Жабу' : 'Бағалау'}</Button>
+                      )}
+                      {s.status !== 'live' && classId && jr.data !== undefined && <SendToJournal sessionId={s.id} lessonDate={sessDate(s)} status={jr.data === null ? null : jr.data.get(s.id)} onSent={jr.reload} />}
+                    </span>
                     {grading === s.id && <div className="w-full pt-2"><LessonGrades sessionId={s.id} /></div>}
                   </Card></li>
                 );
