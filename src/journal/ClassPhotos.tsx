@@ -20,18 +20,26 @@ async function toAvatar(file: File): Promise<Blob> {
 }
 
 /** Bulk profile photos for one class: pick the class folder (e.g. downloaded from Drive), files are matched by the student's name in the folder or file name, then uploaded through set_student_photo (class teacher, tutor or deputy only). */
-export function ClassPhotos({ classId, className, onDone }: { classId: string; className: string; onDone?: () => void }) {
+export function ClassPhotos({ classId, className, student, onDone, onClose }: { classId: string; className: string; student?: Stu; onDone?: () => void; onClose?: () => void }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [allowed, setAllowed] = useState<boolean | null>(null); // class_council: class teacher, tutor or deputy
   React.useEffect(() => { setAllowed(null); sb.rpc('class_council', { p_class: classId }).then(r => setAllowed(r.error ? null : !!r.data), () => {}); }, [classId]);
   const dirRef = useRef<HTMLInputElement>(null), fileRef = useRef<HTMLInputElement>(null);
-  React.useEffect(() => { setRows(null); setErr(''); }, [classId]);
+  React.useEffect(() => { setRows(null); setErr(''); }, [classId, student?.id]);
 
   const pick = async (list: FileList | null) => {
     if (!list?.length) return;
     setErr('');
+    if (student) { // one student, from the camera button on a card: the file is theirs whatever its name
+      const f = [...list].find(x => isImage(x.name));
+      if (!f) { setErr('Сурет файлын таңдаңыз (JPG, PNG)'); return; }
+      rows?.forEach(r => r.url && URL.revokeObjectURL(r.url));
+      setRows([{ s: student, file: f, url: URL.createObjectURL(f), state: 'wait' }]);
+      if (fileRef.current) fileRef.current.value = '';
+      return;
+    }
     const { data, error } = await sb.from('profiles').select('id,full_name,photo').eq('class_id', classId).eq('role', 'student').is('removed_at', null).order('full_name');
     if (error) { setErr(error.message); return; }
     const files = [...list].filter(f => isImage(f.webkitRelativePath || f.name));
@@ -71,17 +79,18 @@ export function ClassPhotos({ classId, className, onDone }: { classId: string; c
   return (
     <Card className="space-y-3" aria-label="Оқушылардың суреттері">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">Профиль суреттері · {className}</h2>
+        <h2 className="font-semibold">{student ? `Сурет: ${student.full_name}` : `Сыныптың суреттері · ${className}`}</h2>
         <div className="flex flex-wrap gap-2">
           {/* webkitdirectory: the whole class folder at once; the second button takes loose files named after students */}
           <input ref={dirRef} type="file" className="hidden" multiple {...({ webkitdirectory: '' } as any)} onChange={e => pick(e.target.files)} />
-          <input ref={fileRef} type="file" className="hidden" multiple accept="image/*" onChange={e => pick(e.target.files)} />
-          <Button variant="secondary" disabled={busy} onClick={() => dirRef.current?.click()}><ImageUp size={16} aria-hidden="true" />Папканы таңдау</Button>
-          <Button variant="secondary" disabled={busy} onClick={() => fileRef.current?.click()}>Файлдарды таңдау</Button>
+          <input ref={fileRef} type="file" className="hidden" multiple={!student} accept="image/*" onChange={e => pick(e.target.files)} />
+          {!student && <Button variant="secondary" disabled={busy} onClick={() => dirRef.current?.click()}><ImageUp size={16} aria-hidden="true" />Папканы таңдау</Button>}
+          <Button variant="secondary" disabled={busy} onClick={() => fileRef.current?.click()}>{student ? <><ImageUp size={16} aria-hidden="true" />Файлды таңдау</> : 'Файлдарды таңдау'}</Button>
           {rows && found > 0 && <Button data-testid="photos-put" disabled={busy || done === found || allowed === false} onClick={put}>{busy ? `Жүктелуде… ${done}/${found}` : done === found ? `✓ ${done} сурет қойылды` : `${found - done} суретті қою`}</Button>}
         </div>
       </div>
-      {!rows && <p className="text-sm text-text-secondary">Сыныптың папкасын таңдаңыз: ішінде әр оқушының атымен папка немесе файл болсын («Абдимажитов Нуржан/фото.jpg»). Сурет 512×512 болып қиылып, профильге қойылады. Мұны сынып жетекшісі, тәрбиеші немесе орынбасар жасай алады.</p>}
+      {!rows && student && <p className="text-sm text-text-secondary">Бір суретті таңдаңыз (JPG, PNG). Ол 512×512 болып қиылып, профильге қойылады. Мұны сынып жетекшісі, тәрбиеші немесе орынбасар жасай алады.</p>}
+      {!rows && !student && <p className="text-sm text-text-secondary">Сыныптың папкасын таңдаңыз: ішінде әр оқушының атымен папка немесе файл болсын («Абдимажитов Нуржан/фото.jpg»). Сурет 512×512 болып қиылып, профильге қойылады. Мұны сынып жетекшісі, тәрбиеші немесе орынбасар жасай алады.</p>}
       {allowed === false && <p role="note" data-testid="photos-denied" className="rounded-lg bg-warning-soft p-3 text-sm text-warning">Бұл сыныпқа сурет қоюға құқығыңыз жоқ. Суретті сынып жетекшісі, тәрбиеші немесе орынбасар қояды. Сәйкестікті алдын ала қарап шығуға болады.</p>}
       {err && <ErrorBox message={err} />}
       {rows && (

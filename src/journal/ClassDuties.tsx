@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { UserCog } from 'lucide-react';
 import { sb } from '../config';
 import { Button, Card } from '../ui';
@@ -7,12 +7,13 @@ import { byName } from '../views/session';
 type Duty = { student_id: string; duty: 'author' | 'room'; room_id: string | null };
 
 /** Student duties of one class (cf_duties, migration 067): course author, room helper. Changes go through cf_set_duty (staff only). */
-export function ClassDuties({ classId }: { classId: string }) {
+export function ClassDuties({ classId, autoOpen, fake }: { classId: string; autoOpen?: boolean; fake?: { id: string; full_name: string }[] }) {
   const [d, setD] = useState<{ students: { id: string; full_name: string }[]; duties: Duty[]; rooms: { id: string; name: string }[] } | null>(null);
   const [err, setErr] = useState(''), [busy, setBusy] = useState('');
 
   const load = async () => {
     setErr('');
+    if (fake) { setD(x => x || { students: fake, duties: [{ student_id: fake[3]?.id || '', duty: 'author', room_id: null }], rooms: [{ id: 'r204', name: '204 кабинет' }] }); return; }
     const st = await sb.from('profiles').select('id,full_name').eq('role', 'student').eq('class_id', classId).is('removed_at', null);
     const ids = (st.data || []).map((s: any) => s.id);
     const [du, rm] = await Promise.all([
@@ -23,12 +24,18 @@ export function ClassDuties({ classId }: { classId: string }) {
     setD({ students: ((st.data || []) as any[]).sort((a, b) => byName(a.full_name, b.full_name)), duties: (du.data || []) as Duty[], rooms: (rm.data || []) as any[] });
   };
   const set = async (student: string, duty: 'author' | 'room', room: string | null, on: boolean) => {
+    if (fake) { // demo: only this screen changes
+      setD(x => x && { ...x, duties: on ? [...x.duties, { student_id: student, duty, room_id: room }] : x.duties.filter(y => !(y.student_id === student && y.duty === duty && y.room_id === room)) });
+      return;
+    }
     setBusy(student); setErr('');
     const { error } = await sb.rpc('cf_set_duty', { p_student: student, p_duty: duty, p_room: room, p_on: on });
     setBusy('');
     if (error) setErr(error.message); else await load();
   };
 
+  React.useEffect(() => { if (autoOpen) load(); }, [classId]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!d && autoOpen) return <Card aria-label="Оқушы міндеттері">{err ? <p role="alert" className="text-sm text-danger">{err}</p> : <p className="text-sm text-text-secondary">Жүктелуде…</p>}</Card>;
   if (!d) return (
     <Card className="flex flex-wrap items-center gap-3" aria-label="Оқушы міндеттері">
       <UserCog size={18} aria-hidden="true" className="text-accent" />
@@ -41,7 +48,7 @@ export function ClassDuties({ classId }: { classId: string }) {
   return (
     <Card className="space-y-3" aria-label="Оқушы міндеттері">
       <div className="flex items-center gap-2"><UserCog size={18} aria-hidden="true" className="text-accent" /><h2 className="flex-1 font-semibold">Оқушы міндеттері</h2>
-        <Button variant="secondary" onClick={() => setD(null)}>Жабу</Button></div>
+        {!autoOpen && <Button variant="secondary" onClick={() => setD(null)}>Жабу</Button>}</div>
       <p className="text-sm text-text-secondary"><b>Курс авторы</b> — өз курсын, модулін, дәрісін жасайды (басқа мұғалімдердің дәрістерін көрмейді). <b>Кабинет көмекшісі</b> — сол кабинетте жауапты мұғаліммен бірдей құқық.</p>
       {err && <p role="alert" className="text-sm text-danger">{err}</p>}
       <div className="overflow-x-auto">

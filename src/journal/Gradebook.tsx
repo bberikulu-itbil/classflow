@@ -1,6 +1,6 @@
 import { sb } from '../config';
 import React, { useEffect, useState } from 'react';
-import { ImageUp, KeyRound, Search, Trash2, Users } from 'lucide-react';
+import { Search, Trash2 } from 'lucide-react';
 import { Button, Card, EmptyState, ErrorBox, Field, Skeleton, inputCls, useLoad } from '../ui';
 import { Chips } from '../ui/Chips';
 import { ClassChips, QuarterChips, useFilters } from '../lessons/Filters';
@@ -11,9 +11,6 @@ import { addCol, addCols, delCol, loadBook, loadClasses, mkey, setMark } from '.
 import { getPrefs } from '../prefs';
 import { loadSched } from '../schedule/store';
 import { loadCurr } from '../curriculum/store';
-import { ClassLogins } from './ClassLogins';
-import { ClassPhotos } from './ClassPhotos';
-import { ClassDuties } from './ClassDuties';
 import type { Book, Col, Me } from './store';
 
 const defaultMax = (k: Kind): number => (k === 'kb' ? getPrefs().kbMax : k === 'bzb' ? 15 : 25);
@@ -124,7 +121,6 @@ export function Gradebook({ me }: { me: Me }) {
     return { pct: Math.round(100 * here / all.length), miss: all.length - here, late: all.filter(m => m.get(stu) === 'late').length };
   };
   const absentAt = (c: Col, stu: string) => { const sid = c.slot_id && slotSess.get(c.slot_id); return !!(sid && came?.get(sid) && !came.get(sid)!.has(stu)); };
-  const [tool, setTool] = useState<'' | 'logins' | 'photos' | 'duties'>('');
   const [find, setFind] = useState('');
   const who = (s: { id: string; full_name: string }) => (
     <span className="inline-flex items-center gap-2">
@@ -177,19 +173,7 @@ export function Gradebook({ me }: { me: Me }) {
         {classes.data && <ClassChips f={{ ...f, cls }} set={set} classes={classes.data} all={false} />}
         <QuarterChips f={{ ...f, q }} set={set} all={false} />
       </Card>
-      {cls && classes.data && (() => {
-        const cname = classes.data.find((c: any) => c.id === cls)?.name || '';
-        const T = [['logins', 'Логин, құпия сөз', KeyRound], ['photos', 'Суреттер', ImageUp], ['duties', 'Міндеттер', Users]] as const;
-        return (<>
-          {/* the class tools sit closed in one row: passwords must not be on screen by default */}
-          <div role="group" aria-label="Сынып құралдары" className="flex flex-wrap gap-2">
-            {T.map(([k, l, I]) => <Button key={k} variant={tool === k ? 'primary' : 'secondary'} aria-pressed={tool === k} data-testid={`tool-${k}`} onClick={() => setTool(tool === k ? '' : k)}><I size={16} aria-hidden="true" />{l}</Button>)}
-          </div>
-          {tool === 'logins' && <ClassLogins classId={cls} className={cname} />}
-          {tool === 'photos' && <ClassPhotos classId={cls} className={cname} onDone={book.reload} />}
-          {tool === 'duties' && <ClassDuties key={cls} classId={cls} />}
-        </>);
-      })()}
+      {cls && <p className="text-sm text-text-secondary">Логин мен құпия сөз, суреттер және міндеттер енді «Журнал › Сыныптар» бөлімінде, әр сыныптың өз бетінде.</p>}
       {book.data && students.length > 0 && cols.length > 0 && (() => {
         const res = students.map(s => ({ s, r: result(s.id).r })).filter(x => x.r);
         const avg = res.length ? Math.round(res.reduce((a, x) => a + x.r!.pct, 0) / res.length) : null;
