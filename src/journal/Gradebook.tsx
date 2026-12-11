@@ -1,3 +1,4 @@
+import { sb } from '../config';
 import React, { useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { Button, Card, EmptyState, ErrorBox, Field, Skeleton, inputCls, useLoad } from '../ui';
@@ -90,6 +91,23 @@ export function Gradebook({ me }: { me: Me }) {
   const count = { kb: 0, bzb: 0, tzb: 0 } as Record<Kind, number>;
   cols.forEach(c => count[c.kind]++);
   const students = book.data?.students || [];
+  // profiles.photo paths live in the private «avatars» bucket: one batch of signed URLs per class
+  const [pics, setPics] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const st = (book.data?.students || []).filter(s => s.photo && !/^(https?:|data:|blob:)/.test(s.photo));
+    setPics({});
+    if (!st.length) return;
+    sb.storage.from('avatars').createSignedUrls(st.map(s => s.photo!), 3600).then(r => {
+      const by = new Map((r.data || []).map(x => [x.path, x.signedUrl]));
+      setPics(Object.fromEntries(st.map(s => [s.id, by.get(s.photo!) || ''])));
+    }, () => {});
+  }, [book.data]);
+  const who = (s: { id: string; full_name: string }) => (
+    <span className="inline-flex items-center gap-2">
+      {pics[s.id] ? <img src={pics[s.id]} alt="" loading="lazy" className="h-7 w-7 shrink-0 rounded-full object-cover" /> : <span aria-hidden="true" className="h-7 w-7 shrink-0 rounded-full bg-surface-2" />}
+      <span>{s.full_name}</span>
+    </span>
+  );
   const fail = (e: unknown) => setMsg(e instanceof Error ? e.message : 'Қате');
 
   const mark = async (col: Col, stu: string, v: number | null) => {
@@ -136,7 +154,7 @@ export function Gradebook({ me }: { me: Me }) {
         <QuarterChips f={{ ...f, q }} set={set} all={false} />
       </Card>
       {cls && classes.data && <ClassLogins classId={cls} className={classes.data.find((c: any) => c.id === cls)?.name || ''} />}
-      {cls && classes.data && <ClassPhotos classId={cls} className={classes.data.find((c: any) => c.id === cls)?.name || ''} />}
+      {cls && classes.data && <ClassPhotos classId={cls} className={classes.data.find((c: any) => c.id === cls)?.name || ''} onDone={book.reload} />}
       {cls && <ClassDuties key={cls} classId={cls} />}
       {book.data?.local && <p role="note" className="rounded-lg bg-surface-2 p-3 text-sm text-text-secondary">Баға тек осы браузерде сақталады: дерекқорда журнал кестелері әлі жоқ (007_gradebook.sql іске қосылмаған).</p>}
       <p role="status" aria-live="polite" className={msg ? 'rounded-lg bg-danger-soft p-3 text-sm text-danger' : 'sr-only'}>{msg}</p>
@@ -176,7 +194,7 @@ export function Gradebook({ me }: { me: Me }) {
                     const { p, r } = result(s.id);
                     return (
                       <tr key={s.id} className="border-t border-border">
-                        <th scope="row" className="sticky left-0 z-10 bg-surface px-3 py-1 text-left font-medium">{s.full_name}</th>
+                        <th scope="row" className="sticky left-0 z-10 bg-surface px-3 py-1 text-left font-medium">{who(s)}</th>
                         {sorted.map(c => {
                           const v = marks[mkey(c.id, s.id)];
                           return (
@@ -233,7 +251,7 @@ export function Gradebook({ me }: { me: Me }) {
                     const y = annual(got.map(x => x.grade));
                     return (
                       <tr key={s.id} className="border-t border-border">
-                        <th scope="row" className="px-3 py-1 text-left font-medium">{s.full_name}</th>
+                        <th scope="row" className="px-3 py-1 text-left font-medium">{who(s)}</th>
                         {qs.map((r, i) => <td key={i} className="border-l border-border px-2 py-1 text-center">{r ? <span className="inline-flex items-center gap-1"><Grade g={r.grade} />{r.provisional && <span className="text-xs text-text-muted">уақытша</span>}</span> : '—'}</td>)}
                         <td className="border-l border-border px-2 py-1 text-center">{y ? <span className="inline-flex items-center gap-1"><Grade g={y} />{(got.length < 4 || got.some(x => x.provisional)) && <span className="text-xs text-text-muted">уақытша</span>}</span> : '—'}</td>
                       </tr>

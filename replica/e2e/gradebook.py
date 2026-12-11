@@ -21,7 +21,7 @@ def axe(pg,name):
     ok('axe '+name, not res, str(res))
 URL=B+'?demo=teacher#journal/grid'
 def pick(pg,group,label): pg.locator(f'fieldset:has(input[name={group}]) label:has-text("{label}")').first.click()
-def row(pg,name): return [c.strip() for c in pg.locator('table').first.locator(f'tr:has(th:text-is("{name}")) td').all_inner_texts()]
+def row(pg,name): return [c.strip() for c in pg.locator('table').first.locator(f'tr:has(th:has-text("{name}")) td').all_inner_texts()]
 def cell(pg,label): return pg.locator(f'input[aria-label="{label}"]')
 def setv(pg,label,v): c=cell(pg,label); c.fill(v); c.press('Enter')
 with sync_playwright() as p:

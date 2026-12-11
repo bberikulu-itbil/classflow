@@ -6,7 +6,7 @@ import type { Cls } from '../lessons/model';
 import type { Kind } from './grades';
 
 export interface Col { id: string; class_id: string; school_year: number; quarter: number; kind: Kind; title: string; held_on: string; max_points: number; slot_id?: string | null }
-export interface Stu { id: string; full_name: string }
+export interface Stu { id: string; full_name: string; photo?: string | null }
 /** Marks by "columnId|studentId". A missing key = not assessed. */
 export type Marks = Record<string, number>;
 export const mkey = (col: string, stu: string) => col + '|' + stu;
@@ -52,7 +52,7 @@ export async function loadClasses(): Promise<Cls[]> {
 
 async function loadStudents(classId: string): Promise<Stu[]> {
   if (DEMO) return STUDENTS.filter(s => s.class_id === classId).map(s => ({ id: s.id, full_name: s.full_name })).sort((a, b) => byName(a.full_name, b.full_name));
-  const { data, error } = await sb.from('profiles').select('id,full_name').eq('role', 'student').eq('class_id', classId).is('removed_at', null).order('full_name');
+  const { data, error } = await sb.from('profiles').select('id,full_name,photo').eq('role', 'student').eq('class_id', classId).is('removed_at', null).order('full_name');
   if (error) throw new Error(error.message);
   return (data || []) as Stu[];
 }

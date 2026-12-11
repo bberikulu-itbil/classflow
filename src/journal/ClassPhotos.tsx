@@ -20,7 +20,7 @@ async function toAvatar(file: File): Promise<Blob> {
 }
 
 /** Bulk profile photos for one class: pick the class folder (e.g. downloaded from Drive), files are matched by the student's name in the folder or file name, then uploaded through set_student_photo (class teacher, tutor or deputy only). */
-export function ClassPhotos({ classId, className }: { classId: string; className: string }) {
+export function ClassPhotos({ classId, className, onDone }: { classId: string; className: string; onDone?: () => void }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -64,6 +64,7 @@ export function ClassPhotos({ classId, className }: { classId: string; className
       setRows([...next]);
     }
     setBusy(false);
+    onDone?.(); // the journal shows the new photos
   };
 
   const found = rows?.filter(r => r.file).length || 0, done = rows?.filter(r => r.state === 'ok').length || 0;
