@@ -1,4 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { StudentProfile } from '../journal/StudentProfile';
+import type { ProfStu } from '../journal/StudentProfile';
+import type { Me } from '../journal/store';
 import { sb, DEMO } from '../config';
 import { Card, EmptyState, ErrorBox, Skeleton, useLoad } from '../ui';
 import { byName } from './session';
@@ -11,9 +14,10 @@ const DEMO_STUDENTS = [
 ];
 
 type ClassRow = { id: string; name: string; demo?: boolean };
-type StudentRow = { id: string; full_name: string; class_id: string | null };
+type StudentRow = { id: string; full_name: string; class_id: string | null; photo?: string | null };
 
-export function ClassesView() {
+export function ClassesView({ me }: { me?: Me }) {
+  const [open, setOpen] = useState<{ s: ProfStu; cls: string } | null>(null);
   const { data, error, loading, reload } = useLoad(async () => {
     if (DEMO) return {
       classes: [DEMO_CLASS] as ClassRow[],
@@ -23,7 +27,7 @@ export function ClassesView() {
     const [c, s] = await Promise.all([
       sb.from('classes').select('id,name'),
       // shortcut: one request for the whole school's students, grouped here; paginate if a school passes a few thousand
-      sb.from('profiles').select('id,full_name,class_id').eq('role', 'student').is('removed_at', null).order('full_name'),
+      sb.from('profiles').select('id,full_name,class_id,photo').eq('role', 'student').is('removed_at', null).order('full_name'),
     ]);
     if (c.error) throw new Error(c.error.message);
     const students = (s.data || []) as StudentRow[];
@@ -31,6 +35,7 @@ export function ClassesView() {
     classes.push(DEMO_CLASS);
     return { classes, students, studentsError: s.error?.message || '' };
   }, []);
+  if (open && me) return <StudentProfile me={me} s={open.s} className={open.cls} onBack={() => setOpen(null)} />;
   return (
     <div className="space-y-3">
       <h2 className="text-lg font-semibold">Сыныптар және оқушылар</h2>
@@ -53,7 +58,9 @@ export function ClassesView() {
               </summary>
               {list.length > 0 && (
                 <ol className="px-4 pb-4 pl-10 list-decimal space-y-1 text-sm">
-                  {list.map(s => <li key={s.id} className="break-words">{s.full_name}</li>)}
+                  {list.map(s => <li key={s.id} className="break-words">{me && !c.demo
+                    ? <button type="button" onClick={() => setOpen({ s, cls: c.name })} className="min-h-[32px] text-left text-accent underline-offset-2 hover:underline">{s.full_name}</button>
+                    : s.full_name}</li>)}
                 </ol>
               )}
             </details>

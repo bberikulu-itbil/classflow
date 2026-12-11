@@ -69,7 +69,7 @@ const VIEWS: Record<string, (c: Ctx) => React.ReactNode> = {
   'teacher:lessons:schedule': c => <ScheduleView me={c.me} />,
   'teacher:lessons:timetable': c => <TimetableView me={c.me} name={c.me.full_name} />,
   'teacher:journal:grid': c => <Gradebook me={c.me} />,
-  'teacher:journal:classes': () => <ClassesView />,
+  'teacher:journal:classes': c => <ClassesView me={c.me} />,
   'teacher:settings:profile': c => <ProfileCard me={c.me} onLogout={c.onLogout} />,
   'teacher:vocab:base': c => <VocabBase me={c.me} />,
   'teacher:vocab:link': c => <VocabLink me={c.me} />,
