@@ -55,7 +55,7 @@ export function ClassesView({ me }: { me?: Viewer }) {
   useEffect(() => { window.scrollTo?.(0, 0); }, [openCls]);
   const mine = (c: ClassRow) => !!me && (c.teacher_id === me.id || c.tutor_id === me.id);
 
-  if (prof && me) return <StudentProfile me={me} s={prof.s} className={prof.cls} onBack={() => setProf(null)} />;
+  if (prof && me) return <StudentProfile me={me} s={prof.s} className={prof.cls} onBack={() => setProf(null)} onPhotoChanged={reload} />;
   if (loading && !data) return <Skeleton />;
   if (error) return <ErrorBox message={error} onRetry={reload} />;
   if (!data) return null;
@@ -131,10 +131,10 @@ export function ClassesView({ me }: { me?: Viewer }) {
 
 function ClassPage({ me, cls, students, onBack, onProfile, onChanged }: { me?: Viewer; cls: ClassRow; students: StudentRow[]; onBack: () => void; onProfile?: (s: ProfStu) => void; onChanged: () => void }) {
   const [tab, setTab] = useState('students');
-  const [upload, setUpload] = useState<{ s?: ProfStu } | null>(null);
+  const [upload, setUpload] = useState(false);
   const fake = !!cls.demo;
   const roster = useLoad(() => (fake || !me ? Promise.resolve(fakeRoster(students)) : loadRoster(me, cls.id, students)), [cls.id, students.map(s => s.photo).join()]);
-  useEffect(() => { setUpload(null); }, [tab]);
+  useEffect(() => { setUpload(false); }, [tab]);
   const rows = roster.data || [];
   const withLessons = rows.filter(r => r.lessons);
   const avgAtt = withLessons.length ? Math.round(withLessons.reduce((a, r) => a + r.came / r.lessons, 0) / withLessons.length * 100) : null;
@@ -173,15 +173,15 @@ function ClassPage({ me, cls, students, onBack, onProfile, onChanged }: { me?: V
             { key: 'duties', label: 'Міндеттер', icon: UserCog },
           ]} />
         </div>
-        {tab === 'students' && !fake && <Button onClick={() => setUpload(upload && !upload.s ? null : {})} aria-pressed={!!upload && !upload.s}><ImageUp size={16} aria-hidden="true" />Суреттерді жүктеу</Button>}
+        {tab === 'students' && !fake && <Button onClick={() => setUpload(!upload)} aria-pressed={upload}><ImageUp size={16} aria-hidden="true" />Суреттерді жүктеу</Button>}
       </div>
 
       <div id="cls-panel" role="tabpanel" aria-labelledby={`cls-tab-${tab}`} className="space-y-3">
         {tab === 'students' && (<>
-          {upload && <ClassPhotos key={upload.s?.id || 'all'} classId={cls.id} className={cls.name} student={upload.s && { id: upload.s.id, full_name: upload.s.full_name, photo: upload.s.photo ?? null }} onDone={done} onClose={() => setUpload(null)} />}
+          {upload && <ClassPhotos classId={cls.id} className={cls.name} onDone={done} onClose={() => setUpload(false)} />}
           {roster.loading && !roster.data && <Skeleton />}
           {roster.error && <ErrorBox message={roster.error} onRetry={roster.reload} />}
-          {roster.data && <ClassRoster className={cls.name} rows={rows} onOpen={onProfile} onPhoto={fake ? undefined : s => setUpload({ s })} />}
+          {roster.data && <ClassRoster className={cls.name} rows={rows} onOpen={onProfile} />}
         </>)}
         {tab === 'logins' && (canLogins
           ? <ClassLogins classId={cls.id} className={cls.name} fake={fake ? students.map(s => s.full_name) : undefined} />

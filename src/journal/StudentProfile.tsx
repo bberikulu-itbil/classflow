@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Camera } from 'lucide-react';
+import { ClassPhotos } from './ClassPhotos';
 import { sb } from '../config';
 import { Button, Card, ErrorBox, Skeleton, useLoad } from '../ui';
 import { schoolYear } from '../lessons/model';
@@ -29,10 +30,13 @@ async function loadProfile(me: Me, s: ProfStu) {
   const sub = (subs.data || []) as { task_id: string; session_id: string; answer: any; is_correct: boolean | null; points: number | null; created_at: string }[];
   const taskIds = [...new Set(sub.slice(0, 30).map(x => x.task_id))];
   const tasks = taskIds.length ? await sb.from('cf_tasks').select('id,prompt,kind,options').in('id', taskIds) : { data: [] };
+  // the current path, not the one the list loaded: the photo may have just been changed here
+  const cur = await sb.from('profiles').select('photo').eq('id', s.id).maybeSingle();
+  const path: string | null = cur.error ? s.photo ?? null : (cur.data as { photo: string | null } | null)?.photo ?? null;
   let photo: string | null = null;
-  if (s.photo) photo = /^(https?:|data:|blob:)/.test(s.photo) ? s.photo : (await sb.storage.from('avatars').createSignedUrl(s.photo, 3600)).data?.signedUrl || null;
+  if (path) photo = /^(https?:|data:|blob:)/.test(path) ? path : (await sb.storage.from('avatars').createSignedUrl(path, 3600)).data?.signedUrl || null;
   return {
-    book, sessions, sub, photo,
+    book, sessions, sub, photo, path,
     parts: new Map(((parts.data || []) as any[]).map(p => [p.session_id, p as { att: string | null; away_count: number | null }])),
     tasks: new Map(((tasks.data || []) as any[]).map(t => [t.id, t])),
     points: ((scores.data || []) as { points: number }[]).reduce((a, x) => a + (x.points || 0), 0),
@@ -43,9 +47,10 @@ const Stat = ({ l, v, sub, tone = 'text-text' }: { l: string; v: React.ReactNode
   <div className="rounded-xl border border-border bg-surface p-4"><div className="text-sm font-semibold text-text-secondary">{l}</div><div className={`text-2xl font-extrabold ${tone}`}>{v}</div><div className="text-sm text-text-secondary">{sub}</div></div>
 );
 
-export function StudentProfile({ me, s, className, onBack }: { me: Me; s: ProfStu; className: string; onBack: () => void }) {
+export function StudentProfile({ me, s, className, onBack, onPhotoChanged }: { me: Me; s: ProfStu; className: string; onBack: () => void; onPhotoChanged?: () => void }) {
   const { data, error, loading, reload } = useLoad(() => loadProfile(me, s), [s.id]);
   const [onlyWrong, setOnlyWrong] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
   useEffect(() => { window.scrollTo?.(0, 0); }, [s.id]);
 
   // quarter results from the journal, as in the gradebook
@@ -81,14 +86,19 @@ export function StudentProfile({ me, s, className, onBack }: { me: Me; s: ProfSt
         <Card className="space-y-4">
           <div className="flex flex-wrap items-center gap-5">
             {/* 3:4 portrait, as on the school photo */}
-            {data.photo ? <img src={data.photo} alt="" className="h-[224px] w-[168px] shrink-0 rounded-[28px] border border-border object-cover" />
-              : <span aria-hidden="true" className="grid h-[224px] w-[168px] shrink-0 place-items-center rounded-[28px] border border-border bg-accent-soft text-4xl font-extrabold text-on-accent-soft">{s.full_name.split(/\s+/).slice(0, 2).map(w => w[0]).join('')}</span>}
+            <div className="flex shrink-0 flex-col items-center gap-2">
+              {data.photo ? <img src={data.photo} alt="" className="h-[224px] w-[168px] rounded-[28px] border border-border object-cover" />
+                : <span aria-hidden="true" className="grid h-[224px] w-[168px] place-items-center rounded-[28px] border border-border bg-accent-soft text-4xl font-extrabold text-on-accent-soft">{s.full_name.split(/\s+/).slice(0, 2).map(w => w[0]).join('')}</span>}
+              {s.class_id && <Button variant="secondary" data-testid="profile-photo" aria-pressed={photoOpen} onClick={() => setPhotoOpen(!photoOpen)}><Camera size={16} aria-hidden="true" />{data.photo ? 'Суретті ауыстыру' : 'Сурет қою'}</Button>}
+            </div>
             <div className="min-w-0 flex-1 space-y-2">
               <h2 className="text-2xl font-extrabold">{s.full_name}</h2>
               <div className="flex flex-wrap gap-2 text-sm"><span className="rounded-lg bg-surface-2 px-2.5 py-1 font-bold">{className}</span>
                 {came[0] && <span className="rounded-lg bg-success-soft px-2.5 py-1 font-semibold text-success">Соңғы сабақ: {dm(came[0].started_at)}</span>}</div>
             </div>
           </div>
+          {photoOpen && s.class_id && <ClassPhotos classId={s.class_id} className={className} student={{ id: s.id, full_name: s.full_name, photo: data.path }}
+            onDone={() => { reload(); onPhotoChanged?.(); }} onClose={() => setPhotoOpen(false)} />}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             <Stat l="Тоқсандық баға" v={cur ? cur.grade : '—'} sub={cur ? `${Math.round(cur.pct)}%${cur.provisional ? ' · уақытша' : ''}` : 'журналда ұпай жоқ'} tone="text-accent" />
             <Stat l="Қатысу" v={attPct === null ? '—' : attPct + '%'} sub={`${came.length} / ${data.sessions.length} сабақ`} tone={attPct === null ? 'text-text-muted' : 'text-success'} />

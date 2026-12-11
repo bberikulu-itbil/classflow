@@ -32,7 +32,7 @@ export function ClassPhotos({ classId, className, student, onDone, onClose }: { 
   const pick = async (list: FileList | null) => {
     if (!list?.length) return;
     setErr('');
-    if (student) { // one student, from the camera button on a card: the file is theirs whatever its name
+    if (student) { // one student, from their profile: the file is theirs whatever its name
       const f = [...list].find(x => isImage(x.name));
       if (!f) { setErr('Сурет файлын таңдаңыз (JPG, PNG)'); return; }
       rows?.forEach(r => r.url && URL.revokeObjectURL(r.url));

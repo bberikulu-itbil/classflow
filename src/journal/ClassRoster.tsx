@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Camera, Search, UserRound } from 'lucide-react';
+import { LayoutGrid, Search, Table2 } from 'lucide-react';
 import { sb } from '../config';
-import { Button, EmptyState } from '../ui';
+import { EmptyState } from '../ui';
 import { schoolYear } from '../lessons/model';
 import { percents, quarter } from './grades';
 import { loadBook, mkey } from './store';
@@ -40,13 +40,13 @@ export function tag(r: Pick<RosterRow, 'lessons' | 'came' | 'checked' | 'right'>
   return 'ok';
 }
 export const needsAttention = (r: RosterRow) => ['watch', 'none'].includes(tag(r));
-/** Why a card is flagged, in one line. */
+/** Why a card is flagged, in two words. */
 function flagOf(r: RosterRow): string {
   const t = tag(r);
-  if (t === 'none') return 'ClassFlow сабақтарына әлі кірмеген';
+  if (t === 'none') return 'Сабаққа кірмеген';
   if (t !== 'watch') return '';
-  if (r.came / r.lessons < 0.6) return 'Сабақтардың жартысына жуығын өткізіп алған';
-  return 'Дұрыс жауап үлесі 50%-дан төмен';
+  if (r.came / r.lessons < 0.6) return 'Көп қалдырған';
+  return 'Қатесі көп';
 }
 
 const dm = (iso: string) => new Date(iso).toLocaleDateString('kk-KZ', { day: '2-digit', month: '2-digit' });
@@ -113,15 +113,21 @@ export async function loadRoster(me: Me, classId: string, students: ProfStu[]): 
   });
 }
 
-/** Journal › Classes › one class: the students as cards (photo, name, short summary, profile button) to recognise and discuss each one. */
-export function ClassRoster({ className, rows, onOpen, onPhoto }: { className: string; rows: RosterRow[]; onOpen?: (s: ProfStu) => void; onPhoto?: (s: ProfStu) => void }) {
+/** Journal › Classes › one class: the students as cards to recognise each one (big photo, name, one short flag), or as a table to compare the numbers. A card or a row opens the profile. */
+export function ClassRoster({ className, rows, onOpen }: { className: string; rows: RosterRow[]; onOpen?: (s: ProfStu) => void }) {
   const [find, setFind] = useState('');
   const [only, setOnly] = useState(false);
+  const [view, setView] = useState<'cards' | 'table'>('cards');
   if (!rows.length) return <EmptyState text="Бұл сыныпта оқушы жоқ." />;
   const watch = rows.filter(needsAttention).length;
   const q = find.trim().toLocaleLowerCase('kk');
   const shown = rows.filter(r => r.s.full_name.toLocaleLowerCase('kk').includes(q) && (!only || needsAttention(r)));
-  const chip = (on: boolean, warn = false) => `inline-flex min-h-[40px] items-center rounded-full border px-4 text-sm font-semibold cursor-pointer ${on ? (warn ? 'border-warning bg-warning-soft text-warning' : 'border-accent bg-accent text-on-accent') : 'border-border bg-surface text-text hover:bg-surface-2'}`;
+  const chip = (on: boolean, warn = false) => `inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 text-sm font-semibold cursor-pointer ${on ? (warn ? 'border-warning bg-warning-soft text-warning' : 'border-accent bg-accent text-on-accent') : 'border-border bg-surface text-text hover:bg-surface-2'}`;
+  const open = (r: RosterRow) => onOpen?.(r.s);
+  const noOpen = onOpen ? undefined : 'Демо сыныпта профиль ашылмайды';
+  const face = (r: RosterRow, cls: string, text: string) => r.photo
+    ? <img src={r.photo} alt="" loading="lazy" className={`${cls} object-cover`} />
+    : <span aria-hidden="true" className={`${cls} grid place-items-center bg-accent-soft font-extrabold text-on-accent-soft ${text}`}>{initials(r.s.full_name)}</span>;
   return (
     <div data-testid="class-roster" className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -130,42 +136,60 @@ export function ClassRoster({ className, rows, onOpen, onPhoto }: { className: s
         </label>
         <button type="button" aria-pressed={!only} onClick={() => setOnly(false)} className={chip(!only)}>Барлығы · {rows.length}</button>
         <button type="button" aria-pressed={only} onClick={() => setOnly(true)} className={chip(only, true)}>Назар керек · {watch}</button>
+        <div role="group" aria-label="Көрініс" className="ml-auto flex gap-1.5">
+          <button type="button" data-testid="view-cards" aria-pressed={view === 'cards'} onClick={() => setView('cards')} className={chip(view === 'cards')}><LayoutGrid size={16} aria-hidden="true" />Карточкалар</button>
+          <button type="button" data-testid="view-table" aria-pressed={view === 'table'} onClick={() => setView('table')} className={chip(view === 'table')}><Table2 size={16} aria-hidden="true" />Кесте</button>
+        </div>
       </div>
-      <p className="text-xs text-text-secondary">Қатысу сыныптың кемінде {minJoined(rows.length)} оқушысы кірген ClassFlow сабақтарынан есептеледі ({rows[0]?.lessons ?? 0} сабақ). Дұрыс жауап пен ұпай барлық ClassFlow жұмысынан алынады.</p>
       {shown.length === 0 && <p className="text-sm text-text-secondary">Сәйкес оқушы табылмады.</p>}
-      <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
-        {shown.map(r => {
-          const acc = r.checked ? Math.round(100 * r.right / r.checked) : null;
-          const att = r.lessons ? Math.round(100 * r.came / r.lessons) : null;
-          const flag = flagOf(r);
-          const sum = [r.lessons ? `Келді: ${r.came} / ${r.lessons} сабақ` : 'Сабақ әлі жоқ', acc !== null ? `дұрыс жауап ${acc}%` : '', r.away ? `беттен ${r.away} рет шықты` : ''].filter(Boolean).join(' · ');
-          return (
-            <li key={r.s.id} data-testid="roster-card" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-sm">
-              <div className="flex items-center gap-3">
-                <div className="relative shrink-0">
-                  {r.photo ? <img src={r.photo} alt="" loading="lazy" className="h-16 w-16 rounded-full border border-border object-cover" />
-                    : <span aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-full border-2 border-dashed border-border-input bg-surface text-xl font-extrabold text-text-secondary">{initials(r.s.full_name)}</span>}
-                  {onPhoto && <button type="button" onClick={() => onPhoto(r.s)} aria-label={(r.photo ? 'Суретті ауыстыру: ' : 'Сурет қою: ') + r.s.full_name}
-                    className="absolute -bottom-1.5 -right-1.5 grid h-[30px] w-[30px] place-items-center rounded-full border-2 border-surface bg-accent text-on-accent cursor-pointer"><Camera size={14} aria-hidden="true" /></button>}
-                </div>
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <h3 className="font-bold leading-snug break-words">{r.s.full_name}</h3>
-                  <span className="text-[13px] text-text-secondary">{sum}</span>
-                  {!r.photo && <span className="text-xs text-warning">Сурет жоқ</span>}
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
-                <span className="rounded-md bg-success-soft px-2 py-0.5 text-success">Қатысу {att === null ? '—' : att + '%'}</span>
-                <span className={`rounded-md px-2 py-0.5 ${r.grade ? GRADE_CLS[r.grade.grade] : 'bg-surface-2 text-text-secondary'}`}>Тоқсан: {r.grade ? r.grade.grade + (r.grade.provisional ? ' (уақытша)' : '') : '—'}</span>
-                <span className="rounded-md bg-surface-2 px-2 py-0.5 text-text-secondary">Соңғы сабақ {r.last ? dm(r.last) : '—'}</span>
-              </div>
-              {flag && <div className="rounded-lg bg-warning-soft px-2.5 py-1.5 text-[13px] text-warning">{flag}</div>}
-              <Button variant="secondary" className="mt-auto" disabled={!onOpen} onClick={() => onOpen?.(r.s)} aria-label={`${r.s.full_name}: профильді ашу`}
-                title={onOpen ? undefined : 'Демо сыныпта профиль ашылмайды'}><UserRound size={16} aria-hidden="true" />Профильді ашу →</Button>
-            </li>
-          );
-        })}
-      </ul>
+      {view === 'cards' && (
+        <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(160px,1fr))]">
+          {shown.map(r => {
+            const flag = flagOf(r);
+            return (
+              <li key={r.s.id} data-testid="roster-card">
+                <button type="button" onClick={() => open(r)} disabled={!onOpen} title={noOpen} aria-label={`${r.s.full_name}${flag ? ', ' + flag : ''}: профильді ашу`}
+                  className="flex h-full w-full flex-col items-center gap-2 rounded-2xl border border-border bg-surface p-3 text-center shadow-sm enabled:cursor-pointer enabled:hover:border-accent enabled:hover:shadow-md disabled:cursor-default">
+                  {face(r, 'aspect-[3/4] w-full rounded-xl border border-border', 'text-3xl')}
+                  <span className="font-bold leading-snug break-words">{r.s.full_name}</span>
+                  {flag && <span data-testid="roster-flag" className="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning">{flag}</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {view === 'table' && shown.length > 0 && (
+        <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+          <table data-testid="roster-table" className="w-full min-w-[640px] text-sm">
+            <thead className="bg-surface-2 text-left text-xs text-text-secondary">
+              <tr><th scope="col" className="px-3 py-2">Оқушы</th><th scope="col" className="px-3 py-2">Қатысу</th><th scope="col" className="px-3 py-2">Дұрыс жауап</th><th scope="col" className="px-3 py-2">Тоқсан</th><th scope="col" className="px-3 py-2">Соңғы сабақ</th><th scope="col" className="px-3 py-2"><span className="sr-only">Белгі</span></th></tr>
+            </thead>
+            <tbody>
+              {shown.map(r => {
+                const acc = r.checked ? Math.round(100 * r.right / r.checked) : null;
+                const att = r.lessons ? Math.round(100 * r.came / r.lessons) : null;
+                const flag = flagOf(r);
+                return (
+                  <tr key={r.s.id} data-testid="roster-row" className="border-t border-border">
+                    <th scope="row" className="px-3 py-2 text-left font-normal">
+                      <button type="button" onClick={() => open(r)} disabled={!onOpen} title={noOpen} className="flex items-center gap-2.5 text-left font-semibold enabled:cursor-pointer enabled:hover:text-accent">
+                        {face(r, 'h-9 w-9 shrink-0 rounded-full border border-border', 'text-xs')}{r.s.full_name}
+                      </button>
+                    </th>
+                    <td className="px-3 py-2 whitespace-nowrap">{att === null ? '—' : `${att}% · ${r.came}/${r.lessons}`}</td>
+                    <td className="px-3 py-2">{acc === null ? '—' : acc + '%'}</td>
+                    <td className="px-3 py-2">{r.grade ? <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${GRADE_CLS[r.grade.grade]}`}>{r.grade.grade}{r.grade.provisional ? ' (уақытша)' : ''}</span> : '—'}</td>
+                    <td className="px-3 py-2">{r.last ? dm(r.last) : '—'}</td>
+                    <td className="px-3 py-2">{flag && <span className="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning whitespace-nowrap">{flag}</span>}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="text-xs text-text-secondary">Қатысу сыныптың кемінде {minJoined(rows.length)} оқушысы кірген ClassFlow сабақтарынан есептеледі ({rows[0]?.lessons ?? 0} сабақ). Дұрыс жауап барлық ClassFlow жұмысынан алынады. Суретті оқушының профилінен ауыстырасыз.</p>
     </div>
   );
 }
