@@ -195,6 +195,13 @@ function StudentMe({ me, info }: { me: any; info: { school: string; login: strin
 export function ProfileCard({ me, onLogout }: { me: any; onLogout: () => void }) {
   const staff = me.role !== 'student';
   const [tab, setTab] = useState<'me' | 'teach' | 'look' | 'safe'>('me');
+  // profiles.photo is a path in the private «avatars» bucket (set by KeyToLife or the journal), so it needs a signed URL
+  const [photo, setPhoto] = useState<string | null>(null);
+  useEffect(() => {
+    const p: string | null = me.photo || null;
+    if (!p || /^(https?:|data:|blob:)/.test(p)) { setPhoto(p); return; }
+    sb.storage.from('avatars').createSignedUrl(p, 3600).then(r => setPhoto(r.data?.signedUrl || null), () => setPhoto(null));
+  }, [me.photo]);
   const [info, setInfo] = useState<{ school: string; login: string; cls: string; homeroom: string[]; stats: [string, React.ReactNode][] }>({ school: '', login: '', cls: '', homeroom: [], stats: [] });
   useEffect(() => {
     if (DEMO) return;
@@ -242,7 +249,7 @@ export function ProfileCard({ me, onLogout }: { me: any; onLogout: () => void })
       <div aria-hidden="true" className="h-20 bg-gradient-to-r from-blue-100 to-violet-100" />
       <div className="flex flex-wrap items-start gap-x-4 gap-y-3 px-5 pb-5">
         <div className="relative -mt-12 shrink-0">
-          {me.photo ? <img src={me.photo} alt="" className="h-24 w-24 rounded-full border-4 border-surface object-cover" />
+          {photo ? <img src={photo} alt="" className="h-24 w-24 rounded-full border-4 border-surface object-cover" />
             : <span aria-hidden="true" className="grid h-24 w-24 place-items-center rounded-full border-4 border-surface bg-accent text-3xl font-extrabold text-on-accent">{initials(me.full_name)}</span>}
         </div>
         <div className="min-w-0 flex-[1_1_260px] pt-3">
