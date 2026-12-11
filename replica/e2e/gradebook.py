@@ -40,6 +40,7 @@ with sync_playwright() as p:
     ok('B3 columns grouped: ҚБ ×2, БЖБ ×1', pg.locator('thead th:text-is("ҚБ")').count()>=1 and pg.locator('thead th[scope=col] span.font-semibold:has-text("ҚБ")').count()==2 and pg.locator('thead th[scope=col] span.font-semibold:has-text("БЖБ 1")').count()==1)
     ok('B3 БЖБ header shows the points-to-grade thresholds (15 -> 3≥6, 4≥10, 5≥13)', pg.locator('table').first.locator('thead').inner_text().count('3≥6 · 4≥10 · 5≥13')==1)
     # Aidar: kb 9+8=17/20=85%, bzb 13/15=86.7% -> provisional (no ТЖБ): (85*25+86.67*25)/50=85.83 -> 5
+    os.environ.get('SHOTS') and pg.screenshot(path=os.environ['SHOTS']+'/grid.png',full_page=True)
     r=row(pg,'Айдар Нұрланов'); ok('B4 Aidar: ҚБ 85%, БЖБ 87%, no ТЖБ, total 86%, grade 5 provisional', r[-5:-1]==['85%','87%','—','86%'] and r[-1].replace('\n',' ').startswith('5') and 'уақытша' in r[-1], str(r))
     # Erlan: kb only 3/10 (the empty ҚБ 2 is not a zero) =30%, bzb 5/15=33.3% -> 31.7% -> 2
     r=row(pg,'Ерлан Қасымов'); ok('B4 Erlan: empty cell is not a zero (ҚБ 30%), grade 2', r[-5]=='30%' and r[-1].replace('\n',' ').startswith('2'), str(r))

@@ -22,7 +22,7 @@ def axe(pg,name):
 t=datetime.date.today(); Y=t.year if t.month>=9 else t.year-1
 CUR=1 if 901<=t.month*100+t.day<1101 else 2 if t.month*100+t.day>=1101 else 3 if t.month*100+t.day<329 else 4 if t.month*100+t.day<901 else 1
 def pick(pg,group,label): pg.locator(f'fieldset:has(input[name={group}]) label:has-text("{label}")').first.click()
-def annual_row(pg,name): return [c.strip().replace('\n',' ') for c in pg.locator(f'section[aria-label="Жылдық баға"] tr:has(th:text-is("{name}")) td').all_inner_texts()]
+def annual_row(pg,name): return [c.strip().replace('\n',' ') for c in pg.locator(f'section[aria-label="Жылдық баға"] tr:has(th:has-text("{name}")) td').all_inner_texts()]
 with sync_playwright() as p:
     b=p.chromium.launch(); c=b.new_context(viewport={'width':1440,'height':900}); c.route('**/*',route); pg=c.new_page()
     pg.on('console',lambda m: errors.append(m.text) if m.type=='error' and 'ERR_FAILED' not in m.text else None); pg.on('pageerror',lambda e: errors.append(str(e)))

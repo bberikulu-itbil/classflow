@@ -1,6 +1,6 @@
 import { sb } from '../config';
 import React, { useEffect, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { ImageUp, KeyRound, Search, Trash2, Users } from 'lucide-react';
 import { Button, Card, EmptyState, ErrorBox, Field, Skeleton, inputCls, useLoad } from '../ui';
 import { Chips } from '../ui/Chips';
 import { ClassChips, QuarterChips, useFilters } from '../lessons/Filters';
@@ -25,6 +25,7 @@ const Grade = ({ g, label }: { g: number; label?: string }) => <span aria-label=
 
 /** One mark. Commits on blur or Enter; an empty cell means "not assessed", 0 is a real zero. */
 function Cell({ value, max, label, onCommit, onBad }: { value: number | undefined; max: number; label: string; onCommit: (v: number | null) => void; onBad: (m: string) => void }) {
+  const tone = value === undefined ? 'bg-surface' : value / max >= 0.85 ? 'bg-success-soft font-semibold text-success' : value / max < 0.5 ? 'bg-warning-soft font-semibold text-warning' : 'bg-surface';
   const [v, setV] = useState(value === undefined ? '' : String(value));
   const [bad, setBad] = useState(false);
   useEffect(() => { setV(value === undefined ? '' : String(value)); setBad(false); }, [value]);
@@ -37,7 +38,7 @@ function Cell({ value, max, label, onCommit, onBad }: { value: number | undefine
   };
   return <input value={v} onChange={e => setV(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
     inputMode="decimal" aria-label={label} aria-invalid={bad || undefined}
-    className={`h-10 w-14 rounded-md border bg-surface text-center text-text ${bad ? 'border-danger' : 'border-border-input'}`} />;
+    className={`h-10 w-14 rounded-md border text-center ${tone === 'bg-surface' ? 'bg-surface text-text' : tone} ${bad ? 'border-danger' : 'border-border-input'}`} />;
 }
 
 function AddColumn({ busy, count, onAdd }: { busy: boolean; count: Record<Kind, number>; onAdd: (c: { kind: Kind; title: string; held_on: string; max_points: number }) => void }) {
@@ -102,6 +103,29 @@ export function Gradebook({ me }: { me: Me }) {
       setPics(Object.fromEntries(st.map(s => [s.id, by.get(s.photo!) || ''])));
     }, () => {});
   }, [book.data]);
+  // Attendance in this quarter: the class's ClassFlow lessons (schedule slots with a session) and who joined each one.
+  const qSess = [...new Set((sched.data?.slots || []).filter(x => x.class_id === cls && x.session_id).map(x => x.session_id!))];
+  const slotSess = new Map((sched.data?.slots || []).map(x => [x.id, x.session_id]));
+  const [came, setCame] = useState<Map<string, Map<string, string>> | null>(null); // session -> student -> att
+  const qKey = qSess.join(',');
+  useEffect(() => {
+    setCame(null);
+    if (!qSess.length) return;
+    sb.from('cf_participants').select('session_id,student_id,att').in('session_id', qSess).then(r => {
+      if (r.error) return;
+      const m = new Map<string, Map<string, string>>(qSess.map(id => [id, new Map()]));
+      (r.data || []).forEach((p: any) => m.get(p.session_id)?.set(p.student_id, p.att || 'present'));
+      setCame(m);
+    }, () => {});
+  }, [qKey]);
+  const attOf = (stu: string) => {
+    if (!came || !came.size) return null;
+    const all = [...came.values()], here = all.filter(m => m.has(stu)).length;
+    return { pct: Math.round(100 * here / all.length), miss: all.length - here, late: all.filter(m => m.get(stu) === 'late').length };
+  };
+  const absentAt = (c: Col, stu: string) => { const sid = c.slot_id && slotSess.get(c.slot_id); return !!(sid && came?.get(sid) && !came.get(sid)!.has(stu)); };
+  const [tool, setTool] = useState<'' | 'logins' | 'photos' | 'duties'>('');
+  const [find, setFind] = useState('');
   const who = (s: { id: string; full_name: string }) => (
     <span className="inline-flex items-center gap-2">
       {pics[s.id] ? <img src={pics[s.id]} alt="" loading="lazy" className="h-7 w-7 shrink-0 rounded-full object-cover" /> : <span aria-hidden="true" className="h-7 w-7 shrink-0 rounded-full bg-surface-2" />}
@@ -153,9 +177,37 @@ export function Gradebook({ me }: { me: Me }) {
         {classes.data && <ClassChips f={{ ...f, cls }} set={set} classes={classes.data} all={false} />}
         <QuarterChips f={{ ...f, q }} set={set} all={false} />
       </Card>
-      {cls && classes.data && <ClassLogins classId={cls} className={classes.data.find((c: any) => c.id === cls)?.name || ''} />}
-      {cls && classes.data && <ClassPhotos classId={cls} className={classes.data.find((c: any) => c.id === cls)?.name || ''} onDone={book.reload} />}
-      {cls && <ClassDuties key={cls} classId={cls} />}
+      {cls && classes.data && (() => {
+        const cname = classes.data.find((c: any) => c.id === cls)?.name || '';
+        const T = [['logins', 'Логин, құпия сөз', KeyRound], ['photos', 'Суреттер', ImageUp], ['duties', 'Міндеттер', Users]] as const;
+        return (<>
+          {/* the class tools sit closed in one row: passwords must not be on screen by default */}
+          <div role="group" aria-label="Сынып құралдары" className="flex flex-wrap gap-2">
+            {T.map(([k, l, I]) => <Button key={k} variant={tool === k ? 'primary' : 'secondary'} aria-pressed={tool === k} data-testid={`tool-${k}`} onClick={() => setTool(tool === k ? '' : k)}><I size={16} aria-hidden="true" />{l}</Button>)}
+          </div>
+          {tool === 'logins' && <ClassLogins classId={cls} className={cname} />}
+          {tool === 'photos' && <ClassPhotos classId={cls} className={cname} onDone={book.reload} />}
+          {tool === 'duties' && <ClassDuties key={cls} classId={cls} />}
+        </>);
+      })()}
+      {book.data && students.length > 0 && cols.length > 0 && (() => {
+        const res = students.map(s => ({ s, r: result(s.id).r })).filter(x => x.r);
+        const avg = res.length ? Math.round(res.reduce((a, x) => a + x.r!.pct, 0) / res.length) : null;
+        const dist = [5, 4, 3, 2].map(g => res.filter(x => x.r!.grade === g).length);
+        const risk = res.filter(x => x.r!.pct < 50);
+        const atts = students.map(s => attOf(s.id)).filter(Boolean) as { pct: number; miss: number }[];
+        const att = atts.length ? Math.round(atts.reduce((a, x) => a + x.pct, 0) / atts.length) : null;
+        const Stat = ({ l, v, sub, tone = 'text-text' }: { l: string; v: React.ReactNode; sub: string; tone?: string }) => (
+          <div className="rounded-xl border border-border bg-surface p-4"><div className="text-sm font-semibold text-text-secondary">{l}</div><div className={`text-2xl font-extrabold ${tone}`}>{v}</div><div className="text-sm text-text-secondary">{sub}</div></div>);
+        return (
+          <div data-testid="class-stats" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Stat l="Сынып орташасы" v={avg === null ? '—' : avg + '%'} sub={`${q}-тоқсан, ${students.length} оқушы`} tone="text-accent" />
+            <Stat l="Қатысу" v={att === null ? '—' : att + '%'} sub={came ? `${qSess.length} сабақ · ${atts.reduce((a, x) => a + x.miss, 0)} рет келмеді` : 'ClassFlow сабағы әлі жоқ'} tone={att === null ? 'text-text-muted' : 'text-success'} />
+            <Stat l="«5» / «4» / «3» / «2»" v={dist.join(' · ')} sub={res.some(x => x.r!.provisional) ? 'уақытша бағалар' : 'тоқсандық бағалар'} />
+            <Stat l="Назар аударыңыз" v={`${risk.length} оқушы`} sub={risk.length ? risk.map(x => x.s.full_name.split(' ')[0]).slice(0, 3).join(', ') + (risk.length > 3 ? '…' : '') : 'бәрі 50%-дан жоғары'} tone={risk.length ? 'text-warning' : 'text-text'} />
+          </div>
+        );
+      })()}
       {book.data?.local && <p role="note" className="rounded-lg bg-surface-2 p-3 text-sm text-text-secondary">Баға тек осы браузерде сақталады: дерекқорда журнал кестелері әлі жоқ (007_gradebook.sql іске қосылмаған).</p>}
       <p role="status" aria-live="polite" className={msg ? 'rounded-lg bg-danger-soft p-3 text-sm text-danger' : 'sr-only'}>{msg}</p>
       {book.error && <ErrorBox message={book.error} onRetry={book.reload} />}
@@ -164,6 +216,11 @@ export function Gradebook({ me }: { me: Me }) {
       {book.data && students.length > 0 && (
         <>
           {cols.length === 0 && <EmptyState text="Бұл тоқсанда баған жоқ. Төмендегі форма арқылы алғашқы ҚБ, БЖБ немесе ТЖБ бағанын қосыңыз." />}
+          {cols.length > 0 && students.length > 8 && (
+            <label className="flex min-h-[44px] max-w-xs items-center gap-2 rounded-lg border border-border-input bg-surface px-3 text-text-secondary">
+              <Search size={16} aria-hidden="true" /><input data-testid="stu-find" value={find} onChange={e => setFind(e.target.value)} placeholder="Оқушыны іздеу" aria-label="Оқушыны іздеу" className="w-full bg-transparent text-text outline-none" />
+            </label>
+          )}
           {cols.length > 0 && (
             <div className="overflow-x-auto rounded-lg border border-border">
               <table className="w-full text-sm">
@@ -171,6 +228,7 @@ export function Gradebook({ me }: { me: Me }) {
                 <thead className="bg-surface-2 text-text-secondary">
                   <tr>
                     <td rowSpan={2} className="sticky left-0 z-10 bg-surface-2 px-3 py-2 text-left align-bottom font-semibold">Оқушы</td>
+                    {came && <th rowSpan={2} scope="col" className="px-2 py-2 align-bottom font-semibold">Қатысу</th>}
                     {groups.map(g => <th key={g.k} scope="colgroup" colSpan={g.cols.length} className="border-l border-border px-2 py-1 text-center" title={g.full}>{g.short}</th>)}
                     <th scope="colgroup" colSpan={5} className="border-l border-border px-2 py-1 text-center">Тоқсан</th>
                   </tr>
@@ -190,17 +248,20 @@ export function Gradebook({ me }: { me: Me }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {students.map(s => {
+                  {students.filter(s => !find.trim() || s.full_name.toLowerCase().includes(find.trim().toLowerCase())).map(s => {
                     const { p, r } = result(s.id);
+                    const a = attOf(s.id);
                     return (
                       <tr key={s.id} className="border-t border-border">
                         <th scope="row" className="sticky left-0 z-10 bg-surface px-3 py-1 text-left font-medium">{who(s)}</th>
+                        {came && <td className="px-2 py-1 text-center text-text-secondary" title={a ? `${a.miss} рет келмеді, ${a.late} рет кешікті` : ''}>{a ? a.pct + '%' : '—'}</td>}
                         {sorted.map(c => {
                           const v = marks[mkey(c.id, s.id)];
                           return (
                             <td key={c.id} className="border-l border-border px-2 py-1">
                               <div className="flex items-center justify-center gap-1">
                                 <Cell value={v} max={c.max_points} label={`${s.full_name}: ${c.title}`} onCommit={x => mark(c, s.id, x)} onBad={setMsg} />
+                                {v === undefined && absentAt(c, s.id) && <span title="Бұл сабаққа келмеді" className="rounded bg-surface-2 px-1.5 py-0.5 text-xs font-bold text-text-secondary">жоқ</span>}
                                 {c.kind !== 'kb' && v !== undefined && <Grade g={gradeOfPoints(v, c.max_points)} label={`баға ${gradeOfPoints(v, c.max_points)}`} />}
                               </div>
                             </td>
@@ -215,6 +276,13 @@ export function Gradebook({ me }: { me: Me }) {
                 </tbody>
               </table>
             </div>
+          )}
+          {cols.length > 0 && (
+            <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-secondary">
+              <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-3.5 w-3.5 rounded bg-success-soft" />85% және жоғары</span>
+              <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-3.5 w-3.5 rounded bg-warning-soft" />50%-дан төмен</span>
+              {came && <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-3.5 w-3.5 rounded bg-surface-2" />жоқ — сол сабаққа келмеді</span>}
+            </p>
           )}
           {ask && (
             <div role="alertdialog" aria-label="Бағанды өшіру" className="flex flex-wrap items-center gap-3 rounded-lg bg-danger-soft p-3 text-sm text-danger">
