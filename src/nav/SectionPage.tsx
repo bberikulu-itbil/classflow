@@ -20,6 +20,7 @@ import { WishlistView } from '../rooms/Wishlist';
 import { StudentCourses } from '../curriculum/StudentCourses';
 import { ExamsHub } from '../exam/ExamsHub';
 import { FocusRules } from '../views/FocusRules';
+import { DefaultScale } from '../journal/ScaleEditor';
 import { StudentGrades } from '../views/StudentGrades';
 
 export function SectionTabs({ section, active }: { section: Section; active: string }) {
@@ -64,6 +65,7 @@ const VIEWS: Record<string, (c: Ctx) => React.ReactNode> = {
   'teacher:tasks:jeopardy': c => <Jeopardy me={c.me} />,
   'teacher:tasks:summative': c => <ExamsHub me={c.me} />,
   'teacher:settings:focus': () => <FocusRules />,
+  'teacher:settings:scale': c => <DefaultScale me={c.me} />,
   'teacher:lessons:courses': c => <CoursesView me={c.me} />,
   'teacher:lessons:modules': c => <ModulesView me={c.me} />,
   'teacher:lessons:schedule': c => <ScheduleView me={c.me} />,

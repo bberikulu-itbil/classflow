@@ -53,6 +53,7 @@ export const TEACHER: Section[] = [
   { key: 'settings', label: 'Профиль және баптаулар', icon: SlidersHorizontal, routes: ['settings', 'profile'], hidden: true, subs: [
     { key: 'profile', label: 'Профиль және аккаунт', to: 'settings/profile' },
     { key: 'focus', label: 'Focus ережелері', to: 'settings/focus' },
+    { key: 'scale', label: 'Бағалау шкаласы', to: 'settings/scale' },
   ] },
 ];
 

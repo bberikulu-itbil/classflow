@@ -35,6 +35,13 @@ The whole menu is data: `src/nav/config.ts` (`TEACHER`, `STUDENT`). Each section
 - «Жылдық баға» table: the four quarter grades and the year (mean of the quarter grades, rounded half up); «уақытша» until four quarters are done or while a quarter is provisional.
 - Not yet: students seeing their own marks, reports.
 
+## Points scale per lesson (бағалау шкаласы)
+- A lesson's live points (sum of `cf_scores` of one session) become a grade 1–10 by a scale of thresholds: «N ұпайдан бастап → баға». First row starts at 0, points rise, grades never fall.
+- The scale that applies: the teacher's own scale for that lesson, else their default scale, else none (no grade shown).
+- Lesson page (`#lesson/<id>`): «Бағалау шкаласы» card (set / change this lesson's scale, «Әдепкіге қайту»), and a «Баға» column in the class table (one grade per lesson held with that class, oldest first). Default scale: Профиль және баптаулар › Бағалау шкаласы (`#settings/scale`). «Біркелкі толтыру» spreads a lesson's full points evenly over 1–10.
+- Logic: `src/journal/scale.ts` (`node replica/unit/scale.test.mjs`), data: `src/journal/scaleStore.ts`. Without the table the scales stay in this browser and the card says so.
+- Database: `supabase/104_grade_scales.sql` (`cf_grade_scales`, `cf_scale_grade(session, points)`, `cf_bands_grade`, `cf_lesson_scale`, `cf_save_scale`, `cf_session_scaled`). Check in PGlite: `replica/unit/grade_scales_rls.mjs`. Grades are computed, not stored; storing a lesson grade, a manual change and sending to the journal build on these functions.
+
 ## Content library (Сабақтар › Курстар, Модульдер мен дәрістер)
 - Course → Module → Lecture, independent of class, date and year (the ОМЖ part of the three-part model: content / schedule (КТП) / lesson instance).
 - A lecture is an existing `cf_lessons` row; `cf_curr_lessons` only records which module it sits in (one module per lesson). Deleting a module or course never deletes lessons.

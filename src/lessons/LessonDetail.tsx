@@ -11,6 +11,10 @@ import { getPrefs } from '../prefs';
 import { QuarterChips, useFilters } from './Filters';
 import { classTable, matches, sessDate, sessionsByLesson, subjectOf } from './model';
 import type { Cls, Sess } from './model';
+import { LessonScaleCard } from '../journal/ScaleEditor';
+import { loadScales } from '../journal/scaleStore';
+import { effective, gradeOf } from '../journal/scale';
+import type { Band, Scale } from '../journal/scale';
 
 const STATUS: Record<string, string> = { live: 'Жалғасуда', ended: 'Аяқталды' };
 
@@ -30,11 +34,17 @@ function StartRow({ lessonId, classId }: { lessonId: string; classId: string }) 
 }
 
 /** One class of one lesson: its own sessions in the chosen period and its own results, never mixed with other classes. */
-function ClassPanel({ lessonId, classId, sessions }: { lessonId: string; classId: string; sessions: Sess[] }) {
+function ClassPanel({ lessonId, classId, sessions, bands }: { lessonId: string; classId: string; sessions: Sess[]; bands: Band[] | null }) {
   const ids = sessions.map(s => s.id);
   const { data, error, loading, reload } = useLoad(() => loadResults(ids), [ids.join()]);
   const live = sessions.find(s => s.status === 'live');
   const rows = data ? classTable(sessions, data.parts, data.scores) : [];
+  // the scale turns each lesson's points into a grade; several lessons with this class = one grade per lesson, oldest first
+  const ordered = [...sessions].sort((a, b) => (sessDate(a) || '').localeCompare(sessDate(b) || ''));
+  const gradesOf = (stu: string) => ordered.map(s => {
+    if (!(data?.parts || []).some(p => p.session_id === s.id && p.student_id === stu)) return null;
+    return gradeOf(bands, (data?.scores || []).filter(x => x.session_id === s.id && x.student_id === stu).reduce((n, x) => n + (x.points || 0), 0));
+  }).filter((g): g is number => g !== null);
   const perSession = (id: string) => {
     const p = (data?.parts || []).filter(x => x.session_id === id);
     const sc = (data?.scores || []).filter(x => x.session_id === id);
@@ -61,9 +71,9 @@ function ClassPanel({ lessonId, classId, sessions }: { lessonId: string; classId
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <caption className="sr-only">Осы сыныптың оқушылары: қатысқан сабақ саны және жиналған ұпай</caption>
-                  <thead><tr className="border-b border-border text-text-secondary"><th scope="col" className="py-2 pr-3">Оқушы</th><th scope="col" className="py-2 pr-3">Қатысқаны</th><th scope="col" className="py-2 text-right">Ұпай</th></tr></thead>
+                  <thead><tr className="border-b border-border text-text-secondary"><th scope="col" className="py-2 pr-3">Оқушы</th><th scope="col" className="py-2 pr-3">Қатысқаны</th><th scope="col" className="py-2 text-right">Ұпай</th>{bands && <th scope="col" className="py-2 pl-3 text-right">Баға</th>}</tr></thead>
                   <tbody>{rows.map(r => (
-                    <tr key={r.student_id} className="border-b border-border"><th scope="row" className="py-2 pr-3 font-medium">{r.name}</th><td className="py-2 pr-3">{r.came} / {sessions.length}</td><td className="py-2 text-right font-semibold">{r.points}</td></tr>
+                    <tr key={r.student_id} className="border-b border-border"><th scope="row" className="py-2 pr-3 font-medium">{r.name}</th><td className="py-2 pr-3">{r.came} / {sessions.length}</td><td className="py-2 text-right font-semibold">{r.points}</td>{bands && <td className="py-2 pl-3 text-right font-semibold">{gradesOf(r.student_id).join(' · ') || '—'}</td>}</tr>
                   ))}</tbody>
                 </table>
               </div>
@@ -92,6 +102,9 @@ function ClassPanel({ lessonId, classId, sessions }: { lessonId: string; classId
 
 export function LessonDetail({ id, me }: { id: string; me: { id: string } }) {
   const { data, error, loading, reload } = useLoad(() => loadLessonData(me.id), [me.id]);
+  const sc = useLoad(() => loadScales(me.id).catch(() => [] as Scale[]), [me.id]);
+  const [scales, setScales] = useState<Scale[] | null>(null);
+  const myScales = scales || sc.data || [];
   const [f, set] = useFilters();
   const [cls, setCls] = useState<string | null>(null); // null = not picked yet
   const [extra, setExtra] = useState<string[]>([]);
@@ -121,6 +134,7 @@ export function LessonDetail({ id, me }: { id: string; me: { id: string } }) {
         <div className="flex gap-2"><LinkButton href={'#preview/' + lesson.id}><Eye size={16} aria-hidden="true" />Көру</LinkButton><LinkButton href={'#edit/' + lesson.id}><Pencil size={16} aria-hidden="true" />Өңдеу</LinkButton></div>
       </div>
       <Card><QuarterChips f={f} set={set} /></Card>
+      {sc.data && <LessonScaleCard lessonId={lesson.id} meId={me.id} scales={myScales} onChange={setScales} />}
       <section aria-label="Сыныптар" className="space-y-2">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <h2 className="text-lg font-semibold">Сыныптар бойынша</h2>
@@ -136,7 +150,7 @@ export function LessonDetail({ id, me }: { id: string; me: { id: string } }) {
           <>
             <Tabs id="lc" label="Сыныптар" tabs={tabs} value={cur} onChange={setCls} />
             <div id="lc-panel" role="tabpanel" aria-labelledby={`lc-tab-${cur}`}>
-              <ClassPanel key={cur} lessonId={lesson.id} classId={cur === '_' ? '' : cur} sessions={here} />
+              <ClassPanel key={cur} lessonId={lesson.id} classId={cur === '_' ? '' : cur} sessions={here} bands={effective(lesson.id, myScales).scale?.bands || null} />
             </div>
           </>
         )}
