@@ -7,6 +7,7 @@ import { fmtDate } from '../hw/format';
 import { MODES, startSession } from '../views/session';
 import { byName } from '../views/session';
 import { loadLessonData, loadResults } from './data';
+import { LessonGrades } from './LessonGrades';
 import { getPrefs } from '../prefs';
 import { QuarterChips, useFilters } from './Filters';
 import { classTable, matches, sessDate, sessionsByLesson, subjectOf } from './model';
@@ -38,6 +39,7 @@ function ClassPanel({ lessonId, classId, sessions, bands }: { lessonId: string; 
   const ids = sessions.map(s => s.id);
   const { data, error, loading, reload } = useLoad(() => loadResults(ids), [ids.join()]);
   const live = sessions.find(s => s.status === 'live');
+  const [grading, setGrading] = useState<string | null>(null);
   const rows = data ? classTable(sessions, data.parts, data.scores) : [];
   // the scale turns each lesson's points into a grade; several lessons with this class = one grade per lesson, oldest first
   const ordered = [...sessions].sort((a, b) => (sessDate(a) || '').localeCompare(sessDate(b) || ''));
@@ -89,6 +91,11 @@ function ClassPanel({ lessonId, classId, sessions, bands }: { lessonId: string; 
                     <span className="w-36 text-sm text-text-muted">{fmtDate(sessDate(s))}</span>
                     <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold text-text-secondary">{STATUS[s.status] || s.status}</span>
                     {data && <span className="text-sm text-text-secondary">{x.n} оқушы · {x.sum} ұпай{x.best && ` · үздік: ${x.best}`}</span>}
+                    {s.status === 'ended' && (
+                      <Button variant="secondary" className="ml-auto !min-h-[36px]" aria-expanded={grading === s.id}
+                        onClick={() => setGrading(grading === s.id ? null : s.id)}>{grading === s.id ? 'Жабу' : 'Бағалау'}</Button>
+                    )}
+                    {grading === s.id && <div className="w-full pt-2"><LessonGrades sessionId={s.id} /></div>}
                   </Card></li>
                 );
               })}
