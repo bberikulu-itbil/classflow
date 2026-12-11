@@ -5,7 +5,7 @@ import { quarterOf, schoolYear } from '../lessons/model';
 // The lesson becomes one ҚБ column (10 points) of «Сынып журналы»; sending again updates the same column.
 
 export interface JournalStatus { session_id: string; assessment_id: string | null; title: string | null; sent_at: string | null; graded: number; in_journal: number; differ: number }
-export interface SendResult { assessment_id: string; title: string; held_on: string; created: boolean; added: number; changed: number; unchanged: number }
+export interface SendResult { assessment_id: string; title: string; held_on: string; created: boolean; max_points: number; added: number; changed: number; unchanged: number }
 /** none = never sent, ok = journal matches the lesson grades, stale = a lesson grade or a journal cell changed after the send, empty = no grades yet. */
 export type State = 'empty' | 'none' | 'ok' | 'stale';
 export const stateOf = (s: JournalStatus | undefined): State =>

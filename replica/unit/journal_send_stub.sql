@@ -10,8 +10,9 @@ create table cf_lessons(id uuid primary key, title text);
 create table cf_sessions(id uuid primary key, teacher_id uuid, class_id uuid, lesson_id uuid, title text, status text, started_at timestamptz, ended_at timestamptz);
 -- stand-in for the grades feature (105): a table behind a stub of its cf_lesson_grade_sheet()
 create table cf_lesson_grade_final(session_id uuid, student_id uuid, grade numeric, updated_at timestamptz default now(), primary key(session_id, student_id));
-create function cf_lesson_grade_sheet(p_session uuid) returns table(student_id uuid, grade int) language sql stable as $$
-  select f.student_id, round(f.grade)::int from cf_lesson_grade_final f where f.session_id = p_session $$;
+create function cf_lesson_grade_max(p_session uuid) returns int language sql stable as $$ select 10 $$;
+create function cf_lesson_grade_sheet(p_session uuid) returns table(student_id uuid, grade int, grade_max int) language sql stable as $$
+  select f.student_id, round(f.grade)::int, 10 from cf_lesson_grade_final f where f.session_id = p_session $$;
 grant usage on schema public, auth to authenticated, anon;
 grant select on profiles, schools, classes, cf_lessons, cf_sessions, cf_lesson_grade_final to authenticated;
 insert into schools values ('00000000-0000-0000-0000-0000000000a1'),('00000000-0000-0000-0000-0000000000a2');
