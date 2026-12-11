@@ -11,6 +11,8 @@ import { getPrefs } from '../prefs';
 import { QuarterChips, useFilters } from './Filters';
 import { classTable, matches, sessDate, sessionsByLesson, subjectOf } from './model';
 import type { Cls, Sess } from './model';
+import { SendToJournal } from '../journal/SendToJournal';
+import { loadJournalStatus } from '../journal/send';
 
 const STATUS: Record<string, string> = { live: 'Жалғасуда', ended: 'Аяқталды' };
 
@@ -34,6 +36,9 @@ function ClassPanel({ lessonId, classId, sessions }: { lessonId: string; classId
   const ids = sessions.map(s => s.id);
   const { data, error, loading, reload } = useLoad(() => loadResults(ids), [ids.join()]);
   const live = sessions.find(s => s.status === 'live');
+  // journal status of the class's ended lessons (null = 106_journal_send.sql not run yet: no buttons)
+  const ended = sessions.filter(s => s.status !== 'live' && classId).map(s => s.id);
+  const jr = useLoad(() => loadJournalStatus(ended), [ended.join()]);
   const rows = data ? classTable(sessions, data.parts, data.scores) : [];
   const perSession = (id: string) => {
     const p = (data?.parts || []).filter(x => x.session_id === id);
@@ -79,6 +84,7 @@ function ClassPanel({ lessonId, classId, sessions }: { lessonId: string; classId
                     <span className="w-36 text-sm text-text-muted">{fmtDate(sessDate(s))}</span>
                     <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold text-text-secondary">{STATUS[s.status] || s.status}</span>
                     {data && <span className="text-sm text-text-secondary">{x.n} оқушы · {x.sum} ұпай{x.best && ` · үздік: ${x.best}`}</span>}
+                    {s.status !== 'live' && classId && jr.data !== undefined && <span className="ml-auto"><SendToJournal sessionId={s.id} lessonDate={sessDate(s)} status={jr.data === null ? null : jr.data.get(s.id)} onSent={jr.reload} /></span>}
                   </Card></li>
                 );
               })}
