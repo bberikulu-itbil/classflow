@@ -21,3 +21,16 @@ test('photos match students by folder or file name, nearest file wins', () => {
   assert.equal(m.has('d'), false);
   assert.equal(m.size, 3);
 });
+
+test('Kazakh spellings, typos and files without an extension still match (Drive 7c folder)', () => {
+  const st = [{ id: 'a', full_name: 'Абдигазы Ансар Арланулы' }, { id: 'b', full_name: 'Саларгали Омар Аскарулы' }, { id: 'c', full_name: 'Курмангали Ахмед Әділетулы' },
+    { id: 'd', full_name: 'Аманов Нурасыл Торебекович' }, { id: 'e', full_name: 'Кукаев Нурахмет Аканович' }, { id: 'f', full_name: 'Жабыкбай Ернат Аскарбекулы' }];
+  const m = matchPhotos(['7c/Абдіғазы Ансар.jpg', '7c/Сапарғали Омар', '7c/Құрманғали Ахмед', '7c/Аманов Нурасыл', '7c/Кукаев Нұрахмет', '7c/Жабықбай Ернат', '7c/notes.txt'], st);
+  assert.deepEqual([...m.keys()].sort(), ['a', 'b', 'c', 'd', 'e', 'f']);
+  assert.equal(m.get('d'), '7c/Аманов Нурасыл');
+});
+
+test('a typo match is refused when two students are equally close', () => {
+  const m = matchPhotos(['Сериков Али.jpg'], [{ id: 'a', full_name: 'Серикова Али' }, { id: 'b', full_name: 'Сериков Алим' }]);
+  assert.equal(m.size, 0);
+});

@@ -9,7 +9,7 @@ interface Row { s: Stu; file?: File; url?: string; state: 'wait' | 'busy' | 'ok'
 
 /** A square 512px JPEG under 1 MB: the «avatars» bucket takes only image/jpeg up to 1 MB. */
 async function toAvatar(file: File): Promise<Blob> {
-  const bmp = await createImageBitmap(file).catch(() => { throw new Error('Сурет ашылмады (HEIC болса, JPG-ке айналдырыңыз)'); });
+  const bmp = await createImageBitmap(file).catch(() => { throw new Error('Сурет ашылмады: HEIC/DNG болса, JPG-ке айналдырыңыз'); });
   const side = Math.min(bmp.width, bmp.height), N = Math.min(512, side);
   const c = document.createElement('canvas'); c.width = c.height = N;
   // centre crop, a little above the middle so the face stays in the circle
@@ -24,6 +24,8 @@ export function ClassPhotos({ classId, className }: { classId: string; className
   const [rows, setRows] = useState<Row[] | null>(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [allowed, setAllowed] = useState<boolean | null>(null); // class_council: class teacher, tutor or deputy
+  React.useEffect(() => { setAllowed(null); sb.rpc('class_council', { p_class: classId }).then(r => setAllowed(r.error ? null : !!r.data), () => {}); }, [classId]);
   const dirRef = useRef<HTMLInputElement>(null), fileRef = useRef<HTMLInputElement>(null);
   React.useEffect(() => { setRows(null); setErr(''); }, [classId]);
 
@@ -55,7 +57,10 @@ export function ClassPhotos({ classId, className }: { classId: string; className
         const { error } = await sb.rpc('set_student_photo', { p_student: r.s.id, p_path: path });
         if (error) { await sb.storage.from('avatars').remove([path]); throw error; }
         next[i] = { ...r, state: 'ok' };
-      } catch (e: any) { next[i] = { ...r, state: 'err', err: e?.message || 'Қате' }; }
+      } catch (e: any) {
+        const m = String(e?.message || 'Қате');
+        next[i] = { ...r, state: 'err', err: /row-level security|Суретті өзі/i.test(m) ? 'Құқық жоқ: тек сынып жетекшісі, тәрбиеші немесе орынбасар' : m };
+      }
       setRows([...next]);
     }
     setBusy(false);
@@ -72,10 +77,11 @@ export function ClassPhotos({ classId, className }: { classId: string; className
           <input ref={fileRef} type="file" className="hidden" multiple accept="image/*" onChange={e => pick(e.target.files)} />
           <Button variant="secondary" disabled={busy} onClick={() => dirRef.current?.click()}><ImageUp size={16} aria-hidden="true" />Папканы таңдау</Button>
           <Button variant="secondary" disabled={busy} onClick={() => fileRef.current?.click()}>Файлдарды таңдау</Button>
-          {rows && found > 0 && <Button data-testid="photos-put" disabled={busy || done === found} onClick={put}>{busy ? `Жүктелуде… ${done}/${found}` : done === found ? `✓ ${done} сурет қойылды` : `${found - done} суретті қою`}</Button>}
+          {rows && found > 0 && <Button data-testid="photos-put" disabled={busy || done === found || allowed === false} onClick={put}>{busy ? `Жүктелуде… ${done}/${found}` : done === found ? `✓ ${done} сурет қойылды` : `${found - done} суретті қою`}</Button>}
         </div>
       </div>
       {!rows && <p className="text-sm text-text-secondary">Сыныптың папкасын таңдаңыз: ішінде әр оқушының атымен папка немесе файл болсын («Абдимажитов Нуржан/фото.jpg»). Сурет 512×512 болып қиылып, профильге қойылады. Мұны сынып жетекшісі, тәрбиеші немесе орынбасар жасай алады.</p>}
+      {allowed === false && <p role="note" data-testid="photos-denied" className="rounded-lg bg-warning-soft p-3 text-sm text-warning">Бұл сыныпқа сурет қоюға құқығыңыз жоқ. Суретті сынып жетекшісі, тәрбиеші немесе орынбасар қояды. Сәйкестікті алдын ала қарап шығуға болады.</p>}
       {err && <ErrorBox message={err} />}
       {rows && (
         <ul data-testid="class-photos" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
