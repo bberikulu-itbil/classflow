@@ -3,7 +3,7 @@
 \set S1 '''00000000-0000-0000-0000-000000000011'''
 \set F1 '''00000000-0000-0000-0000-0000000000f1'''
 \pset pager off
-\echo == 1 teacher sends lesson f1 (expect created, added 2: S1 9, S2 6.5; other-class and removed students skipped)
+\echo == 1 teacher sends lesson f1 (expect created, added 2: S1 9, S2 6; other-class and removed students skipped)
 select set_config('request.jwt.claim.sub', :T1, false); set role authenticated;
 select cf_send_lesson_grades(:F1, 2026, 2);
 select a.title, a.kind, a.max_points, a.held_on, a.quarter, (a.sent_at is not null) sent, m.points, p.full_name from cf_assessments a join cf_marks m on m.assessment_id=a.id join profiles p on p.id=m.student_id order by p.full_name;

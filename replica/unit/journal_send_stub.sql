@@ -1,4 +1,4 @@
--- Local check of supabase/106_journal_send.sql on plain Postgres 16: psql -f journal_send_stub.sql, then 007_gradebook.sql, 106 twice, then journal_send_cases.sql. cf_lesson_grade_final here is a stand-in table for the lesson grades (105).
+-- Local check of supabase/106_journal_send.sql on plain Postgres 16: psql -f journal_send_stub.sql, then 007_gradebook.sql, 106 twice, then journal_send_cases.sql. cf_lesson_grade_sheet() here is a stub of the lesson grades function (105).
 create schema auth; create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$;
 do $$ begin if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon; create role authenticated; end if; end $$;
 create table schools(id uuid primary key);
@@ -8,8 +8,10 @@ create function my_school() returns uuid language sql stable security definer as
 create function is_staff() returns boolean language sql stable security definer as $$ select exists(select 1 from profiles where id = auth.uid() and role in ('teacher','admin')) $$;
 create table cf_lessons(id uuid primary key, title text);
 create table cf_sessions(id uuid primary key, teacher_id uuid, class_id uuid, lesson_id uuid, title text, status text, started_at timestamptz, ended_at timestamptz);
--- stand-in for the grades feature (105)
+-- stand-in for the grades feature (105): a table behind a stub of its cf_lesson_grade_sheet()
 create table cf_lesson_grade_final(session_id uuid, student_id uuid, grade numeric, updated_at timestamptz default now(), primary key(session_id, student_id));
+create function cf_lesson_grade_sheet(p_session uuid) returns table(student_id uuid, grade int) language sql stable as $$
+  select f.student_id, round(f.grade)::int from cf_lesson_grade_final f where f.session_id = p_session $$;
 grant usage on schema public, auth to authenticated, anon;
 grant select on profiles, schools, classes, cf_lessons, cf_sessions, cf_lesson_grade_final to authenticated;
 insert into schools values ('00000000-0000-0000-0000-0000000000a1'),('00000000-0000-0000-0000-0000000000a2');
@@ -29,6 +31,6 @@ insert into cf_sessions values
  ('00000000-0000-0000-0000-0000000000f3','00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-0000000000c1',null,'T2 lesson','ended','2026-12-10 05:00+00',null);
 insert into cf_lesson_grade_final(session_id, student_id, grade) values
  ('00000000-0000-0000-0000-0000000000f1','00000000-0000-0000-0000-000000000011',9),
- ('00000000-0000-0000-0000-0000000000f1','00000000-0000-0000-0000-000000000012',6.74),
+ ('00000000-0000-0000-0000-0000000000f1','00000000-0000-0000-0000-000000000012',6),
  ('00000000-0000-0000-0000-0000000000f1','00000000-0000-0000-0000-000000000014',8),
  ('00000000-0000-0000-0000-0000000000f1','00000000-0000-0000-0000-000000000015',7);

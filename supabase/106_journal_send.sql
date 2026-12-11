@@ -1,8 +1,8 @@
 -- NOT APPLIED YET. Run after 007_gradebook.sql and 105 (the lesson grades; safe to run twice).
 -- One-click "send to the class journal": a ClassFlow lesson (cf_sessions row) becomes one ҚБ column of the class journal
 -- (cf_assessments, kind 'kb', 10 points) and its reviewed grades become the marks (cf_marks). Sending again updates the same column.
--- Grades are READ from the per-lesson grades of the "points to grade" feature (cf_lesson_grade_final: session_id, student_id, grade, updated_at).
--- This file never writes those tables. If that view has another name when it lands, change it in the two functions below only.
+-- Grades are READ from the "points to grade" feature (105): cf_lesson_grade_sheet(session) gives one row per student of the
+-- lesson's class with grade = manual override, else the scale's grade (NULL = not graded). This file never writes its tables.
 -- The journal itself does not change: БЖБ/ТЖБ columns stay as they are and the quarter grade is still ҚБ 25% + БЖБ 25% + ТЖБ 50%.
 
 -- 1. A journal column remembers the lesson it was sent from (one column per lesson) and when it was last sent.
@@ -45,8 +45,8 @@ begin
   -- only students who are in this class now (a student who left keeps nothing new)
   with g as (
     select f.student_id, least(greatest(round(f.grade * 2) / 2, 0), 10)::numeric(6, 2) pts
-    from cf_lesson_grade_final f join profiles p on p.id = f.student_id
-    where f.session_id = p_session and f.grade is not null and p.class_id = s.class_id and p.removed_at is null
+    from cf_lesson_grade_sheet(p_session) f join profiles p on p.id = f.student_id
+    where f.grade is not null and p.class_id = s.class_id and p.removed_at is null
   ), old as (select m.student_id, m.points from cf_marks m where m.assessment_id = col)
   select count(*) filter (where o.student_id is null), count(*) filter (where o.points <> g.pts), count(*) filter (where o.points = g.pts)
     into n_new, n_upd, n_same
@@ -54,8 +54,8 @@ begin
 
   insert into cf_marks (assessment_id, student_id, points)
   select col, f.student_id, least(greatest(round(f.grade * 2) / 2, 0), 10)
-  from cf_lesson_grade_final f join profiles p on p.id = f.student_id
-  where f.session_id = p_session and f.grade is not null and p.class_id = s.class_id and p.removed_at is null
+  from cf_lesson_grade_sheet(p_session) f join profiles p on p.id = f.student_id
+  where f.grade is not null and p.class_id = s.class_id and p.removed_at is null
   on conflict (assessment_id, student_id) do update set points = excluded.points
     where cf_marks.points is distinct from excluded.points;
 
@@ -71,9 +71,10 @@ create or replace function cf_lesson_journal_status(p_sessions uuid[])
 returns table (session_id uuid, assessment_id uuid, title text, sent_at timestamptz, graded int, in_journal int, differ int)
 language sql stable security invoker set search_path = public as $$
   with g as (  -- lesson grades of students who are in the lesson's class now (the same ones a send would copy)
-    select f.session_id, f.student_id, least(greatest(round(f.grade * 2) / 2, 0), 10) pts
-    from cf_lesson_grade_final f join cf_sessions s on s.id = f.session_id join profiles p on p.id = f.student_id
-    where f.session_id = any (p_sessions) and f.grade is not null and p.class_id = s.class_id and p.removed_at is null
+    select s.id session_id, f.student_id, least(greatest(round(f.grade * 2) / 2, 0), 10) pts
+    from cf_sessions s cross join lateral cf_lesson_grade_sheet(s.id) f join profiles p on p.id = f.student_id
+    where s.id = any (p_sessions) and s.teacher_id = (select auth.uid()) and s.class_id is not null
+      and f.grade is not null and p.class_id = s.class_id and p.removed_at is null
   )
   select s.id, a.id, a.title, a.sent_at,
     (select count(*)::int from g where g.session_id = s.id),
