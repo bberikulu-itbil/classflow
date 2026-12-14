@@ -6,6 +6,7 @@ import { sb, DEMO } from '../config';
 import { Button } from '../ui';
 import { HELPERS, PRESETS, blankGen, generate, type Gen } from './gen';
 import type { Task, Var } from './model';
+import { splitAccept } from './model';
 
 const inp = 'w-full rounded-lg border border-border-input bg-surface px-3 py-2 text-sm';
 const lbl = 'flex flex-col gap-1 text-xs font-bold text-text-secondary';
@@ -30,7 +31,7 @@ export function VariantMaker({ task, onVars }: { task: Task; onVars: (vars: Var[
     if (!s) { setErr('Алдымен А нұсқасын қолмен жазыңыз: ЖИ соған ұқсатып жасайды.'); return; }
     if (DEMO) { setErr('Демо режимде ЖИ жұмыс істемейді'); return; }
     setBusy(true); setErr(''); setDone('');
-    const sample = task.kind === 'quiz' ? { q: s.q, options: s.options, answer: s.answer, why: s.why } : task.kind === 'short' ? { q: s.q, accept: s.accept.split(';').map(x => x.trim()), why: s.why } : { q: s.q, left: s.left, right: s.right, why: s.why };
+    const sample = task.kind === 'quiz' ? { q: s.q, options: s.options, answer: s.answer, why: s.why } : task.kind === 'short' ? { q: s.q, accept: splitAccept(s.accept), why: s.why } : { q: s.q, left: s.left, right: s.right, why: s.why };
     const { data, error } = await sb.functions.invoke('cf-ai', { body: { mode: 'variants', kind: task.kind, sample, count: Math.min(n, 26 - filled), extra } });
     setBusy(false);
     let msg = data?.error as string | undefined;

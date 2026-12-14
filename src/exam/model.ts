@@ -3,7 +3,7 @@
 // The builder's own copy lives in cf_lessons.plan.exam, so the teacher can reopen and edit it.
 
 export type Kind = 'quiz' | 'short' | 'match';
-export interface Var { q: string; options: string[]; answer: number; accept: string; left: string[]; right: string[]; why: string; /** a picture-widget from a code-built exam (a circuit): kept, not edited */ widget?: object }
+export interface Var { q: string; options: string[]; answer: number; accept: string; left: string[]; right: string[]; why: string; /** a picture-widget from a code-built exam (a circuit): kept, not edited */ widget?: object; /** a table or code shown under the question, monospace */ code?: string }
 export interface Task { kind: Kind; title: string; points: number; vars: Var[]; /** the variant template, kept to make new variants later */ gen?: import('./gen').Gen }
 export interface Exam { title: string; minutes: number; tasks: Task[] }
 
@@ -16,6 +16,19 @@ export const papers = (e: Exam) => e.tasks.reduce((a, t) => a * Math.max(1, t.va
 export const clash = (e: Exam, n: number) => { const P = papers(e); let ok = 1; for (let k = 1; k < n; k++) ok *= Math.max(0, 1 - k / P); return 1 - ok; };
 export const total = (e: Exam) => e.tasks.reduce((a, t) => a + (Number(t.points) || 0), 0);
 const L = (i: number) => String.fromCharCode(65 + i);
+
+/** Accepted answers are separated by «;» or new lines, but a «;» inside brackets belongs to a formula: =IF(B2>=70;"Өтті";"Өтпеді"). */
+export function splitAccept(s: string): string[] {
+  const out: string[] = []; let cur = '', depth = 0, quote = false;
+  for (const ch of s) {
+    if (ch === '"') quote = !quote;
+    else if (!quote && ch === '(') depth++;
+    else if (!quote && ch === ')') depth = Math.max(0, depth - 1);
+    if ((ch === '\n' || (ch === ';' && depth === 0)) && !quote) { out.push(cur); cur = ''; } else cur += ch;
+  }
+  out.push(cur);
+  return out.map(x => x.trim()).filter(Boolean);
+}
 
 /** The right column a student sees: rotated by one more place in each variant, so the key is never 'ABC'. */
 export const shuffled = (right: string[], vi: number) => right.map((_, j) => right[(j + vi + 1) % right.length]);
@@ -54,13 +67,13 @@ export function toSlides(e: Exam): any[] {
       return { ...base, type: 'quiz', templateId: 'single-choice', qvariants: vs, qtext: vs.map(v => ({ prompt: v.prompt, options: v.options })), explanation: vs[0].explanation };
     }
     if (t.kind === 'short') {
-      return { ...base, type: 'task', templateId: 'short', xvariants: t.vars.map(v => ({ accept: v.accept.split(/[;\n]/).map(x => x.trim()).filter(Boolean), explanation: v.why.trim() })), xtext: t.vars.map(v => ({ prompt: v.q.trim(), ...(v.widget ? { widget: v.widget } : {}) })) };
+      return { ...base, type: 'task', templateId: 'short', xvariants: t.vars.map(v => ({ accept: splitAccept(v.accept), explanation: v.why.trim() })), xtext: t.vars.map(v => ({ prompt: v.q.trim(), ...(v.widget ? { widget: v.widget } : {}), ...(v.code?.trim() ? { code: v.code } : {}) })) };
     }
     const pairs = t.vars.map(v => v.left.map((l, k) => [l.trim(), (v.right[k] || '').trim()]).filter(([l, r]) => l && r));
     return {
       ...base, type: 'task', templateId: 'matching', partial: true,
       xvariants: pairs.map((p, vi) => ({ accept: [keyOf(p.map(x => x[1]), vi)], explanation: t.vars[vi].why.trim() || p.map(([l, r]) => `${l} → ${r}`).join('; ') })),
-      xtext: pairs.map((p, vi) => ({ prompt: t.vars[vi].q.trim(), match: { left: p.map(x => x[0]), right: shuffled(p.map(x => x[1]), vi) } })),
+      xtext: pairs.map((p, vi) => ({ prompt: t.vars[vi].q.trim(), ...(t.vars[vi].code?.trim() ? { code: t.vars[vi].code } : {}), match: { left: p.map(x => x[0]), right: shuffled(p.map(x => x[1]), vi) } })),
     };
   });
 }
@@ -78,7 +91,7 @@ export function fromSlides(title: string, slides: any[], minutes = 40): Exam {
       tasks.push({
         kind: m ? 'match' : 'short', title: s.title || '', points: s.points || 1,
         vars: s.xvariants.map((xv: any, i: number) => {
-          const tx = s.xtext?.[i] || {}, v = { ...v0(tx.prompt || ''), ...(tx.widget ? { widget: tx.widget } : {}) };
+          const tx = s.xtext?.[i] || {}, v = { ...v0(tx.prompt || ''), ...(tx.widget ? { widget: tx.widget } : {}), ...(tx.code ? { code: tx.code } : {}) };
           if (!tx.match) return { ...v, accept: (xv.accept || []).join('; '), why: xv.explanation || '' };
           const key: string = xv.accept?.[0] || '';
           return { ...v, left: [...tx.match.left], right: tx.match.left.map((_: string, k: number) => tx.match.right[key.charCodeAt(k) - 65] ?? ''), why: xv.explanation || '' };

@@ -154,6 +154,8 @@ export function ExamBuilder({ id, me }: { id: string; me: Me }) {
               <div className="space-y-3 p-3 sm:p-4">
                 <label className="block text-xs font-bold text-text-secondary">Сұрақ / есептің шарты<textarea rows={3} className={inp + ' mt-1'} value={v.q} onChange={x => setV({ q: x.target.value })} placeholder="Мысалы: 57 санын екілік жүйеге аудар." /></label>
 
+                {t.kind !== 'quiz' && <label className="block text-xs font-bold text-text-secondary">Кесте немесе код<span className="font-normal text-text-muted"> · міндетті емес, оқушыға бірдей енді қаріппен көрсетіледі</span><textarea rows={4} className={inp + ' mt-1 font-mono'} value={v.code || ''} onChange={x => setV({ code: x.target.value })} /></label>}
+
                 {t.kind === 'quiz' && (
                   <fieldset className="space-y-2"><legend className="text-xs font-bold text-text-secondary">Жауап нұсқалары · дұрысын белгілеңіз</legend>
                     {v.options.map((o, j) => (
@@ -166,7 +168,7 @@ export function ExamBuilder({ id, me }: { id: string; me: Me }) {
                   </fieldset>)}
 
                 {t.kind === 'short' && (
-                  <label className="block text-xs font-bold text-text-secondary">Дұрыс жауап<span className="font-normal text-text-muted"> · бірнеше болса «;» арқылы: 111001; 00111001</span>
+                  <label className="block text-xs font-bold text-text-secondary">Дұрыс жауап<span className="font-normal text-text-muted"> · бірнеше болса «;» арқылы: 111001; 00111001. Формула ішіндегі «;» бөлмейді</span>
                     <input className={inp + ' mt-1 border-success'} value={v.accept} onChange={x => setV({ accept: x.target.value })} /></label>)}
 
                 {t.kind === 'match' && (
