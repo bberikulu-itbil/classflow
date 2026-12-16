@@ -4,7 +4,7 @@ import { Award, BookOpen, ClipboardCheck, Gamepad2, DoorOpen, GraduationCap, Hou
 export type Role = 'teacher' | 'student';
 
 /** `to` = hash route of a screen that exists. No `to` = planned ("Жақында"), `items` says what it will hold. */
-export interface Sub { key: string; label: string; icon?: LucideIcon; to?: string; items?: string[]; also?: string[] /* other route keys that belong to this tab */ }
+export interface Sub { key: string; label: string; icon?: LucideIcon; to?: string; items?: string[]; also?: string[] /* other route keys that belong to this tab */; parent?: string /* a screen inside another tab: no tab of its own, lights `parent` */ }
 export interface Section {
   key: string; label: string; icon: LucideIcon;
   routes: string[];          // hash route keys that light this section up in the menu
@@ -27,7 +27,9 @@ export const TEACHER: Section[] = [
   ] },
   { key: 'tasks', label: 'Тапсырмалар', icon: ClipboardCheck, routes: ['tasks', 'assign', 'review'], to: 'assign', subs: [
     { key: 'assigned', label: 'Күнделікті тапсырмалар', icon: Send, to: 'assign' },
-    { key: 'jeopardy', label: 'Jeopardy', icon: Gamepad2, to: 'tasks/jeopardy' },
+    { key: 'interactives', label: 'Интерактивтер', icon: Gamepad2, to: 'tasks/interactives' },
+    { key: 'jeopardy', label: 'Jeopardy', to: 'tasks/jeopardy', parent: 'interactives' },
+    { key: 'brainrain', label: 'Brain Rain', to: 'tasks/brainrain', parent: 'interactives' },
     { key: 'queue', label: 'Тексеру кезегі', icon: Inbox, to: 'tasks/queue' },
     { key: 'summative', label: 'БЖБ / ТЖБ', icon: GraduationCap, to: 'tasks/summative' },
   ] },

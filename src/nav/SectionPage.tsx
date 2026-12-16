@@ -3,6 +3,8 @@ import { SoonChip, SoonCard } from '../ui';
 import { activeSection, activeSub, firstReady } from './config';
 import type { Role, Section } from './config';
 import { Jeopardy } from '../views/Jeopardy';
+import { BackToCatalog, InteractivesCatalog } from '../interactives/Catalog';
+import { BrainRain } from '../interactives/BrainRain';
 import { ClassesView } from '../views/ClassesView';
 import { ReviewQueue } from '../views/ReviewQueue';
 import { PastSessions } from '../views/lessons';
@@ -23,11 +25,12 @@ import { FocusRules } from '../views/FocusRules';
 import { StudentGrades } from '../views/StudentGrades';
 
 export function SectionTabs({ section, active }: { section: Section; active: string }) {
-  if (section.subs.length < 2) return null; // one screen: a tab strip with one tab says nothing
+  const tabs = section.subs.filter(s => !s.parent);
+  if (tabs.length < 2) return null; // one screen: a tab strip with one tab says nothing
   return (
     <nav aria-label={`${section.label} бөлімдері`} className="border-b border-border overflow-x-auto">
       <ul className="flex gap-1 min-w-max">
-        {section.subs.map(s => (
+        {tabs.map(s => (
           <li key={s.key}>
             <a href={'#' + (s.to ?? `${section.key}/${s.key}`)} aria-current={s.key === active ? 'page' : undefined}
               className={`flex items-center gap-2 min-h-[44px] px-3 text-sm whitespace-nowrap border-b-2 ${s.key === active ? 'border-accent text-text font-semibold' : 'border-transparent text-text-secondary hover:text-text'}`}>
@@ -48,7 +51,7 @@ export function SectionFrame({ role, routeKey, routeId, width = '5xl', children 
     <>
       {s && s.subs.length > 0 && (
         <div className={`${width === '3xl' ? 'max-w-3xl' : 'max-w-5xl'} mx-auto px-4 pt-4`}>
-          <SectionTabs section={s} active={sub?.key || ''} />
+          <SectionTabs section={s} active={sub?.parent || sub?.key || ''} />
         </div>
       )}
       {children}
@@ -61,7 +64,9 @@ const VIEWS: Record<string, (c: Ctx) => React.ReactNode> = {
   'teacher:lessons:mine': c => <LessonsGallery me={c.me} />,
   'teacher:journal:lessons': c => <PastSessions meId={c.me.id} />,
   'teacher:tasks:queue': () => <ReviewQueue />,
-  'teacher:tasks:jeopardy': c => <Jeopardy me={c.me} />,
+  'teacher:tasks:interactives': () => <InteractivesCatalog />,
+  'teacher:tasks:jeopardy': c => <><BackToCatalog /><Jeopardy me={c.me} /></>,
+  'teacher:tasks:brainrain': c => <><BackToCatalog /><BrainRain me={c.me} /></>,
   'teacher:tasks:summative': c => <ExamsHub me={c.me} />,
   'teacher:settings:focus': () => <FocusRules />,
   'teacher:lessons:courses': c => <CoursesView me={c.me} />,
@@ -112,7 +117,7 @@ export function SectionPage({ role, section, subKey, me, onLogout }: { role: Rol
   return (
     <main className="max-w-5xl mx-auto p-4 space-y-4">
       <h1 className="text-2xl font-bold">{section.label}</h1>
-      <SectionTabs section={section} active={sub.key} />
+      <SectionTabs section={section} active={sub.parent || sub.key} />
       {view ? view({ me, onLogout }) : <SoonCard title={sub.label} items={sub.items} />}
     </main>
   );
