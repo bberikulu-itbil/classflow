@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, Image as ImageIcon, Link2, ListChecks, X, Maximize, Minimize, Music, Play as PlayIcon, Save, Settings2, SlidersHorizontal, Target, Unlink, Upload, Video } from 'lucide-react';
+import { ArrowLeft, Check, Image as ImageIcon, Link2, ListChecks, Megaphone, X, Maximize, Minimize, Music, Play as PlayIcon, Save, Settings2, SlidersHorizontal, Target, Unlink, Upload, Video } from 'lucide-react';
 import { sb, DEMO } from '../config';
 import { Button, Card, EmptyState, ErrorBox, Field, Skeleton, inputCls, useLoad } from '../ui';
 import { JeopardyPanel, RulesTab } from './JeopardyPanel';
@@ -79,10 +79,14 @@ export async function decodeGame(payload: string): Promise<Game> {
   };
 }
 
+/** Questions (by «category, points») that lack the full set of test options; the standard asks for them on every question. */
+const lacksOpts = (q: Q) => !!q.q.trim() && (q.opts || []).filter(o => o.trim()).length < MAX_OPTS;
+const noOpts = (g: Game) => g.cats.flatMap(c => c.qs.map((q, ri) => (lacksOpts(q) ? `«${c.name || '?'}, ${points(ri)}»` : ''))).filter(Boolean).slice(0, 4).join(', ');
 const problem = (g: Game) =>
   !g.title.trim() ? 'Ойынға атау беріңіз.'
   : g.cats.some(c => !c.name.trim()) ? 'Әр тақырыптың атауы болуы керек (қажетсізін өшіріңіз).'
   : g.cats.some(c => c.qs.some(x => x.q.trim() && !x.a.trim())) ? 'Жауабы жоқ сұрақ бар.'
+  : noOpts(g) ? `Әр сұрақта ${MAX_OPTS} қате тест нұсқасы болуы керек (стандарт). Толтырылмаған: ${noOpts(g)}.`
   : g.cats.some(c => c.qs.some(x => x.media && !isUrl(x.media.url))) ? 'Медиа сілтемесі http:// немесе https:// деп басталуы керек (немесе медианы алып тастаңыз).'
   : g.cats.some(c => c.qs.some(x => x.media?.to != null && x.media.to <= (x.media.from || 0))) ? 'Үзіндінің соңы басынан кейін болуы керек.'
   : filled(g) === 0 ? 'Кемінде бір сұрақ жазыңыз.' : '';
@@ -93,7 +97,7 @@ const MEDIA_HINT: Record<MediaT, string> = {
   audio: 'YouTube сілтемесі немесе .mp3 файл сілтемесі. Тек дыбыс естіледі, сурет жасырылады. 5–10 секундтық үзінді үшін басы мен соңын жазыңыз.',
   video: 'YouTube сілтемесі немесе .mp4 файл сілтемесі. Қысқа үзінді үшін басы мен соңын жазыңыз.',
 };
-const extras = (q: Q) => (q.opts?.length ? 1 : 0) + (q.kind ? 1 : 0) + (q.media ? 1 : 0);
+const extras = (q: Q) => (q.kind ? 1 : 0) + (q.media ? 1 : 0);
 
 /** One question of the editor: points, question, answer, and (folded) its options, DOUBLE/RISK mark and media. */
 function QRow({ q, label, pts, set, schoolId }: { q: Q; label: string; pts: number; set: (fn: (q: Q) => void) => void; schoolId?: string }) {
@@ -116,23 +120,23 @@ function QRow({ q, label, pts, set, schoolId }: { q: Q; label: string; pts: numb
         <span className="text-sm font-semibold text-text-secondary">{pts} ұпай</span>
         <input className={inputCls} aria-label={`${label}: сұрақ`} placeholder="Сұрақ" value={q.q} onChange={e => set(x => { x.q = e.target.value; })} />
         <input className={inputCls} aria-label={`${label}: жауап`} placeholder="Жауап" value={q.a} onChange={e => set(x => { x.a = e.target.value; })} />
-        <Button variant={n ? 'primary' : 'secondary'} aria-expanded={open} aria-label={`${label}: қосымша (нұсқалар, DOUBLE/RISK, медиа)${n ? `, ${n} қосылған` : ''}`} onClick={() => setOpen(o => !o)}>
+        <Button variant={n ? 'primary' : 'secondary'} aria-expanded={open} aria-label={`${label}: қосымша (DOUBLE/RISK, медиа)${n ? `, ${n} қосылған` : ''}`} onClick={() => setOpen(o => !o)}>
           <Settings2 size={16} aria-hidden="true" />{n ? n : ''}
         </Button>
       </div>
+      <div role="group" aria-label={`${label}: қате тест нұсқалары`} className="grid gap-2 sm:grid-cols-[5rem_1fr_1fr_1fr] sm:items-center">
+        <span aria-hidden="true" className="text-xs font-semibold text-text-muted">Қате нұсқалар</span>
+        {Array.from({ length: MAX_OPTS }, (_, i) => (
+          <input key={i} className={inputCls} aria-label={`${label}: ${i + 1}-қате нұсқа`} placeholder={`${i + 1}-қате нұсқа`} value={q.opts?.[i] || ''}
+            onChange={e => set(x => { const o = Array.from({ length: MAX_OPTS }, (_, j) => x.opts?.[j] || ''); o[i] = e.target.value; while (o.length && !o[o.length - 1]) o.pop(); if (o.length) x.opts = o; else delete x.opts; })} />
+        ))}
+      </div>
       {open && (
-        <div className="grid gap-3 md:grid-cols-3 rounded-md bg-surface-2 p-3">
+        <div className="grid gap-3 md:grid-cols-2 rounded-md bg-surface-2 p-3">
           <Field label="Ұяшық түрі">{id => (
             <select id={id} className={inputCls} value={q.kind || ''} onChange={e => set(x => { const v = e.target.value; if (v === 'double' || v === 'risk') x.kind = v; else delete x.kind; })}>
               <option value="">Қалыпты</option><option value="double">DOUBLE: дұрыс жауапқа ×2</option><option value="risk">RISK: команда өз ұпайын тігеді</option>
             </select>)}</Field>
-          <fieldset className="space-y-1">
-            <legend className="text-sm font-semibold mb-1">Қате нұсқалар <span className="font-normal text-text-secondary">(дұрысы — жауап)</span></legend>
-            {Array.from({ length: MAX_OPTS }, (_, i) => (
-              <input key={i} className={inputCls} aria-label={`${label}: ${i + 1}-қате нұсқа`} placeholder={`${i + 1}-қате нұсқа`} value={q.opts?.[i] || ''}
-                onChange={e => set(x => { const o = [...(x.opts || [])]; o[i] = e.target.value; while (o.length && !o[o.length - 1]) o.pop(); if (o.length) x.opts = o; else delete x.opts; })} />
-            ))}
-          </fieldset>
           <div className="space-y-2">
             <Field label="Мультимедиа">{id => (
               <select id={id} className={inputCls} value={m?.t || ''} onChange={e => set(x => { const t = e.target.value as MediaT | ''; if (t) x.media = { t, url: x.media?.url || '' }; else delete x.media; })}>
@@ -154,7 +158,7 @@ function QRow({ q, label, pts, set, schoolId }: { q: Q; label: string; pts: numb
               {upErr && <p role="alert" className="text-sm text-danger">{upErr}</p>}
             </>}
           </div>
-          {m && isUrl(m.url) && <div className="md:col-span-3 rounded-md bg-[#0b1677] p-3"><MediaView m={m} /></div>}
+          {m && isUrl(m.url) && <div className="md:col-span-2 rounded-md bg-[#0b1677] p-3"><MediaView m={m} /></div>}
         </div>
       )}
     </div>
@@ -170,6 +174,16 @@ function Editor({ initial, onSave, onCancel, saveLabel = 'Сақтау', playLab
   return (
     <div className="space-y-4">
       <h2 className="text-lg font-semibold">Jeopardy құрастыру</h2>
+      <details open className="rounded-md bg-accent-soft text-on-accent-soft p-3 text-sm">
+        <summary className="font-semibold cursor-pointer">Ойын құру стандарттары</summary>
+        <ol className="mt-2 ml-5 list-decimal space-y-1">
+          <li>1–{MAX_CATS} тақырып, әр тақырыпта 100–500 ұпайлық {ROWS} сұрақ.</li>
+          <li>Әр сұрақтың бір дұрыс жауабы және {MAX_OPTS} қате тест нұсқасы болады: «Тест нұсқаларын көру» ережесі қосылғанда команда A–D нұсқаларын көреді.</li>
+          <li>Қате нұсқалар сенімді болсын: дұрыс жауапқа ұқсас, бірақ анық қате.</li>
+          <li>Мультимедиа (⚙): ән немесе фильм үзіндісі 5–10 секунд, сурет тек көмекші, жауапты ашып қоймайды.</li>
+          <li>DOUBLE мен RISK ұяшықтары тақтада жасырын, ойында ғана ашылады.</li>
+        </ol>
+      </details>
       <Field label="Ойын атауы">{id => <input id={id} className={inputCls} value={g.title} onChange={e => set(x => { x.title = e.target.value; })} placeholder="Мысалы: Python негіздері" />}</Field>
       {g.cats.map((c, ci) => (
         <Card key={ci} className="space-y-3">
@@ -240,6 +254,10 @@ function Play({ game, onExit, ctx, state }: { game: Game; onExit: () => void; ct
   const playable = (c: number, r: number) => !!game.cats[c].qs[r].q.trim();
   const cells = game.cats.flatMap((c, ci) => c.qs.map((_, ri) => [ci, ri] as const)).filter(([c, r]) => playable(c, r));
   const total = cells.length;
+  const missingOpts = cells.filter(([c, r]) => lacksOpts(game.cats[c].qs[r])).length;
+  const optsOn = rules.options && missingOpts === 0;
+  const [fineFor, setFineFor] = useState<number | null>(null);
+  const [fine, setFine] = useState(0);
   const done = phase === 'board' && used.size >= total && total > 0;
   const best = Math.max(...teams.map(t => t.score));
 
@@ -295,28 +313,46 @@ function Play({ game, onExit, ctx, state }: { game: Game; onExit: () => void; ct
   const q = open && game.cats[open.c].qs[open.r];
   const pts = open ? points(open.r) : 0;
   const options = useMemo(() => (q?.opts?.length ? shuffle([q.a, ...q.opts]) : []), [open?.c, open?.r]);
-  const canOpts = !!(open && q && rules.options && !open.risk && options.length > 1);
+  const canOpts = !!(open && q && optsOn && !open.risk && options.length > 1);
   const vals = open ? cellValues(pts, rules, { double: open.double, options: open.opts }) : { plus: 0, minus: 0 };
   const big = fs ? 'text-5xl' : 'text-2xl sm:text-4xl';
   const chips = [
     `Қате: −${rules.penaltyPct}%${rules.allowNegative ? '' : ' (0-ден төмен емес)'}`,
-    rules.options && `Нұсқалар: +${rules.optionsPct}% / −${rules.optionsPenaltyPct}%`,
+    optsOn && `Нұсқалар: +${rules.optionsPct}% / −${rules.optionsPenaltyPct}%`,
+    rules.discipline && 'Тәртіп айыппұлы',
     rules.double && 'DOUBLE ×2',
     rules.risk && 'RISK',
     rules.timerSec > 0 && `⏱ ${rules.timerSec} с`,
   ].filter(Boolean) as string[];
 
   const teamBar = (
-    <div aria-live="polite" className="flex flex-wrap gap-2">
+    <div aria-live="polite" className="flex flex-wrap items-start gap-2">
       {teams.map((t, i) => (
         <div key={i} className={`jp-team ${phase === 'board' && t.score === best && best > 0 ? 'jp-team-lead' : ''}`}>
           <div className="flex items-center gap-2">
             <input className="jp-input" aria-label={`${i + 1}-команда атауы`} value={t.name} onChange={e => setTeams(ts => ts.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
             <span className={`jp-score ${t.score < 0 ? 'jp-score-neg' : ''}`} aria-label={`${t.name}: ${t.score} ұпай`}>{t.score}</span>
+            {rules.discipline && <button type="button" aria-label={`${t.name}: тәртіп айыппұлы`} aria-expanded={fineFor === i} title="Тәртіп айыппұлы"
+              onClick={() => { setFineFor(f => (f === i ? null : i)); setFine(rules.fineStep); }}
+              className="grid place-items-center min-h-[44px] min-w-[36px] cursor-pointer rounded-md text-[#ffb4b4] hover:text-white hover:bg-[#ffffff1a]"><Megaphone size={18} aria-hidden="true" /></button>}
             {teams.length > 1 && !open && <button type="button" aria-label={`${t.name}: командасын өшіру`} onClick={() => setTeams(ts => ts.filter((_, j) => j !== i))}
               className="grid place-items-center min-h-[44px] min-w-[32px] cursor-pointer rounded-md text-[#c9d4ff] hover:text-white"><X size={16} aria-hidden="true" /></button>}
           </div>
           {t.members.length > 0 && <div className="mt-1 max-w-[16rem] text-xs text-[#c9d4ff] break-words">{t.members.join(', ')}</div>}
+          {fineFor === i && (
+            <div className="mt-2 space-y-2 border-t border-[#ffffff2e] pt-2">
+              <div className="text-sm font-bold text-[#ffb4b4]">Тыныштық сақтамады: айыппұл</div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[1, 2, 4].map(k => <SBtn key={k} kind={fine === rules.fineStep * k ? 'gold' : ''} onClick={() => setFine(rules.fineStep * k)}>−{rules.fineStep * k}</SBtn>)}
+                <input type="number" min={1} max={5000} className="jp-input !w-24" aria-label="Айыппұл, ұпай" value={fine}
+                  onChange={e => setFine(Math.min(5000, Math.max(0, Math.round(+e.target.value) || 0)))} />
+              </div>
+              <div className="flex gap-1.5">
+                <SBtn kind="bad" disabled={fine <= 0} onClick={() => { setScore(i, applyScore(t.score, -fine, rules), -fine); setFineFor(null); }}>−{fine} алып тастау</SBtn>
+                <SBtn onClick={() => setFineFor(null)}>Болдырмау</SBtn>
+              </div>
+            </div>
+          )}
           {flash[i] && <span key={flash[i].k} aria-hidden="true" className="jp-float" style={{ color: flash[i].d > 0 ? '#86efac' : '#fca5a5' }}>{flash[i].d > 0 ? '+' : '−'}{Math.abs(flash[i].d)}</span>}
         </div>
       ))}
@@ -349,21 +385,23 @@ function Play({ game, onExit, ctx, state }: { game: Game; onExit: () => void; ct
   let body: React.ReactNode;
   if (phase === 'intro') {
     body = (
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] items-start">
-        <div className="flex flex-col items-center text-center gap-5 py-6">
+      <div className="space-y-6">
+        <div className="flex flex-col items-center text-center gap-5 py-4">
           <JeopardyLogo />
           <h2 className="text-2xl sm:text-3xl font-extrabold break-words">{game.title}</h2>
           <div className="flex flex-wrap justify-center gap-2">
             {game.cats.map((c, i) => <span key={i} className="jp-chip">{c.name}</span>)}
           </div>
           <p className="text-[#c9d4ff]">{game.cats.length} тақырып · {total} сұрақ · {teams.length} команда</p>
-          <SBtn kind="gold" big onClick={start} disabled={total === 0}><PlayIcon size={20} aria-hidden="true" />Ойынды бастау</SBtn>
-          <p className="text-sm text-[#c9d4ff]">Командалар мен қатысушылар: «Параметрлер» › «Қатысушылар».</p>
         </div>
         <section aria-labelledby="jp-rules-h" className="rounded-xl bg-bg text-text p-4 shadow-pop">
           <h3 id="jp-rules-h" className="flex items-center gap-2 text-lg font-bold mb-3"><ListChecks size={20} aria-hidden="true" />Ойын ережелері</h3>
-          <RulesTab setup={setup} update={update} />
+          <RulesTab setup={setup} update={update} wide missingOpts={missingOpts} />
         </section>
+        <div className="flex flex-col items-center gap-2 text-center">
+            <SBtn kind="gold" big onClick={start} disabled={total === 0}><PlayIcon size={20} aria-hidden="true" />Ойынды бастау</SBtn>
+            <p className="text-sm text-[#c9d4ff]">Командалар мен қатысушылар: «Параметрлер» › «Қатысушылар».</p>
+        </div>
       </div>
     );
   } else if (open && q) {
