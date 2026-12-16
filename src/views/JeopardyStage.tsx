@@ -31,7 +31,13 @@ export function MediaView({ m, big }: { m: Media; big?: boolean }) {
   const [run, setRun] = useState(0);
   const el = useRef<HTMLMediaElement>(null);
   const from = m.from || 0;
-  if (m.t === 'image') return <img src={m.url} alt="Көмекші сурет" className={`mx-auto rounded-xl object-contain shadow-2xl ${big ? 'max-h-[50vh]' : 'max-h-72'}`} />;
+  const [broken, setBroken] = useState(false);
+  if (m.t === 'image') return broken ? null : (
+    <figure className="flex flex-col items-center gap-1">
+      <img src={m.url} alt="Көмекші сурет" onError={() => setBroken(true)} className={`mx-auto rounded-xl object-contain shadow-2xl ${big ? 'max-h-[50vh]' : 'max-h-72'}`} />
+      {m.credit && <figcaption className="text-[11px] text-[#c9d4ff] opacity-80">{m.credit}</figcaption>}
+    </figure>
+  );
   const yt = ytId(m.url);
   const audio = m.t === 'audio';
   const label = audio ? 'Әнді тыңдау' : 'Үзіндіні көрсету';
