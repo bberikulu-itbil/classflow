@@ -29,8 +29,8 @@ with sync_playwright() as p:
         c=b.new_context(viewport={'width':vp[0],'height':vp[1]}); c.route('**/*',route); pg=c.new_page()
         pg.on('console',lambda m: errors.append(m.text) if m.type=='error' else None); pg.on('pageerror',lambda e: errors.append(str(e))); return pg
     pg=page(); pg.goto(URL); pg.wait_for_selector('h2:has-text("Jeopardy")')
-    tab=pg.locator('nav[aria-label="Тапсырмалар бөлімдері"] a:has-text("Jeopardy")')
-    ok('J1 Jeopardy is a real tab in Tasks (no "soon" chip), current', tab.count()==1 and tab.get_attribute('aria-current')=='page' and 'Жақында' not in tab.inner_text())
+    tab=pg.locator('nav[aria-label="Тапсырмалар бөлімдері"] a:has-text("Интерактивтер")')
+    ok('J1 Jeopardy lives under the Interactives tab of Tasks, which is current', tab.count()==1 and tab.get_attribute('aria-current')=='page' and pg.locator('nav[aria-label="Тапсырмалар бөлімдері"] a:has-text("Jeopardy")').count()==0)
     ok('J1 Tasks is current in the menu', pg.locator('aside nav a[aria-current=page]').inner_text().strip()=='Тапсырмалар')
     ok('J1 empty state', pg.locator('text=Әзірге ойын жоқ').count()==1)
     axe(pg,'jeopardy list (empty)')
