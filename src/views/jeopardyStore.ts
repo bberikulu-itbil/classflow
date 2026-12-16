@@ -3,7 +3,16 @@ import { sb, DEMO } from '../config';
 
 export interface Me { id: string; school_id: string }
 export interface Team { name: string; members: string[]; score: number }
-export interface Rules { penaltyPct: number; allowNegative: boolean; note: string }
+/**
+ * Game rules, chosen on the start screen. `options`: a team may ask to see answer options, then a right pick earns
+ * optionsPct% and a wrong one loses optionsPenaltyPct%. `double`: DOUBLE cells pay ×2 (marked ones plus randomDoubles
+ * hidden at random). `risk`: on a RISK cell the team bets its own points, all or nothing. `timerSec` 0 = no timer.
+ */
+export interface Rules {
+  penaltyPct: number; allowNegative: boolean; note: string;
+  options: boolean; optionsPct: number; optionsPenaltyPct: number;
+  double: boolean; randomDoubles: number; risk: boolean; timerSec: number;
+}
 /** Who plays and by which rules. Lives in this browser (per teacher), like the theme. */
 export interface Setup { roster: string[]; teams: Team[]; rules: Rules }
 export interface Run { id: string; title: string; at: string; teams: Team[]; rules: Rules }
@@ -11,10 +20,22 @@ export interface Run { id: string; title: string; at: string; teams: Team[]; rul
 export interface Ctx { me: Me; staff: boolean }
 
 export const MAX_TEAMS = 8, MAX_ROSTER = 60, MAX_RUNS = 50;
-export const DEFAULT_RULES: Rules = { penaltyPct: 100, allowNegative: true, note: '' };
+export const DEFAULT_RULES: Rules = {
+  penaltyPct: 100, allowNegative: true, note: '',
+  options: true, optionsPct: 50, optionsPenaltyPct: 100, double: true, randomDoubles: 0, risk: true, timerSec: 0,
+};
 export const newTeam = (i: number, members: string[] = []): Team => ({ name: `Команда ${i}`, members, score: 0 });
 /** Points lost for a wrong answer under the rules. */
 export const penalty = (pts: number, r: Rules) => Math.round((pts * r.penaltyPct) / 100);
+/** What a cell pays (+) and costs (−) for a correct / wrong answer. DOUBLE doubles only the reward; options replace both shares. */
+export function cellValues(pts: number, r: Rules, { double = false, options = false } = {}) {
+  const base = double ? pts * 2 : pts;
+  return options
+    ? { plus: Math.round((base * r.optionsPct) / 100), minus: Math.round((pts * r.optionsPenaltyPct) / 100) }
+    : { plus: base, minus: penalty(pts, r) };
+}
+/** A RISK bet goes up to the team's own score; a team with 0 or less may still bet up to the cell's value. */
+export const maxWager = (score: number, pts: number) => Math.max(score, pts);
 export const applyScore = (score: number, delta: number, r: Rules) => (r.allowNegative ? score + delta : Math.max(0, score + delta));
 
 const rnd = (n: number) => crypto.getRandomValues(new Uint32Array(1))[0] % n; // modulo bias is negligible for n <= 60
@@ -43,10 +64,20 @@ const strs = (v: unknown, max: number) => (Array.isArray(v) ? v.filter((x): x is
 const cleanTeams = (v: unknown): Team[] =>
   (Array.isArray(v) ? v : []).slice(0, MAX_TEAMS).filter(t => t && typeof t.name === 'string')
     .map(t => ({ name: t.name.slice(0, 40), members: strs(t.members, MAX_ROSTER), score: Number.isFinite(t.score) ? t.score : 0 }));
-const cleanRules = (v: any): Rules => ({
-  penaltyPct: Number.isFinite(v?.penaltyPct) ? Math.min(100, Math.max(0, Math.round(v.penaltyPct))) : DEFAULT_RULES.penaltyPct,
-  allowNegative: typeof v?.allowNegative === 'boolean' ? v.allowNegative : DEFAULT_RULES.allowNegative,
+const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d);
+const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
+const D = DEFAULT_RULES;
+export const cleanRules = (v: any): Rules => ({
+  penaltyPct: num(v?.penaltyPct, 0, 100, D.penaltyPct),
+  allowNegative: bool(v?.allowNegative, D.allowNegative),
   note: typeof v?.note === 'string' ? v.note.slice(0, 200) : '',
+  options: bool(v?.options, D.options),
+  optionsPct: num(v?.optionsPct, 0, 100, D.optionsPct),
+  optionsPenaltyPct: num(v?.optionsPenaltyPct, 0, 200, D.optionsPenaltyPct),
+  double: bool(v?.double, D.double),
+  randomDoubles: num(v?.randomDoubles, 0, 3, D.randomDoubles),
+  risk: bool(v?.risk, D.risk),
+  timerSec: num(v?.timerSec, 0, 300, D.timerSec),
 });
 
 const setupKey = (me: Me) => 'cf_jeopardy_setup_' + me.id;
@@ -97,4 +128,31 @@ export async function removeRun({ me, staff }: Ctx, id: string) {
     noRuns = true;
   }
   if (!put(runsKey(me), localRuns(me).filter(r => r.id !== id))) throw new Error(NO_SAVE);
+}
+
+// ---- the game itself ----
+export type MediaT = 'image' | 'audio' | 'video';
+/** A picture, a song (5–10 s clip) or a film clip: a YouTube link or a direct file link; from/to are seconds. */
+export interface Media { t: MediaT; url: string; from?: number; to?: number }
+/** `opts` are the wrong options (the right one is `a`); `kind` marks a DOUBLE or RISK cell. */
+export interface Q { q: string; a: string; opts?: string[]; kind?: 'double' | 'risk'; media?: Media }
+export interface Cat { name: string; qs: Q[] }
+export interface Game { id: string; title: string; cats: Cat[] }
+export const ROWS = 5, MAX_CATS = 6, MAX_OPTS = 3;
+export const points = (row: number) => (row + 1) * 100;
+
+export const isUrl = (s: string) => /^https?:\/\/\S+$/i.test(s.trim());
+/** Keeps only what a question may hold; used on save and on everything decoded from a link. */
+export function cleanQ(x: any): Q {
+  const q: Q = { q: typeof x?.q === 'string' ? x.q : '', a: typeof x?.a === 'string' ? x.a : '' };
+  const opts = Array.isArray(x?.opts) ? x.opts.filter((o: unknown) => typeof o === 'string' && o.trim()).slice(0, MAX_OPTS) : [];
+  if (opts.length) q.opts = opts;
+  if (x?.kind === 'double' || x?.kind === 'risk') q.kind = x.kind;
+  const m = x?.media;
+  if (m && ['image', 'audio', 'video'].includes(m.t) && typeof m.url === 'string' && isUrl(m.url)) {
+    q.media = { t: m.t, url: m.url.trim() };
+    const sec = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : undefined);
+    if (m.t !== 'image') { const f = sec(m.from), t = sec(m.to); if (f) q.media.from = f; if (t && t > (f || 0)) q.media.to = t; }
+  }
+  return q;
 }

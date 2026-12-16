@@ -6,7 +6,7 @@ import { FontPicker, ThemePicker } from '../ui/ThemePicker';
 import { fmtDate } from '../hw/format';
 import { CLASSES, STUDENTS } from '../hw/fakeApi';
 import { byName } from './session';
-import { MAX_ROSTER, MAX_TEAMS, addNames, listRuns, penalty, removeRun, splitTeams } from './jeopardyStore';
+import { MAX_ROSTER, MAX_TEAMS, addNames, cellValues, listRuns, penalty, removeRun, splitTeams } from './jeopardyStore';
 import type { Ctx, Run, Setup } from './jeopardyStore';
 
 type Update = (fn: (p: Setup) => Setup) => void;
@@ -114,25 +114,56 @@ function People({ setup, update, staff }: { setup: Setup; update: Update; staff:
   );
 }
 
-function RulesTab({ setup, update }: { setup: Setup; update: Update }) {
+const Check = ({ on, set, children }: { on: boolean; set: (v: boolean) => void; children: React.ReactNode }) => (
+  <label className="flex items-start gap-3 min-h-[44px] cursor-pointer py-2">
+    <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-accent)]" checked={on} onChange={e => set(e.target.checked)} />
+    <span>{children}</span>
+  </label>
+);
+const Num = ({ label, value, set, min, max, step = 1 }: { label: string; value: number; set: (v: number) => void; min: number; max: number; step?: number }) => (
+  <Field label={label}>{id => <input id={id} type="number" min={min} max={max} step={step} className={inputCls} value={value}
+    onChange={e => set(Math.min(max, Math.max(min, Math.round(+e.target.value) || 0)))} />}</Field>
+);
+
+/** The rules of the game: on the start screen and in the panel's «Ережелер» tab. */
+export function RulesTab({ setup, update }: { setup: Setup; update: Update }) {
   const r = setup.rules;
   const set = (patch: Partial<typeof r>) => update(p => ({ ...p, rules: { ...p.rules, ...patch } }));
+  const opt = cellValues(200, r, { options: true });
   return (
-    <div className="space-y-4">
-      <Field label="Қате жауап үшін алынатын ұпай үлесі, %">{id => (
-        <input id={id} type="number" min={0} max={100} step={5} className={inputCls} value={r.penaltyPct}
-          onChange={e => set({ penaltyPct: Math.min(100, Math.max(0, Math.round(+e.target.value) || 0)) })} />)}</Field>
-      <p className="text-sm text-text-secondary">Мысалы: 300 ұпайлық сұраққа қате жауап берсе, команда −{penalty(300, r)} ұпай алады. 0% болса, ұпай алынбайды.</p>
-      <label className="flex items-center gap-3 min-h-[44px] cursor-pointer">
-        <input type="checkbox" className="h-5 w-5 accent-[var(--color-accent)]" checked={r.allowNegative} onChange={e => set({ allowNegative: e.target.checked })} />
-        <span>Ұпай нөлден төмен түсе алады</span>
-      </label>
-      <Field label="Қосымша ереже (тақтада көрінеді)">{id => <textarea id={id} rows={3} maxLength={200} className={inputCls + ' py-2'} value={r.note} onChange={e => set({ note: e.target.value })} placeholder="Мысалы: жауапқа 20 секунд беріледі" />}</Field>
+    <div className="space-y-5">
+      <section className="space-y-2">
+        <h3 className="font-semibold">Қате жауап</h3>
+        <Num label="Қате жауап үшін алынатын ұпай, %" value={r.penaltyPct} set={v => set({ penaltyPct: v })} min={0} max={100} step={5} />
+        <p className="text-sm text-text-secondary">Мысалы: 200 ұпайлық ұяшықта қате жауап −{penalty(200, r)} ұпай. 0% болса, ұпай алынбайды.</p>
+        <Check on={r.allowNegative} set={v => set({ allowNegative: v })}>Ұпай нөлден төмен түсе алады</Check>
+      </section>
+      <section className="space-y-2">
+        <Check on={r.options} set={v => set({ options: v })}><b>Нұсқаларды көру.</b> Команда жауап нұсқаларын сұрай алады (сұрақта нұсқалар жазылған болса).</Check>
+        {r.options && <div className="grid grid-cols-2 gap-2 pl-8">
+          <Num label="Дұрыс таңдаса, %" value={r.optionsPct} set={v => set({ optionsPct: v })} min={0} max={100} step={5} />
+          <Num label="Қате таңдаса, −%" value={r.optionsPenaltyPct} set={v => set({ optionsPenaltyPct: v })} min={0} max={200} step={5} />
+          <p className="col-span-2 text-sm text-text-secondary">200 ұпайлық ұяшық: дұрыс +{opt.plus}, қате −{opt.minus}.</p>
+        </div>}
+      </section>
+      <section className="space-y-2">
+        <Check on={r.double} set={v => set({ double: v })}><b>DOUBLE.</b> Дұрыс жауапқа екі есе ұпай. Ұяшықты құрастырғышта белгілейсіз.</Check>
+        {r.double && <div className="pl-8"><Num label="Қосымша жасырын DOUBLE (кездейсоқ), саны" value={r.randomDoubles} set={v => set({ randomDoubles: v })} min={0} max={3} /></div>}
+      </section>
+      <Check on={r.risk} set={v => set({ risk: v })}><b>RISK (бәрі немесе ештеңе).</b> Команда өз ұпайын тігеді: дұрыс болса қосылады, қате болса алынады.</Check>
+      <Num label="Жауап беру уақыты, секунд (0 — таймерсіз)" value={r.timerSec} set={v => set({ timerSec: v })} min={0} max={300} step={5} />
+      <Field label="Қосымша ереже (тақтада көрінеді)">{id => <textarea id={id} rows={2} maxLength={200} className={inputCls + ' py-2'} value={r.note} onChange={e => set({ note: e.target.value })} placeholder="Мысалы: жауапты команда капитаны айтады" />}</Field>
     </div>
   );
 }
 
-const rulesLine = (r: Run['rules']) => `Қате жауап: −${r.penaltyPct}%${r.allowNegative ? '' : ', нөлден төмен емес'}`;
+export const rulesLine = (r: Run['rules']) => [
+  `Қате жауап: −${r.penaltyPct}%${r.allowNegative ? '' : ', нөлден төмен емес'}`,
+  r.options && `нұсқалар: +${r.optionsPct}% / −${r.optionsPenaltyPct}%`,
+  r.double && `DOUBLE ×2${r.randomDoubles ? ` (+${r.randomDoubles} жасырын)` : ''}`,
+  r.risk && 'RISK',
+  r.timerSec > 0 && `${r.timerSec} с`,
+].filter(Boolean).join(' · ');
 
 function History({ ctx }: { ctx: Ctx }) {
   const { data, error, loading, reload } = useLoad(() => listRuns(ctx), [ctx.me.id]);

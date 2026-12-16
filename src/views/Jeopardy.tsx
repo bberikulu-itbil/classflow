@@ -1,16 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Link2, X, Maximize, Minimize, Play as PlayIcon, Save, SlidersHorizontal, Target, Unlink } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Check, Image as ImageIcon, Link2, ListChecks, X, Maximize, Minimize, Music, Play as PlayIcon, Save, Settings2, SlidersHorizontal, Target, Unlink, Upload, Video } from 'lucide-react';
 import { sb, DEMO } from '../config';
 import { Button, Card, EmptyState, ErrorBox, Field, Skeleton, inputCls, useLoad } from '../ui';
-import { JeopardyPanel } from './JeopardyPanel';
-import { MAX_TEAMS, addRun, applyScore, newTeam, penalty, useSetup } from './jeopardyStore';
-import type { Ctx, Me, Setup } from './jeopardyStore';
-
-interface Cat { name: string; qs: { q: string; a: string }[] }
-interface Game { id: string; title: string; cats: Cat[] }
-
-const ROWS = 5, MAX_CATS = 6;
-const points = (row: number) => (row + 1) * 100;
+import { JeopardyPanel, RulesTab } from './JeopardyPanel';
+import { Confetti, JeopardyLogo, MediaView, SBtn, Timer } from './JeopardyStage';
+import { uploadSlideImage } from '../lessons/media';
+import { MAX_CATS, MAX_OPTS, MAX_TEAMS, ROWS, addRun, applyScore, cellValues, cleanQ, isUrl, maxWager, newTeam, points, useSetup } from './jeopardyStore';
+import type { Cat, Ctx, Game, Me, Media, MediaT, Q, Setup } from './jeopardyStore';
 const newCat = (): Cat => ({ name: '', qs: Array.from({ length: ROWS }, () => ({ q: '', a: '' })) });
 const newGame = (): Game => ({ id: crypto.randomUUID(), title: '', cats: [newCat(), newCat(), newCat()] });
 const filled = (g: Game) => g.cats.reduce((n, c) => n + c.qs.filter(x => x.q.trim()).length, 0);
@@ -64,7 +60,8 @@ const pipe = async (data: Uint8Array, s: CompressionStream | DecompressionStream
 const toB64 = (u: Uint8Array) => btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const fromB64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
 export async function encodeGame(g: Game) {
-  const json = JSON.stringify({ t: g.title, c: g.cats.map(c => [c.name, c.qs.map(x => [x.q, x.a])]) });
+  // a question is [q, a] or, with extras (options, DOUBLE/RISK, media), [q, a, {o, k, m}]
+  const json = JSON.stringify({ t: g.title, c: g.cats.map(c => [c.name, c.qs.map(x => (x.opts || x.kind || x.media ? [x.q, x.a, { o: x.opts, k: x.kind, m: x.media }] : [x.q, x.a]))]) });
   return toB64(await pipe(new TextEncoder().encode(json), new CompressionStream('deflate-raw')));
 }
 export async function decodeGame(payload: string): Promise<Game> {
@@ -75,7 +72,7 @@ export async function decodeGame(payload: string): Promise<Game> {
   return {
     id: crypto.randomUUID(), title: str(d.t),
     cats: d.c.slice(0, MAX_CATS).map((c: unknown[]) => {
-      const qs = (Array.isArray(c[1]) ? c[1] : []).slice(0, ROWS).map((x: unknown[]) => ({ q: str(x[0]), a: str(x[1]) }));
+      const qs = (Array.isArray(c[1]) ? c[1] : []).slice(0, ROWS).map((x: any[]) => cleanQ({ q: str(x[0]), a: str(x[1]), opts: x[2]?.o, kind: x[2]?.k, media: x[2]?.m }));
       while (qs.length < ROWS) qs.push({ q: '', a: '' });
       return { name: str(c[0]), qs };
     }),
@@ -86,14 +83,90 @@ const problem = (g: Game) =>
   !g.title.trim() ? 'Ойынға атау беріңіз.'
   : g.cats.some(c => !c.name.trim()) ? 'Әр тақырыптың атауы болуы керек (қажетсізін өшіріңіз).'
   : g.cats.some(c => c.qs.some(x => x.q.trim() && !x.a.trim())) ? 'Жауабы жоқ сұрақ бар.'
+  : g.cats.some(c => c.qs.some(x => x.media && !isUrl(x.media.url))) ? 'Медиа сілтемесі http:// немесе https:// деп басталуы керек (немесе медианы алып тастаңыз).'
+  : g.cats.some(c => c.qs.some(x => x.media?.to != null && x.media.to <= (x.media.from || 0))) ? 'Үзіндінің соңы басынан кейін болуы керек.'
   : filled(g) === 0 ? 'Кемінде бір сұрақ жазыңыз.' : '';
 
-function Editor({ initial, onSave, onCancel, saveLabel = 'Сақтау', playLabel = 'Сақтап ойнау' }: { initial: Game; onSave: (g: Game, play: boolean) => void; onCancel: () => void; saveLabel?: string; playLabel?: string }) {
+const MEDIA: [MediaT | '', string][] = [['', 'Жоқ'], ['image', 'Сурет (көмекші)'], ['audio', 'Аудио: әнді тап'], ['video', 'Видео: фильмді тап']];
+const MEDIA_HINT: Record<MediaT, string> = {
+  image: 'Сурет сілтемесі (https://…) немесе файлды жүктеңіз.',
+  audio: 'YouTube сілтемесі немесе .mp3 файл сілтемесі. Тек дыбыс естіледі, сурет жасырылады. 5–10 секундтық үзінді үшін басы мен соңын жазыңыз.',
+  video: 'YouTube сілтемесі немесе .mp4 файл сілтемесі. Қысқа үзінді үшін басы мен соңын жазыңыз.',
+};
+const extras = (q: Q) => (q.opts?.length ? 1 : 0) + (q.kind ? 1 : 0) + (q.media ? 1 : 0);
+
+/** One question of the editor: points, question, answer, and (folded) its options, DOUBLE/RISK mark and media. */
+function QRow({ q, label, pts, set, schoolId }: { q: Q; label: string; pts: number; set: (fn: (q: Q) => void) => void; schoolId?: string }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [upErr, setUpErr] = useState('');
+  const n = extras(q);
+  const m = q.media;
+  const setM = (patch: Partial<Media>) => set(x => { x.media = { ...(x.media as Media), ...patch }; });
+  const sec = (v: string) => (v === '' ? undefined : Math.max(0, Math.round(+v) || 0));
+  const upload = async (f?: File) => {
+    if (!f || !schoolId) return;
+    setBusy(true); setUpErr('');
+    try { const url = await uploadSlideImage(f, schoolId); setM({ url }); } catch (e) { setUpErr((e as Error).message || 'Қате'); }
+    setBusy(false);
+  };
+  return (
+    <div className="rounded-md border border-border p-2 space-y-2">
+      <div className="grid gap-2 sm:grid-cols-[5rem_1fr_1fr_auto] sm:items-center">
+        <span className="text-sm font-semibold text-text-secondary">{pts} ұпай</span>
+        <input className={inputCls} aria-label={`${label}: сұрақ`} placeholder="Сұрақ" value={q.q} onChange={e => set(x => { x.q = e.target.value; })} />
+        <input className={inputCls} aria-label={`${label}: жауап`} placeholder="Жауап" value={q.a} onChange={e => set(x => { x.a = e.target.value; })} />
+        <Button variant={n ? 'primary' : 'secondary'} aria-expanded={open} aria-label={`${label}: қосымша (нұсқалар, DOUBLE/RISK, медиа)${n ? `, ${n} қосылған` : ''}`} onClick={() => setOpen(o => !o)}>
+          <Settings2 size={16} aria-hidden="true" />{n ? n : ''}
+        </Button>
+      </div>
+      {open && (
+        <div className="grid gap-3 md:grid-cols-3 rounded-md bg-surface-2 p-3">
+          <Field label="Ұяшық түрі">{id => (
+            <select id={id} className={inputCls} value={q.kind || ''} onChange={e => set(x => { const v = e.target.value; if (v === 'double' || v === 'risk') x.kind = v; else delete x.kind; })}>
+              <option value="">Қалыпты</option><option value="double">DOUBLE: дұрыс жауапқа ×2</option><option value="risk">RISK: команда өз ұпайын тігеді</option>
+            </select>)}</Field>
+          <fieldset className="space-y-1">
+            <legend className="text-sm font-semibold mb-1">Қате нұсқалар <span className="font-normal text-text-secondary">(дұрысы — жауап)</span></legend>
+            {Array.from({ length: MAX_OPTS }, (_, i) => (
+              <input key={i} className={inputCls} aria-label={`${label}: ${i + 1}-қате нұсқа`} placeholder={`${i + 1}-қате нұсқа`} value={q.opts?.[i] || ''}
+                onChange={e => set(x => { const o = [...(x.opts || [])]; o[i] = e.target.value; while (o.length && !o[o.length - 1]) o.pop(); if (o.length) x.opts = o; else delete x.opts; })} />
+            ))}
+          </fieldset>
+          <div className="space-y-2">
+            <Field label="Мультимедиа">{id => (
+              <select id={id} className={inputCls} value={m?.t || ''} onChange={e => set(x => { const t = e.target.value as MediaT | ''; if (t) x.media = { t, url: x.media?.url || '' }; else delete x.media; })}>
+                {MEDIA.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>)}</Field>
+            {m && <>
+              <input className={inputCls} aria-label={`${label}: медиа сілтемесі`} placeholder="https://…" value={m.url} onChange={e => setM({ url: e.target.value })} />
+              {m.t === 'image' && schoolId && (
+                <label className="inline-flex items-center gap-2 min-h-[44px] px-3 rounded-lg border border-border cursor-pointer text-sm font-semibold hover:bg-surface">
+                  <Upload size={16} aria-hidden="true" />{busy ? 'Жүктелуде…' : 'Суретті жүктеу'}
+                  <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" disabled={busy} onChange={e => upload(e.target.files?.[0])} />
+                </label>)}
+              {m.t !== 'image' && (
+                <div className="grid grid-cols-2 gap-2">
+                  <Field label="Басы, с">{id => <input id={id} type="number" min={0} className={inputCls} value={m.from ?? ''} onChange={e => setM({ from: sec(e.target.value) })} />}</Field>
+                  <Field label="Соңы, с">{id => <input id={id} type="number" min={0} className={inputCls} value={m.to ?? ''} onChange={e => setM({ to: sec(e.target.value) })} />}</Field>
+                </div>)}
+              <p className="text-xs text-text-secondary">{MEDIA_HINT[m.t]}</p>
+              {upErr && <p role="alert" className="text-sm text-danger">{upErr}</p>}
+            </>}
+          </div>
+          {m && isUrl(m.url) && <div className="md:col-span-3 rounded-md bg-[#0b1677] p-3"><MediaView m={m} /></div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Editor({ initial, onSave, onCancel, saveLabel = 'Сақтау', playLabel = 'Сақтап ойнау', schoolId }: { initial: Game; onSave: (g: Game, play: boolean) => void; onCancel: () => void; saveLabel?: string; playLabel?: string; schoolId?: string }) {
   const [g, setG] = useState(initial);
   const [shown, setShown] = useState(false);
   const set = (fn: (g: Game) => void) => setG(p => { const n = structuredClone(p); fn(n); return n; });
   const msg = problem(g);
-  const submit = (play: boolean) => { if (msg) setShown(true); else onSave({ ...g, title: g.title.trim() }, play); };
+  const submit = (play: boolean) => { if (msg) setShown(true); else onSave({ ...g, title: g.title.trim(), cats: g.cats.map(c => ({ ...c, qs: c.qs.map(cleanQ) })) }, play); };
   return (
     <div className="space-y-4">
       <h2 className="text-lg font-semibold">Jeopardy құрастыру</h2>
@@ -105,11 +178,8 @@ function Editor({ initial, onSave, onCancel, saveLabel = 'Сақтау', playLab
             {g.cats.length > 1 && <Button variant="secondary" aria-label={`${ci + 1}-тақырыпты өшіру`} onClick={() => set(x => { x.cats.splice(ci, 1); })}>Өшіру</Button>}
           </div>
           {c.qs.map((q, ri) => (
-            <div key={ri} className="grid gap-2 sm:grid-cols-[5rem_1fr_1fr] sm:items-center">
-              <span className="text-sm font-semibold text-text-secondary">{points(ri)} ұпай</span>
-              <input className={inputCls} aria-label={`${c.name || ci + 1 + '-тақырып'}, ${points(ri)}: сұрақ`} placeholder="Сұрақ" value={q.q} onChange={e => set(x => { x.cats[ci].qs[ri].q = e.target.value; })} />
-              <input className={inputCls} aria-label={`${c.name || ci + 1 + '-тақырып'}, ${points(ri)}: жауап`} placeholder="Жауап" value={q.a} onChange={e => set(x => { x.cats[ci].qs[ri].a = e.target.value; })} />
-            </div>
+            <QRow key={ri} q={q} label={`${c.name || ci + 1 + '-тақырып'}, ${points(ri)}`} pts={points(ri)} schoolId={schoolId}
+              set={fn => set(x => { fn(x.cats[ci].qs[ri]); })} />
           ))}
         </Card>
       ))}
@@ -130,6 +200,17 @@ function PanelButton({ open, onClick }: { open: boolean; onClick: () => void }) 
   return <Button variant="secondary" aria-expanded={open} onClick={onClick}><SlidersHorizontal size={16} aria-hidden="true" />Параметрлер</Button>;
 }
 
+type Step = 'splash' | 'wager' | 'q';
+interface Open {
+  c: number; r: number; double: boolean; risk: boolean; step: Step;
+  ox: string; oy: string;             // where the question grows from (the picked cell)
+  team: number; wager: number;        // RISK: who bets and how much
+  opts: boolean; picked: number | null; answer: boolean;
+  scored: Record<number, { prev: number; d: number }>;
+}
+const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const MEDIA_ICON = { image: ImageIcon, audio: Music, video: Video };
+
 function Play({ game, onExit, ctx, state }: { game: Game; onExit: () => void; ctx: Ctx; state: SetupState }) {
   const [setup, update] = state;
   const { teams, rules } = setup;
@@ -137,14 +218,17 @@ function Play({ game, onExit, ctx, state }: { game: Game; onExit: () => void; ct
   const [panel, setPanel] = useState(false);
   const [saved, setSaved] = useState('');
   const autoSaved = useRef(false);
-  useEffect(() => { setTeams(t => t.map(x => ({ ...x, score: 0 }))); }, []); // every game starts from zero
+  const [phase, setPhase] = useState<'intro' | 'board'>('intro');
+  const [firstBoard, setFirstBoard] = useState(true);
+  const [secret, setSecret] = useState<Set<string>>(new Set()); // hidden random DOUBLEs
   const [used, setUsed] = useState<Set<string>>(new Set());
-  const [open, setOpen] = useState<{ c: number; r: number } | null>(null);
-  const [answer, setAnswer] = useState(false);
+  const [open, setOpen] = useState<Open | null>(null);
+  const [flash, setFlash] = useState<Record<number, { d: number; k: number }>>({});
   const head = useRef<HTMLHeadingElement>(null);
   const root = useRef<HTMLDivElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
   const [fs, setFs] = useState(false);
-  useEffect(() => { if (open) head.current?.focus(); }, [open]);
+  useEffect(() => { head.current?.focus(); }, [open?.step, open?.c, open?.r]);
   useEffect(() => {
     const h = () => setFs(document.fullscreenElement === root.current);
     document.addEventListener('fullscreenchange', h);
@@ -154,103 +238,281 @@ function Play({ game, onExit, ctx, state }: { game: Game; onExit: () => void; ct
 
   const key = (c: number, r: number) => `${c}-${r}`;
   const playable = (c: number, r: number) => !!game.cats[c].qs[r].q.trim();
-  const total = game.cats.reduce((n, c, ci) => n + c.qs.filter((_, ri) => playable(ci, ri)).length, 0);
-  const done = used.size >= total;
+  const cells = game.cats.flatMap((c, ci) => c.qs.map((_, ri) => [ci, ri] as const)).filter(([c, r]) => playable(c, r));
+  const total = cells.length;
+  const done = phase === 'board' && used.size >= total && total > 0;
   const best = Math.max(...teams.map(t => t.score));
-  const bump = (i: number, d: number) => setTeams(t => t.map((x, j) => (j === i ? { ...x, score: applyScore(x.score, d, rules) } : x)));
+
+  const start = () => {
+    setTeams(t => t.map(x => ({ ...x, score: 0 })));
+    const free = cells.filter(([c, r]) => !game.cats[c].qs[r].kind).map(([c, r]) => key(c, r));
+    setSecret(new Set(rules.double ? shuffle(free).slice(0, rules.randomDoubles) : []));
+    setUsed(new Set()); setSaved(''); autoSaved.current = false; setFirstBoard(true); setPhase('board');
+  };
+  const setScore = (i: number, score: number, d: number) => {
+    setTeams(t => t.map((x, j) => (j === i ? { ...x, score } : x)));
+    if (d) setFlash(f => ({ ...f, [i]: { d, k: (f[i]?.k || 0) + 1 } }));
+  };
+  const score = (i: number, d: number) => {
+    if (!open) return;
+    const prev = teams[i].score;
+    setScore(i, applyScore(prev, d, rules), d);
+    setOpen(o => o && { ...o, scored: { ...o.scored, [i]: { prev, d } } });
+  };
+  const undo = (i: number) => {
+    const s = open?.scored[i];
+    if (!s) return;
+    setScore(i, s.prev, 0);
+    setOpen(o => { if (!o) return o; const sc = { ...o.scored }; delete sc[i]; return { ...o, scored: sc }; });
+  };
   const saveRun = async () => {
     try { await addRun(ctx, { id: crypto.randomUUID(), title: game.title, at: new Date().toISOString(), teams, rules }); setSaved('ok'); }
     catch (e) { setSaved((e as Error).message || 'Қате'); }
   };
-  useEffect(() => { if (done && total > 0 && !autoSaved.current) { autoSaved.current = true; saveRun(); } }, [done]);
+  useEffect(() => { if (done && !autoSaved.current) { autoSaved.current = true; saveRun(); } }, [done]);
+
+  const pick = (c: number, r: number, el: HTMLElement) => {
+    const q = game.cats[c].qs[r];
+    const double = rules.double && (q.kind === 'double' || secret.has(key(c, r)));
+    const risk = rules.risk && q.kind === 'risk';
+    const w = wrap.current?.getBoundingClientRect(), b = el.getBoundingClientRect();
+    const ox = w ? `${b.left + b.width / 2 - w.left}px` : '50%', oy = w ? `${b.top + b.height / 2 - w.top}px` : '50%';
+    const lead = teams.reduce((bi, t, i) => (t.score > teams[bi].score ? i : bi), 0);
+    setOpen({ c, r, double, risk, step: double || risk ? 'splash' : 'q', ox, oy, team: lead, wager: 0, opts: false, picked: null, answer: false, scored: {} });
+    setFirstBoard(false);
+  };
+  const go = (step: Step) => setOpen(o => o && { ...o, step });
   const close = (markUsed: boolean) => {
     if (markUsed && open) setUsed(u => new Set(u).add(key(open.c, open.r)));
-    setOpen(null); setAnswer(false);
+    setOpen(null);
   };
-  const q = open && game.cats[open.c].qs[open.r];
+  useEffect(() => { // the splash moves on by itself
+    if (open?.step !== 'splash') return;
+    const t = setTimeout(() => go(open.risk ? 'wager' : 'q'), 2200);
+    return () => clearTimeout(t);
+  }, [open?.step]);
 
-  return (
-    <div ref={root} className={`space-y-4 ${fs ? 'bg-bg text-text p-6 overflow-auto' : ''}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold break-words">{game.title}</h2>
-        <div className="flex flex-wrap gap-2">
-          <PanelButton open={panel} onClick={() => setPanel(p => !p)} />
-          {document.fullscreenEnabled && <Button variant="secondary" onClick={toggleFs}>{fs ? <><Minimize size={16} aria-hidden="true" />Толық экраннан шығу</> : <><Maximize size={16} aria-hidden="true" />Толық экран</>}</Button>}
-          {!fs && <Button variant="secondary" onClick={onExit}><ArrowLeft size={16} aria-hidden="true" />Ойыннан шығу</Button>}
+  const q = open && game.cats[open.c].qs[open.r];
+  const pts = open ? points(open.r) : 0;
+  const options = useMemo(() => (q?.opts?.length ? shuffle([q.a, ...q.opts]) : []), [open?.c, open?.r]);
+  const canOpts = !!(open && q && rules.options && !open.risk && options.length > 1);
+  const vals = open ? cellValues(pts, rules, { double: open.double, options: open.opts }) : { plus: 0, minus: 0 };
+  const big = fs ? 'text-5xl' : 'text-2xl sm:text-4xl';
+  const chips = [
+    `Қате: −${rules.penaltyPct}%${rules.allowNegative ? '' : ' (0-ден төмен емес)'}`,
+    rules.options && `Нұсқалар: +${rules.optionsPct}% / −${rules.optionsPenaltyPct}%`,
+    rules.double && 'DOUBLE ×2',
+    rules.risk && 'RISK',
+    rules.timerSec > 0 && `⏱ ${rules.timerSec} с`,
+  ].filter(Boolean) as string[];
+
+  const teamBar = (
+    <div aria-live="polite" className="flex flex-wrap gap-2">
+      {teams.map((t, i) => (
+        <div key={i} className={`jp-team ${phase === 'board' && t.score === best && best > 0 ? 'jp-team-lead' : ''}`}>
+          <div className="flex items-center gap-2">
+            <input className="jp-input" aria-label={`${i + 1}-команда атауы`} value={t.name} onChange={e => setTeams(ts => ts.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+            <span className={`jp-score ${t.score < 0 ? 'jp-score-neg' : ''}`} aria-label={`${t.name}: ${t.score} ұпай`}>{t.score}</span>
+            {teams.length > 1 && !open && <button type="button" aria-label={`${t.name}: командасын өшіру`} onClick={() => setTeams(ts => ts.filter((_, j) => j !== i))}
+              className="grid place-items-center min-h-[44px] min-w-[32px] cursor-pointer rounded-md text-[#c9d4ff] hover:text-white"><X size={16} aria-hidden="true" /></button>}
+          </div>
+          {t.members.length > 0 && <div className="mt-1 max-w-[16rem] text-xs text-[#c9d4ff] break-words">{t.members.join(', ')}</div>}
+          {flash[i] && <span key={flash[i].k} aria-hidden="true" className="jp-float" style={{ color: flash[i].d > 0 ? '#86efac' : '#fca5a5' }}>{flash[i].d > 0 ? '+' : '−'}{Math.abs(flash[i].d)}</span>}
+        </div>
+      ))}
+      {teams.length < MAX_TEAMS && !open && <SBtn onClick={() => setTeams(t => [...t, newTeam(t.length + 1)])}>+ Команда</SBtn>}
+    </div>
+  );
+
+  const scoreRows = open && (
+    <ul className="space-y-2">
+      {teams.map((t, i) => {
+        if (open.risk && i !== open.team) return null;
+        const plus = open.risk ? open.wager : vals.plus, minus = open.risk ? open.wager : vals.minus;
+        const s = open.scored[i];
+        return (
+          <li key={i} className="flex flex-wrap items-center gap-2">
+            <span className="font-bold min-w-[8rem] break-words">{t.name}</span>
+            {s ? <>
+              <span className="jp-chip"><Check size={14} aria-hidden="true" />{s.d >= 0 ? '+' : '−'}{Math.abs(s.d)}</span>
+              <SBtn onClick={() => undo(i)} aria-label={`${t.name}: ұпайды қайтару`}>Қайтару</SBtn>
+            </> : <>
+              <SBtn kind="ok" aria-label={`${t.name}: дұрыс, +${plus}`} onClick={() => score(i, plus)}>Дұрыс +{plus}</SBtn>
+              <SBtn kind="bad" aria-label={`${t.name}: қате, −${minus}`} onClick={() => score(i, -minus)}>Қате −{minus}</SBtn>
+            </>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+
+  let body: React.ReactNode;
+  if (phase === 'intro') {
+    body = (
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] items-start">
+        <div className="flex flex-col items-center text-center gap-5 py-6">
+          <JeopardyLogo />
+          <h2 className="text-2xl sm:text-3xl font-extrabold break-words">{game.title}</h2>
+          <div className="flex flex-wrap justify-center gap-2">
+            {game.cats.map((c, i) => <span key={i} className="jp-chip">{c.name}</span>)}
+          </div>
+          <p className="text-[#c9d4ff]">{game.cats.length} тақырып · {total} сұрақ · {teams.length} команда</p>
+          <SBtn kind="gold" big onClick={start} disabled={total === 0}><PlayIcon size={20} aria-hidden="true" />Ойынды бастау</SBtn>
+          <p className="text-sm text-[#c9d4ff]">Командалар мен қатысушылар: «Параметрлер» › «Қатысушылар».</p>
+        </div>
+        <section aria-labelledby="jp-rules-h" className="rounded-xl bg-bg text-text p-4 shadow-pop">
+          <h3 id="jp-rules-h" className="flex items-center gap-2 text-lg font-bold mb-3"><ListChecks size={20} aria-hidden="true" />Ойын ережелері</h3>
+          <RulesTab setup={setup} update={update} />
+        </section>
+      </div>
+    );
+  } else if (open && q) {
+    const style = { '--ox': open.ox, '--oy': open.oy } as React.CSSProperties;
+    if (open.step === 'splash') {
+      body = (
+        <div className="jp-splash" style={{ ...style, '--ray': open.risk ? '#ff3d6e33' : '#ffd54a33' } as React.CSSProperties}>
+          <div className="flex flex-col items-center gap-3 text-center p-4">
+            <h3 ref={head} tabIndex={-1} className="jp-splash-word" style={{ color: open.risk ? '#ff6b8b' : '#ffd54a' }}>{open.risk ? 'RISK' : 'DOUBLE'}</h3>
+            <p className="jp-splash-sub">{open.risk ? 'Бәрі немесе ештеңе: команда өз ұпайын тігеді' : 'Дұрыс жауапқа екі есе ұпай!'}</p>
+            <SBtn kind="gold" onClick={() => go(open.risk ? 'wager' : 'q')}>Жалғастыру</SBtn>
+          </div>
+        </div>
+      );
+    } else if (open.step === 'wager') {
+      const max = maxWager(teams[open.team]?.score ?? 0, pts);
+      body = (
+        <div className="jp-q space-y-5 text-center" style={style}>
+          <h3 ref={head} tabIndex={-1} className="text-3xl font-black" style={{ color: '#ff6b8b' }}>RISK · {game.cats[open.c].name}</h3>
+          <fieldset className="space-y-2">
+            <legend className="mx-auto font-semibold mb-2">Қай команда тігеді?</legend>
+            <div className="flex flex-wrap justify-center gap-2">
+              {teams.map((t, i) => <SBtn key={i} kind={open.team === i ? 'gold' : ''} aria-pressed={open.team === i}
+                onClick={() => setOpen(o => o && { ...o, team: i, wager: Math.min(o.wager, maxWager(t.score, pts)) })}>{t.name} · {t.score}</SBtn>)}
+            </div>
+          </fieldset>
+          <div className="flex flex-wrap items-end justify-center gap-3">
+            <label className="flex flex-col items-start gap-1 font-semibold">Ставка (0–{max})
+              <input type="number" min={0} max={max} step={50} className="jp-input !w-40 text-2xl" value={open.wager}
+                onChange={e => setOpen(o => o && { ...o, wager: Math.min(max, Math.max(0, Math.round(+e.target.value) || 0)) })} />
+            </label>
+            <SBtn onClick={() => setOpen(o => o && { ...o, wager: max })}>Бәрін тігу ({max})</SBtn>
+          </div>
+          <SBtn kind="gold" big disabled={open.wager <= 0} onClick={() => go('q')}>Сұрақты ашу</SBtn>
+        </div>
+      );
+    } else {
+      const ok = q.a;
+      body = (
+        <div className="jp-q space-y-5" style={style}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 ref={head} tabIndex={-1} className="font-bold text-[#c9d4ff] uppercase tracking-wide">
+              {game.cats[open.c].name} · {pts}
+              {open.double && <span className="jp-chip ml-2 !text-[#1a1240] !bg-[#ffd54a]">DOUBLE ×2</span>}
+              {open.risk && <span className="jp-chip ml-2 !bg-[#ff6b8b]">RISK · {teams[open.team]?.name}: {open.wager}</span>}
+            </h3>
+            {rules.timerSec > 0 && !open.answer && <Timer sec={rules.timerSec} />}
+          </div>
+          {q.media && <MediaView m={q.media} big={fs} />}
+          <p className={`jp-q-text ${big}`}>{q.q}</p>
+          {open.opts && (
+            <ul className="grid gap-2 sm:grid-cols-2" aria-label="Жауап нұсқалары">
+              {options.map((o, i) => {
+                const st = open.picked === null ? '' : o === ok ? 'ok' : i === open.picked ? 'bad' : 'dim';
+                return <li key={i}><button type="button" className={`jp-opt w-full ${fs ? 'text-2xl' : 'text-lg'}`} data-s={st} disabled={open.picked !== null}
+                  onClick={() => setOpen(x => x && { ...x, picked: i, answer: true })}>{String.fromCharCode(65 + i)}. {o}</button></li>;
+              })}
+            </ul>
+          )}
+          <div className="flex flex-wrap justify-center gap-2">
+            {canOpts && !open.opts && !open.answer && <SBtn onClick={() => setOpen(x => x && { ...x, opts: true })}>
+              <ListChecks size={18} aria-hidden="true" />Нұсқаларды көрсету (+{cellValues(pts, rules, { double: open.double, options: true }).plus} / −{cellValues(pts, rules, { options: true }).minus})</SBtn>}
+            {!open.answer && <SBtn kind="gold" onClick={() => setOpen(x => x && { ...x, answer: true })}>Жауапты көрсету</SBtn>}
+          </div>
+          {open.answer && <>
+            <p className={`jp-answer text-center ${fs ? 'text-4xl' : 'text-2xl'}`}>{ok}</p>
+            {scoreRows}
+          </>}
+          <div className="flex flex-wrap gap-2 pt-2">
+            <SBtn kind="gold" onClick={() => close(true)}>Дайын, тақтаға</SBtn>
+            <SBtn onClick={() => close(false)}><ArrowLeft size={16} aria-hidden="true" />Ашпай қайту</SBtn>
+          </div>
+        </div>
+      );
+    }
+  } else if (done) {
+    const ranked = teams.map((t, i) => ({ ...t, i })).sort((a, b) => b.score - a.score);
+    body = (
+      <div className="relative flex flex-col items-center gap-5 py-8 text-center">
+        <Confetti />
+        <JeopardyLogo size="sm" />
+        <p role="status" className="text-3xl sm:text-5xl font-black" style={{ color: '#ffd54a' }}>
+          Жеңімпаз: {teams.filter(t => t.score === best).map(t => t.name).join(', ')}
+        </p>
+        <ol className="w-full max-w-md space-y-2">
+          {ranked.map((t, n) => (
+            <li key={t.i} className={`jp-team flex items-center justify-between ${t.score === best ? 'jp-team-lead' : ''}`}>
+              <span className="font-bold">{n + 1}. {t.name}</span><span className="jp-score">{t.score}</span>
+            </li>
+          ))}
+        </ol>
+        {saved === 'ok' ? <p className="font-semibold text-[#86efac]">Нәтиже тарихқа сақталды.</p> : saved && <p role="alert" className="text-[#fca5a5]">{saved}</p>}
+        <div className="flex flex-wrap gap-2 justify-center">
+          <SBtn kind="gold" onClick={() => setPhase('intro')}>Қайта ойнау</SBtn>
+          {!fs && <SBtn onClick={onExit}><ArrowLeft size={16} aria-hidden="true" />Ойыннан шығу</SBtn>}
         </div>
       </div>
-
-      {(rules.penaltyPct !== 100 || !rules.allowNegative || rules.note) && (
-        <p className="text-sm text-text-secondary">Қате жауап: −{rules.penaltyPct}% ұпай{rules.allowNegative ? '' : ' (нөлден төмен түспейді)'}.{rules.note && ` ${rules.note}`}</p>
-      )}
-
-      <div aria-live="polite" className="flex flex-wrap gap-2">
-        {teams.map((t, i) => (
-          <Card key={i} className="!p-2">
-            <div className="flex items-center gap-2">
-              <input className={inputCls + ' !w-36'} aria-label={`${i + 1}-команда атауы`} value={t.name} onChange={e => setTeams(ts => ts.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-              <span className="text-xl font-bold min-w-[3.5rem] text-right" aria-label={`${t.name}: ${t.score} ұпай`}>{t.score}</span>
-              {teams.length > 1 && <button type="button" aria-label={`${t.name}: командасын өшіру`} onClick={() => setTeams(ts => ts.filter((_, j) => j !== i))}
-                className="grid place-items-center min-h-[44px] min-w-[44px] cursor-pointer rounded-md text-text-secondary hover:text-danger hover:bg-surface-2"><X size={16} aria-hidden="true" /></button>}
-            </div>
-            {t.members.length > 0 && <div className="mt-1 max-w-[16rem] text-sm text-text-secondary break-words">{t.members.join(', ')}</div>}
-          </Card>
-        ))}
-        {teams.length < MAX_TEAMS && <Button variant="secondary" onClick={() => setTeams(t => [...t, newTeam(t.length + 1)])}>+ Команда</Button>}
+    );
+  } else {
+    body = (
+      <div className="jp-board-in space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {chips.map(c => <span key={c} className="jp-chip">{c}</span>)}
+          {rules.note && <span className="jp-chip">{rules.note}</span>}
+          <span className="flex-1" />
+          {saved === 'ok' ? <span role="status" className="text-sm font-semibold text-[#86efac]">Нәтиже сақталды.</span>
+            : <SBtn onClick={saveRun}><Save size={16} aria-hidden="true" />Нәтижені сақтау</SBtn>}
+          {saved && saved !== 'ok' && <span role="alert" className="text-sm text-[#fca5a5]">{saved}</span>}
+        </div>
+        <div className="overflow-x-auto pb-1">
+          <div className="grid gap-2 min-w-[36rem]" style={{ gridTemplateColumns: `repeat(${game.cats.length}, minmax(0, 1fr))` }}>
+            {game.cats.map((c, ci) => (
+              <section key={ci} aria-label={c.name} className="space-y-2">
+                <h3 className={`jp-cat ${fs ? 'text-xl' : 'text-sm sm:text-base'}`}>{c.name}</h3>
+                {c.qs.map((x, ri) => {
+                  const off = used.has(key(ci, ri)) || !playable(ci, ri);
+                  const Icon = x.media && !off ? MEDIA_ICON[x.media.t] : null;
+                  return (
+                    <button key={ri} type="button" disabled={off} aria-label={`${c.name}, ${points(ri)}${used.has(key(ci, ri)) ? ', өтті' : ''}`}
+                      onClick={e => pick(ci, ri, e.currentTarget)} style={{ '--d': `${(ri * game.cats.length + ci) * 40}ms` } as React.CSSProperties}
+                      className={`jp-cell relative ${firstBoard ? 'jp-cell-in' : ''} ${fs ? 'min-h-[12vh] text-6xl' : 'min-h-[68px] text-3xl'}`}>
+                      {points(ri)}
+                      {Icon && <Icon size={16} aria-hidden="true" className="absolute top-1.5 right-1.5 opacity-70" />}
+                    </button>
+                  );
+                })}
+              </section>
+            ))}
+          </div>
+        </div>
       </div>
+    );
+  }
 
-      {open && q ? (
-        <Card className="space-y-4">
-          <h3 ref={head} tabIndex={-1} className="text-sm font-semibold text-text-secondary">{game.cats[open.c].name} · {points(open.r)}</h3>
-          <p className={`font-bold break-words ${fs ? 'text-5xl' : 'text-2xl sm:text-3xl'}`}>{q.q}</p>
-          {!answer ? <Button onClick={() => setAnswer(true)}>Жауапты көрсету</Button> : (
-            <>
-              <p className={`rounded-md bg-success-soft text-success p-3 break-words ${fs ? 'text-3xl' : 'text-xl'}`}><span className="font-semibold">Жауап:</span> {q.a}</p>
-              <ul className="space-y-2">
-                {teams.map((t, i) => (
-                  <li key={i} className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold min-w-[8rem] break-words">{t.name}</span>
-                    <Button variant="success" aria-label={`${t.name}: дұрыс, +${points(open.r)}`} onClick={() => bump(i, points(open.r))}>+{points(open.r)}</Button>
-                    <Button variant="danger" aria-label={`${t.name}: қате, −${penalty(points(open.r), rules)}`} onClick={() => bump(i, -penalty(points(open.r), rules))}>−{penalty(points(open.r), rules)}</Button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => close(true)}>Дайын</Button>
-            <Button variant="ghost" onClick={() => close(false)}><ArrowLeft size={16} aria-hidden="true" />Тақтаға қайту</Button>
-          </div>
-        </Card>
-      ) : (
-        <>
-          {done && <p role="status" className="rounded-md bg-accent-soft text-on-accent-soft p-3 font-semibold">Ойын аяқталды. Жеңімпаз: {teams.filter(t => t.score === best).map(t => t.name).join(', ')} ({best})</p>}
-          <div className="flex flex-wrap items-center gap-3">
-            {saved === 'ok' ? <p role="status" className="text-sm font-semibold text-success">Нәтиже тарихқа сақталды.</p>
-              : !done && <Button variant="secondary" onClick={saveRun}><Save size={16} aria-hidden="true" />Нәтижені сақтау</Button>}
-            {saved && saved !== 'ok' && <p role="alert" className="text-sm text-danger">{saved}</p>}
-          </div>
-          <div className="overflow-x-auto">
-            <div className="grid gap-2 min-w-[36rem]" style={{ gridTemplateColumns: `repeat(${game.cats.length}, minmax(0, 1fr))` }}>
-              {game.cats.map((c, ci) => (
-                <section key={ci} aria-label={c.name} className="space-y-2">
-                  <h3 className="min-h-[56px] grid place-items-center text-center font-bold rounded-md bg-surface-2 px-2 break-words">{c.name}</h3>
-                  {c.qs.map((_, ri) => {
-                    const off = used.has(key(ci, ri)) || !playable(ci, ri);
-                    return (
-                      <button key={ri} type="button" disabled={off} aria-label={`${c.name}, ${points(ri)}${used.has(key(ci, ri)) ? ', өтті' : ''}`}
-                        onClick={() => setOpen({ c: ci, r: ri })}
-                        className={`w-full rounded-md bg-accent text-on-accent hover:bg-accent-hover font-bold cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${fs ? 'min-h-[11vh] text-5xl' : 'min-h-[64px] text-2xl'}`}>
-                        {points(ri)}
-                      </button>
-                    );
-                  })}
-                </section>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
+  return (
+    <div ref={root} className="jp-stage space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-4 min-w-0">
+          {phase === 'board' && <JeopardyLogo size="sm" />}
+          {phase === 'board' && <h2 className="text-lg font-bold break-words text-[#c9d4ff]">{game.title}</h2>}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <SBtn aria-expanded={panel} onClick={() => setPanel(p => !p)}><SlidersHorizontal size={16} aria-hidden="true" />Параметрлер</SBtn>
+          {document.fullscreenEnabled && <SBtn onClick={toggleFs}>{fs ? <><Minimize size={16} aria-hidden="true" />Толық экраннан шығу</> : <><Maximize size={16} aria-hidden="true" />Толық экран</>}</SBtn>}
+          {!fs && <SBtn onClick={onExit}><ArrowLeft size={16} aria-hidden="true" />Ойыннан шығу</SBtn>}
+        </div>
+      </div>
+      {phase === 'board' && teamBar}
+      <div ref={wrap}>{body}</div>
       {panel && <JeopardyPanel ctx={ctx} setup={setup} update={update} onClose={() => setPanel(false)} />}
     </div>
   );
@@ -304,7 +566,7 @@ export function Jeopardy({ me }: { me: Me }) {
   };
   const save = async (g: Game, play: boolean) => { if (await run(() => saveGame(me, g))) setMode(play ? { kind: 'play', game: g } : { kind: 'list' }); };
   const moveUp = () => run(async () => { for (const g of read(localKey(me))) await saveGame(me, g); write(localKey(me), []); });
-  if (mode.kind === 'edit') return <><Editor initial={mode.game} onSave={save} onCancel={() => setMode({ kind: 'list' })} />{err && <p role="alert" className="mt-2 text-sm text-danger">{err}</p>}</>;
+  if (mode.kind === 'edit') return <><Editor initial={mode.game} onSave={save} onCancel={() => setMode({ kind: 'list' })} schoolId={DEMO ? undefined : me.school_id} />{err && <p role="alert" className="mt-2 text-sm text-danger">{err}</p>}</>;
   if (mode.kind === 'play') return <Play game={mode.game} ctx={ctx} state={state} onExit={() => setMode({ kind: 'list' })} />;
 
   return (
@@ -407,7 +669,7 @@ export function SharedEdit({ payload, me, canSave }: { payload: string; me: Me; 
               : 'Бұл — алынған ойынның көшірмесі, жіберушінің ойыны өзгермейді. Аяқтаған соң «Сілтеме жасау» басып, жаңа сілтемені жіберушіге қайтарыңыз.'}
           </p>
           <Editor key={state.game.id} initial={state.game} onSave={save} onCancel={() => { window.location.hash = canSave ? 'tasks/jeopardy' : ''; }}
-            saveLabel={canSave ? 'Сақтау' : 'Сілтеме жасау'} playLabel={canSave ? 'Сақтап ойнау' : 'Ойнап көру'} />
+            schoolId={canSave && !DEMO ? me.school_id : undefined} saveLabel={canSave ? 'Сақтау' : 'Сілтеме жасау'} playLabel={canSave ? 'Сақтап ойнау' : 'Ойнап көру'} />
           {err && <p role="alert" className="text-sm text-danger">{err}</p>}
         </>
       )}
