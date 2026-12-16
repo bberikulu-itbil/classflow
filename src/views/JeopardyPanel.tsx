@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Shuffle, UserPlus, Users, X } from 'lucide-react';
+import { Check, CircleMinus, Dices, Gem, ListChecks, Megaphone, Shuffle, Timer as TimerIcon, TrendingDown, UserPlus, Users, X } from 'lucide-react';
 import { sb, DEMO } from '../config';
 import { Button, Card, ErrorBox, Field, Skeleton, inputCls, useLoad } from '../ui';
 import { FontPicker, ThemePicker } from '../ui/ThemePicker';
@@ -114,44 +114,75 @@ function People({ setup, update, staff }: { setup: Setup; update: Update; staff:
   );
 }
 
-const Check = ({ on, set, children }: { on: boolean; set: (v: boolean) => void; children: React.ReactNode }) => (
-  <label className="flex items-start gap-3 min-h-[44px] cursor-pointer py-2">
-    <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-accent)]" checked={on} onChange={e => set(e.target.checked)} />
-    <span>{children}</span>
-  </label>
-);
 const Num = ({ label, value, set, min, max, step = 1 }: { label: string; value: number; set: (v: number) => void; min: number; max: number; step?: number }) => (
   <Field label={label}>{id => <input id={id} type="number" min={min} max={max} step={step} className={inputCls} value={value}
     onChange={e => set(Math.min(max, Math.max(min, Math.round(+e.target.value) || 0)))} />}</Field>
 );
 
-/** The rules of the game: on the start screen and in the panel's «Ережелер» tab. */
-export function RulesTab({ setup, update }: { setup: Setup; update: Update }) {
+/** One rule as a card: icon, name, what it does, an on/off switch, and its settings while it is on. */
+function RuleCard({ icon: Icon, title, text, on, set, locked, children }: {
+  icon: React.ComponentType<{ size?: number; 'aria-hidden'?: boolean }>; title: string; text: string; on: boolean; set: (v: boolean) => void; locked?: string; children?: React.ReactNode;
+}) {
+  const live = on && !locked;
+  return (
+    <div className={`rounded-xl border-2 p-3 space-y-3 transition-colors ${live ? 'border-accent bg-accent-soft' : 'border-border bg-surface'}`}>
+      <div className="flex items-start gap-3">
+        <span className={`grid place-items-center h-11 w-11 shrink-0 rounded-lg ${live ? 'bg-accent text-on-accent' : 'bg-surface-2 text-text-muted'}`}><Icon size={22} aria-hidden={true} /></span>
+        <div className="flex-1 min-w-0">
+          <div className="font-bold">{title}</div>
+          <p className="text-sm text-text-secondary">{text}</p>
+        </div>
+        <button type="button" role="switch" aria-checked={live} aria-label={title} disabled={!!locked} onClick={() => set(!on)}
+          className={`relative h-7 w-12 shrink-0 rounded-full cursor-pointer disabled:cursor-not-allowed transition-colors ${live ? 'bg-success' : 'bg-border'}`}>
+          <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${live ? 'left-6' : 'left-1'}`} />
+        </button>
+      </div>
+      <div className={`flex items-center gap-1.5 text-xs font-bold ${live ? 'text-success' : 'text-text-muted'}`}>
+        {live ? <Check size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />}{live ? 'Ереже қосулы' : locked || 'Ереже өшірулі'}
+      </div>
+      {live && children}
+    </div>
+  );
+}
+
+/**
+ * The rules of the game as cards: on the start screen (wide, with `missingOpts`) and in the panel's «Ережелер» tab.
+ * `missingOpts`: questions of this game without test options; the options rule cannot be on while there are any.
+ */
+export function RulesTab({ setup, update, wide, missingOpts = 0 }: { setup: Setup; update: Update; wide?: boolean; missingOpts?: number }) {
   const r = setup.rules;
   const set = (patch: Partial<typeof r>) => update(p => ({ ...p, rules: { ...p.rules, ...patch } }));
   const opt = cellValues(200, r, { options: true });
   return (
-    <div className="space-y-5">
-      <section className="space-y-2">
-        <h3 className="font-semibold">Қате жауап</h3>
-        <Num label="Қате жауап үшін алынатын ұпай, %" value={r.penaltyPct} set={v => set({ penaltyPct: v })} min={0} max={100} step={5} />
-        <p className="text-sm text-text-secondary">Мысалы: 200 ұпайлық ұяшықта қате жауап −{penalty(200, r)} ұпай. 0% болса, ұпай алынбайды.</p>
-        <Check on={r.allowNegative} set={v => set({ allowNegative: v })}>Ұпай нөлден төмен түсе алады</Check>
-      </section>
-      <section className="space-y-2">
-        <Check on={r.options} set={v => set({ options: v })}><b>Нұсқаларды көру.</b> Команда жауап нұсқаларын сұрай алады (сұрақта нұсқалар жазылған болса).</Check>
-        {r.options && <div className="grid grid-cols-2 gap-2 pl-8">
-          <Num label="Дұрыс таңдаса, %" value={r.optionsPct} set={v => set({ optionsPct: v })} min={0} max={100} step={5} />
-          <Num label="Қате таңдаса, −%" value={r.optionsPenaltyPct} set={v => set({ optionsPenaltyPct: v })} min={0} max={200} step={5} />
-          <p className="col-span-2 text-sm text-text-secondary">200 ұпайлық ұяшық: дұрыс +{opt.plus}, қате −{opt.minus}.</p>
-        </div>}
-      </section>
-      <section className="space-y-2">
-        <Check on={r.double} set={v => set({ double: v })}><b>DOUBLE.</b> Дұрыс жауапқа екі есе ұпай. Ұяшықты құрастырғышта белгілейсіз.</Check>
-        {r.double && <div className="pl-8"><Num label="Қосымша жасырын DOUBLE (кездейсоқ), саны" value={r.randomDoubles} set={v => set({ randomDoubles: v })} min={0} max={3} /></div>}
-      </section>
-      <Check on={r.risk} set={v => set({ risk: v })}><b>RISK (бәрі немесе ештеңе).</b> Команда өз ұпайын тігеді: дұрыс болса қосылады, қате болса алынады.</Check>
-      <Num label="Жауап беру уақыты, секунд (0 — таймерсіз)" value={r.timerSec} set={v => set({ timerSec: v })} min={0} max={300} step={5} />
+    <div className="space-y-3">
+      <div className={`grid gap-3 ${wide ? 'md:grid-cols-2 xl:grid-cols-3' : ''}`}>
+        <RuleCard icon={CircleMinus} title="Қате жауапқа айыппұл" text="Қате жауап берген команда ұяшық ұпайының бір бөлігін жоғалтады."
+          on={r.penaltyPct > 0} set={v => set({ penaltyPct: v ? 50 : 0 })}>
+          <Num label="Алынатын үлес, %" value={r.penaltyPct} set={v => set({ penaltyPct: v })} min={5} max={100} step={5} />
+          <p className="text-sm text-text-secondary">200 ұяшық: қате жауап −{penalty(200, r)}.</p>
+        </RuleCard>
+        <RuleCard icon={ListChecks} title="Тест нұсқаларын көру" text="Команда A–D нұсқаларын сұрай алады: дұрыс таңдаса ұпайдың бір бөлігін алады, қате таңдаса айыппұл."
+          on={r.options} set={v => set({ options: v })} locked={missingOpts ? `${missingOpts} сұрақта тест нұсқалары жоқ, ойынды өңдеп толтырыңыз` : undefined}>
+          <div className="grid grid-cols-2 gap-2">
+            <Num label="Дұрыс болса, +%" value={r.optionsPct} set={v => set({ optionsPct: v })} min={0} max={100} step={5} />
+            <Num label="Қате болса, −%" value={r.optionsPenaltyPct} set={v => set({ optionsPenaltyPct: v })} min={0} max={200} step={5} />
+          </div>
+          <p className="text-sm text-text-secondary">200 ұяшық: дұрыс +{opt.plus}, қате −{opt.minus}.</p>
+        </RuleCard>
+        <RuleCard icon={Gem} title="DOUBLE ×2" text="Белгіленген ұяшықта дұрыс жауапқа екі есе ұпай." on={r.double} set={v => set({ double: v })}>
+          <Num label="Қосымша жасырын DOUBLE (кездейсоқ)" value={r.randomDoubles} set={v => set({ randomDoubles: v })} min={0} max={3} />
+        </RuleCard>
+        <RuleCard icon={Dices} title="RISK: бәрі немесе ештеңе" text="Команда өз ұпайын тігеді: дұрыс болса қосылады, қате болса алынады." on={r.risk} set={v => set({ risk: v })} />
+        <RuleCard icon={TimerIcon} title="Жауап уақыты" text="Сұрақ ашылғанда таймер санайды." on={r.timerSec > 0} set={v => set({ timerSec: v ? 30 : 0 })}>
+          <Num label="Секунд" value={r.timerSec} set={v => set({ timerSec: v })} min={5} max={300} step={5} />
+        </RuleCard>
+        <RuleCard icon={Megaphone} title="Тәртіп айыппұлы" text="Шулаған, тыныштық сақтамаған командадан жүргізуші өзі қалаған ұпайды алып тастай алады."
+          on={r.discipline} set={v => set({ discipline: v })}>
+          <Num label="Әдепкі айыппұл, ұпай" value={r.fineStep} set={v => set({ fineStep: v })} min={10} max={1000} step={10} />
+          <p className="text-sm text-text-secondary">Ойында әр команданың жанында <Megaphone size={14} aria-hidden="true" className="inline" /> батырмасы шығады.</p>
+        </RuleCard>
+        <RuleCard icon={TrendingDown} title="Минусқа түсу" text="Команданың ұпайы нөлден төмен түсе алады." on={r.allowNegative} set={v => set({ allowNegative: v })} />
+      </div>
       <Field label="Қосымша ереже (тақтада көрінеді)">{id => <textarea id={id} rows={2} maxLength={200} className={inputCls + ' py-2'} value={r.note} onChange={e => set({ note: e.target.value })} placeholder="Мысалы: жауапты команда капитаны айтады" />}</Field>
     </div>
   );
@@ -163,6 +194,7 @@ export const rulesLine = (r: Run['rules']) => [
   r.double && `DOUBLE ×2${r.randomDoubles ? ` (+${r.randomDoubles} жасырын)` : ''}`,
   r.risk && 'RISK',
   r.timerSec > 0 && `${r.timerSec} с`,
+  r.discipline && 'тәртіп айыппұлы',
 ].filter(Boolean).join(' · ');
 
 function History({ ctx }: { ctx: Ctx }) {

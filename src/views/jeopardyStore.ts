@@ -12,6 +12,8 @@ export interface Rules {
   penaltyPct: number; allowNegative: boolean; note: string;
   options: boolean; optionsPct: number; optionsPenaltyPct: number;
   double: boolean; randomDoubles: number; risk: boolean; timerSec: number;
+  /** The host may take points from a noisy team; fineStep is the default fine. */
+  discipline: boolean; fineStep: number;
 }
 /** Who plays and by which rules. Lives in this browser (per teacher), like the theme. */
 export interface Setup { roster: string[]; teams: Team[]; rules: Rules }
@@ -22,7 +24,7 @@ export interface Ctx { me: Me; staff: boolean }
 export const MAX_TEAMS = 8, MAX_ROSTER = 60, MAX_RUNS = 50;
 export const DEFAULT_RULES: Rules = {
   penaltyPct: 100, allowNegative: true, note: '',
-  options: true, optionsPct: 50, optionsPenaltyPct: 100, double: true, randomDoubles: 0, risk: true, timerSec: 0,
+  options: true, optionsPct: 50, optionsPenaltyPct: 100, double: true, randomDoubles: 0, risk: true, timerSec: 0, discipline: true, fineStep: 50,
 };
 export const newTeam = (i: number, members: string[] = []): Team => ({ name: `Команда ${i}`, members, score: 0 });
 /** Points lost for a wrong answer under the rules. */
@@ -78,6 +80,8 @@ export const cleanRules = (v: any): Rules => ({
   randomDoubles: num(v?.randomDoubles, 0, 3, D.randomDoubles),
   risk: bool(v?.risk, D.risk),
   timerSec: num(v?.timerSec, 0, 300, D.timerSec),
+  discipline: bool(v?.discipline, D.discipline),
+  fineStep: num(v?.fineStep, 10, 1000, D.fineStep),
 });
 
 const setupKey = (me: Me) => 'cf_jeopardy_setup_' + me.id;
