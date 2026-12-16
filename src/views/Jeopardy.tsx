@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, Image as ImageIcon, Link2, ListChecks, Megaphone, X, Maximize, Minimize, Music, Play as PlayIcon, Save, Settings2, SlidersHorizontal, Target, Unlink, Upload, Video } from 'lucide-react';
+import { ArrowLeft, Check, CircleMinus, Dices, Gem, Image as ImageIcon, Link2, ListChecks, Megaphone, Timer as TimerIcon, TrendingDown, X, Maximize, Minimize, Music, Play as PlayIcon, Save, Settings2, SlidersHorizontal, Target, Unlink, Upload, Video } from 'lucide-react';
 import { sb, DEMO } from '../config';
 import { Button, Card, EmptyState, ErrorBox, Field, Skeleton, inputCls, useLoad } from '../ui';
 import { JeopardyPanel, RulesTab } from './JeopardyPanel';
 import { Confetti, JeopardyLogo, MediaView, SBtn, Timer } from './JeopardyStage';
+import { MediaPanel, useMediaStatus } from './JeopardyMedia';
 import { uploadAudio, uploadSlideImage } from '../lessons/media';
 import { MAX_CATS, MAX_OPTS, MAX_TEAMS, ROWS, addRun, applyScore, cellValues, cleanQ, isUrl, maxWager, newTeam, points, useSetup } from './jeopardyStore';
 import type { Cat, Ctx, Game, Me, Media, MediaT, Q, Setup } from './jeopardyStore';
@@ -227,7 +228,17 @@ interface Open {
 const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const MEDIA_ICON = { image: ImageIcon, audio: Music, video: Video };
 
-function Play({ game, onExit, ctx, state }: { game: Game; onExit: () => void; ctx: Ctx; state: SetupState }) {
+function Play({ game: initial, onExit, ctx, state, onSaveGame, schoolId }: { game: Game; onExit: () => void; ctx: Ctx; state: SetupState; onSaveGame?: (g: Game) => Promise<void>; schoolId?: string }) {
+  const [game, setGame] = useState(initial);
+  const media = useMediaStatus(game);
+  const [mediaOpen, setMediaOpen] = useState(false);
+  const [clipDone, setClipDone] = useState(false);
+  const setMedia = onSaveGame && (async (c: number, r: number, m: Media) => {
+    const g = structuredClone(game);
+    g.cats[c].qs[r].media = m;
+    await onSaveGame(g);
+    setGame(g);
+  });
   const [setup, update] = state;
   const { teams, rules } = setup;
   const setTeams = (fn: (t: Setup['teams']) => Setup['teams']) => update(p => ({ ...p, teams: fn(p.teams) }));
@@ -298,6 +309,7 @@ function Play({ game, onExit, ctx, state }: { game: Game; onExit: () => void; ct
     const w = wrap.current?.getBoundingClientRect(), b = el.getBoundingClientRect();
     const ox = w ? `${b.left + b.width / 2 - w.left}px` : '50%', oy = w ? `${b.top + b.height / 2 - w.top}px` : '50%';
     const lead = teams.reduce((bi, t, i) => (t.score > teams[bi].score ? i : bi), 0);
+    setClipDone(false);
     setOpen({ c, r, double, risk, step: double || risk ? 'splash' : 'q', ox, oy, team: lead, wager: 0, opts: false, picked: null, answer: false, scored: {} });
     setFirstBoard(false);
   };
@@ -318,14 +330,22 @@ function Play({ game, onExit, ctx, state }: { game: Game; onExit: () => void; ct
   const canOpts = !!(open && q && optsOn && !open.risk && options.length > 1);
   const vals = open ? cellValues(pts, rules, { double: open.double, options: open.opts }) : { plus: 0, minus: 0 };
   const big = fs ? 'text-5xl' : 'text-2xl sm:text-4xl';
-  const chips = [
-    `Қате: −${rules.penaltyPct}%${rules.allowNegative ? '' : ' (0-ден төмен емес)'}`,
-    optsOn && `Нұсқалар: +${rules.optionsPct}% / −${rules.optionsPenaltyPct}%`,
-    rules.discipline && 'Тәртіп айыппұлы',
-    rules.double && 'DOUBLE ×2',
-    rules.risk && 'RISK',
-    rules.timerSec > 0 && `⏱ ${rules.timerSec} с`,
-  ].filter(Boolean) as string[];
+  const chips = ([
+    rules.penaltyPct > 0 && [CircleMinus, `Қате жауапқа айыппұл: −${rules.penaltyPct}%`],
+    optsOn && [ListChecks, `Тест нұсқалары: дұрыс +${rules.optionsPct}%, қате −${rules.optionsPenaltyPct}%`],
+    rules.double && [Gem, 'DOUBLE ×2'],
+    rules.risk && [Dices, 'RISK: бәрі немесе ештеңе'],
+    rules.timerSec > 0 && [TimerIcon, `Жауап уақыты: ${rules.timerSec} секунд`],
+    rules.discipline && [Megaphone, 'Тәртіп айыппұлы'],
+    rules.allowNegative && [TrendingDown, 'Ұпай минусқа түсе алады'],
+  ].filter(Boolean) as [typeof Gem, string][]);
+
+  const mediaBtn = media.total > 0 && (
+    <SBtn kind={media.missing ? 'bad' : ''} aria-haspopup="dialog" onClick={() => setMediaOpen(true)}
+      aria-label={`Мультимедиа: ${media.ready} / ${media.total} дайын`}>
+      <Music size={16} aria-hidden="true" />Медиа {media.ready}/{media.total}
+    </SBtn>
+  );
 
   const teamBar = (
     <div aria-live="polite" className="flex flex-wrap items-start gap-2">
@@ -402,6 +422,7 @@ function Play({ game, onExit, ctx, state }: { game: Game; onExit: () => void; ct
         </section>
         <div className="flex flex-col items-center gap-2 text-center">
             <SBtn kind="gold" big onClick={start} disabled={total === 0}><PlayIcon size={20} aria-hidden="true" />Ойынды бастау</SBtn>
+            {mediaBtn}
             <p className="text-sm text-[#c9d4ff]">Командалар мен қатысушылар: «Параметрлер» › «Қатысушылар».</p>
         </div>
       </div>
@@ -450,9 +471,9 @@ function Play({ game, onExit, ctx, state }: { game: Game; onExit: () => void; ct
               {open.double && <span className="jp-chip ml-2 !text-[#1a1240] !bg-[#ffd54a]">DOUBLE ×2</span>}
               {open.risk && <span className="jp-chip ml-2 !bg-[#ff6b8b]">RISK · {teams[open.team]?.name}: {open.wager}</span>}
             </h3>
-            {rules.timerSec > 0 && !open.answer && <Timer sec={rules.timerSec} />}
+            {rules.timerSec > 0 && !open.answer && <Timer key={`${open.c}-${open.r}`} sec={rules.timerSec} wait={!!q.media && q.media.t !== 'image' && !clipDone} />}
           </div>
-          {q.media && <MediaView m={q.media} big={fs} />}
+          {q.media && <MediaView key={`${open.c}-${open.r}`} m={q.media} big={fs} onDone={() => setClipDone(true)} />}
           <p className={`jp-q-text ${big}`}>{q.q}</p>
           {open.opts && (
             <ul className="grid gap-2 sm:grid-cols-2" aria-label="Жауап нұсқалары">
@@ -506,12 +527,15 @@ function Play({ game, onExit, ctx, state }: { game: Game; onExit: () => void; ct
     body = (
       <div className="jp-board-in space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          {chips.map(c => <span key={c} className="jp-chip">{c}</span>)}
+          <ul aria-label="Ойын ережелері" className="flex flex-wrap gap-1.5">
+            {chips.map(([Icon, label]) => <li key={label} title={label} aria-label={label} className="jp-chip !p-0 grid place-items-center h-9 w-9"><Icon size={18} aria-hidden="true" /></li>)}
+          </ul>
           {rules.note && <span className="jp-chip">{rules.note}</span>}
           <span className="flex-1" />
           {saved === 'ok' ? <span role="status" className="text-sm font-semibold text-[#86efac]">Нәтиже сақталды.</span>
             : <SBtn onClick={saveRun}><Save size={16} aria-hidden="true" />Нәтижені сақтау</SBtn>}
           {saved && saved !== 'ok' && <span role="alert" className="text-sm text-[#fca5a5]">{saved}</span>}
+          {mediaBtn}
         </div>
         <div className="overflow-x-auto pb-1">
           <div className="grid gap-2 min-w-[36rem]" style={{ gridTemplateColumns: `repeat(${game.cats.length}, minmax(0, 1fr))` }}>
@@ -554,6 +578,7 @@ function Play({ game, onExit, ctx, state }: { game: Game; onExit: () => void; ct
       {phase === 'board' && teamBar}
       <div ref={wrap}>{body}</div>
       {panel && <JeopardyPanel ctx={ctx} setup={setup} update={update} onClose={() => setPanel(false)} />}
+      {mediaOpen && <MediaPanel game={game} st={media.st} schoolId={schoolId} onSet={setMedia} onClose={() => setMediaOpen(false)} />}
     </div>
   );
 }
@@ -607,7 +632,8 @@ export function Jeopardy({ me }: { me: Me }) {
   const save = async (g: Game, play: boolean) => { if (await run(() => saveGame(me, g))) setMode(play ? { kind: 'play', game: g } : { kind: 'list' }); };
   const moveUp = () => run(async () => { for (const g of read(localKey(me))) await saveGame(me, g); write(localKey(me), []); });
   if (mode.kind === 'edit') return <><Editor initial={mode.game} onSave={save} onCancel={() => setMode({ kind: 'list' })} schoolId={DEMO ? undefined : me.school_id} />{err && <p role="alert" className="mt-2 text-sm text-danger">{err}</p>}</>;
-  if (mode.kind === 'play') return <Play game={mode.game} ctx={ctx} state={state} onExit={() => setMode({ kind: 'list' })} />;
+  if (mode.kind === 'play') return <Play game={mode.game} ctx={ctx} state={state} onExit={() => { setMode({ kind: 'list' }); reload(); }}
+    onSaveGame={g => saveGame(me, g)} schoolId={DEMO ? undefined : me.school_id} />;
 
   return (
     <div className="space-y-4">
@@ -668,7 +694,8 @@ export function SharedGame({ payload, me, canSave }: { payload: string; me: Me; 
             ? <p role="status" className="text-sm font-semibold text-success">Ойын «Тапсырмалар › Jeopardy» тізіміне сақталды.</p>
             : <Button variant="secondary" onClick={keep}>Менің ойындарыма сақтау</Button>)}
           {err && <p role="alert" className="text-sm text-danger">{err}</p>}
-          <Play game={state.game} ctx={{ me, staff: canSave }} state={setup} onExit={() => { window.location.hash = canSave ? 'tasks/jeopardy' : ''; }} />
+          <Play game={state.game} ctx={{ me, staff: canSave }} state={setup} onExit={() => { window.location.hash = canSave ? 'tasks/jeopardy' : ''; }}
+            onSaveGame={canSave && saved ? g => saveGame(me, g) : undefined} schoolId={canSave && !DEMO ? me.school_id : undefined} />
         </>
       )}
     </main>
