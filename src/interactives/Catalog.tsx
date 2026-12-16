@@ -5,7 +5,7 @@ interface Item { to: string; title: string; icon: LucideIcon; text: string; fact
 
 // Add a game here and give it a hidden sub-tab (parent: 'interactives') in nav/config.ts.
 const ITEMS: Item[] = [
-  { to: 'tasks/jeopardy', title: 'Jeopardy', icon: Grid3x3, text: 'Тақырыптар мен ұпайлар тақтасы: команда сұрақты өзі таңдайды, дұрыс жауап ұпай қосады, қатесі азайтады.', facts: ['6 тақырыпқа дейін', '100–500 ұпай', 'Сілтемемен бөлісу'] },
+  { to: 'tasks/jeopardy', title: 'Jeopardy', icon: Grid3x3, text: 'Тақырыптар мен ұпайлар тақтасы: команда сұрақты өзі таңдайды. Ережелерді алдын ала таңдайсыз: нұсқалар, DOUBLE, RISK, таймер. Сұрақта ән, видео немесе сурет болады.', facts: ['6 тақырыпқа дейін', 'DOUBLE · RISK', 'Ән, видео, сурет', 'Сілтемемен бөлісу'] },
   { to: 'tasks/brainrain', title: 'Brain Rain', icon: CloudRain, text: 'Интеллектуалды командалық ойын: 6 раунд, таймер, жауап бланктері, әр раунд өз ережесімен есептеледі, соңында рейтинг пен ранг.', facts: ['6 раунд · 25 сұрақ', '10 командаға дейін', 'Үлгі ойын дайын'] },
 ];
 
