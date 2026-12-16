@@ -72,5 +72,17 @@ export async function uploadSlideImage(file: File, schoolId: string): Promise<st
   return sb.storage.from('cf-media').getPublicUrl(path).data.publicUrl;
 }
 
+const AUDIO = ['audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/aac', 'audio/ogg', 'audio/wav', 'audio/x-wav', 'audio/webm'];
+/** Uploads a song clip (Jeopardy «Әнді тап») to the cf-audio bucket (supabase/105_jeopardy_audio.sql), school folder, ≤ 10 MB. */
+export async function uploadAudio(file: File, schoolId: string): Promise<string> {
+  if (!AUDIO.includes(file.type)) throw new Error('Тек MP3, M4A, OGG, WAV немесе WebM аудио болады');
+  if (file.size > 10 * 1024 * 1024) throw new Error('Аудио тым ауыр (10 МБ-тан асады). Қысқа үзінді қиып жүктеңіз');
+  const ext = (file.name.split('.').pop() || 'mp3').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'mp3';
+  const path = `${schoolId}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await sb.storage.from('cf-audio').upload(path, file, { contentType: file.type, cacheControl: '31536000' });
+  if (error) throw new Error(/bucket not found/i.test(error.message) ? 'Аудио қоймасы әлі қосылмаған (105_jeopardy_audio.sql)' : error.message);
+  return sb.storage.from('cf-audio').getPublicUrl(path).data.publicUrl;
+}
+
 /** Slide kinds that draw `img` (keep in step with renderSlide). */
 export const IMG_TYPES = ['title', 'content', 'quiz', 'task', 'code'];

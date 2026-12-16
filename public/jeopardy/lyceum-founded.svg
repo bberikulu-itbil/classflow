@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Лицей ғимараты және күнтізбе"><title>Лицей ғимараты және күнтізбе</title><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2fb8"/><stop offset="1" stop-color="#060d4a"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".35" r=".6"><stop offset="0" stop-color="#4a6bff" stop-opacity=".55"/><stop offset="1" stop-color="#4a6bff" stop-opacity="0"/></radialGradient></defs>
+<rect width="800" height="500" fill="url(#bg)"/><rect width="800" height="500" fill="url(#glow)"/>
+<rect x="140" y="200" width="380" height="210" rx="6" fill="#c9d4ff"/><polygon points="120,205 330,110 540,205" fill="#ffffff"/>
+<rect x="300" y="300" width="60" height="110" fill="#0b1677"/><rect x="170" y="235" width="44" height="40" rx="4" fill="#3557ff"/><rect x="170" y="320" width="44" height="40" rx="4" fill="#3557ff"/><rect x="230" y="235" width="44" height="40" rx="4" fill="#3557ff"/><rect x="230" y="320" width="44" height="40" rx="4" fill="#3557ff"/><rect x="400" y="235" width="44" height="40" rx="4" fill="#3557ff"/><rect x="400" y="320" width="44" height="40" rx="4" fill="#3557ff"/><rect x="460" y="235" width="44" height="40" rx="4" fill="#3557ff"/><rect x="460" y="320" width="44" height="40" rx="4" fill="#3557ff"/>
+<rect x="327" y="60" width="4" height="60" fill="#ffffff"/><rect x="331" y="60" width="50" height="30" fill="#ffd54a"/>
+<g transform="translate(570 150)"><rect width="170" height="200" rx="14" fill="#ffffff"/><rect width="170" height="56" rx="14" fill="#e5484d"/><rect y="40" width="170" height="16" fill="#e5484d"/>
+<circle cx="45" cy="0" r="9" fill="#0b1677"/><circle cx="125" cy="0" r="9" fill="#0b1677"/><text x="85" y="150" font-family="Arial,sans-serif" font-size="64" font-weight="900" text-anchor="middle" fill="#0b1677">19??</text></g>
+<rect x="0" y="410" width="800" height="90" fill="#0b1677"/></svg>

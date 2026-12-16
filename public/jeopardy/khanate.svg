@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Дала, екі салт атты және ту"><title>Дала, екі салт атты және ту</title><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2fb8"/><stop offset="1" stop-color="#060d4a"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".35" r=".6"><stop offset="0" stop-color="#4a6bff" stop-opacity=".55"/><stop offset="1" stop-color="#4a6bff" stop-opacity="0"/></radialGradient></defs>
+<rect width="800" height="500" fill="url(#bg)"/><rect width="800" height="500" fill="url(#glow)"/>
+<circle cx="400" cy="300" r="150" fill="#ffd54a" opacity=".9"/>
+<path d="M0 380 Q200 340 400 360 T800 350 V500 H0z" fill="#0b1677"/>
+<g fill="#0b1677">
+<path d="M250 380 l20 -60 q-10 -30 30 -40 l70 0 q30 -20 40 10 l-10 10 l-20 -5 l-5 25 l20 70 h-14 l-22 -55 l-50 0 l-20 55z"/><circle cx="320" cy="240" r="16"/><rect x="310" y="252" width="22" height="40" rx="6"/>
+<rect x="340" y="140" width="6" height="140"/><path d="M346 140 h70 l-14 22 l14 22 h-70z" fill="#00a3d9"/>
+<path d="M470 380 l20 -60 q-10 -30 30 -40 l70 0 q30 -20 40 10 l-10 10 l-20 -5 l-5 25 l20 70 h-14 l-22 -55 l-50 0 l-20 55z"/><circle cx="540" cy="240" r="16"/><rect x="530" y="252" width="22" height="40" rx="6"/></g></svg>

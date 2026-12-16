@@ -4,7 +4,7 @@ import { sb, DEMO } from '../config';
 import { Button, Card, EmptyState, ErrorBox, Field, Skeleton, inputCls, useLoad } from '../ui';
 import { JeopardyPanel, RulesTab } from './JeopardyPanel';
 import { Confetti, JeopardyLogo, MediaView, SBtn, Timer } from './JeopardyStage';
-import { uploadSlideImage } from '../lessons/media';
+import { uploadAudio, uploadSlideImage } from '../lessons/media';
 import { MAX_CATS, MAX_OPTS, MAX_TEAMS, ROWS, addRun, applyScore, cellValues, cleanQ, isUrl, maxWager, newTeam, points, useSetup } from './jeopardyStore';
 import type { Cat, Ctx, Game, Me, Media, MediaT, Q, Setup } from './jeopardyStore';
 const newCat = (): Cat => ({ name: '', qs: Array.from({ length: ROWS }, () => ({ q: '', a: '' })) });
@@ -94,7 +94,7 @@ const problem = (g: Game) =>
 const MEDIA: [MediaT | '', string][] = [['', 'Жоқ'], ['image', 'Сурет (көмекші)'], ['audio', 'Аудио: әнді тап'], ['video', 'Видео: фильмді тап']];
 const MEDIA_HINT: Record<MediaT, string> = {
   image: 'Сурет сілтемесі (https://…) немесе файлды жүктеңіз.',
-  audio: 'YouTube сілтемесі немесе .mp3 файл сілтемесі. Тек дыбыс естіледі, сурет жасырылады. 5–10 секундтық үзінді үшін басы мен соңын жазыңыз.',
+  audio: 'YouTube сілтемесі, .mp3 сілтемесі немесе өз файлыңыз. Тек дыбыс естіледі, сурет жасырылады. 5–10 секундтық үзінді үшін басы мен соңын жазыңыз.',
   video: 'YouTube сілтемесі немесе .mp4 файл сілтемесі. Қысқа үзінді үшін басы мен соңын жазыңыз.',
 };
 const extras = (q: Q) => (q.kind ? 1 : 0) + (q.media ? 1 : 0);
@@ -111,7 +111,7 @@ function QRow({ q, label, pts, set, schoolId }: { q: Q; label: string; pts: numb
   const upload = async (f?: File) => {
     if (!f || !schoolId) return;
     setBusy(true); setUpErr('');
-    try { const url = await uploadSlideImage(f, schoolId); setM({ url }); } catch (e) { setUpErr((e as Error).message || 'Қате'); }
+    try { const url = await (m?.t === 'audio' ? uploadAudio : uploadSlideImage)(f, schoolId); setM({ url }); } catch (e) { setUpErr((e as Error).message || 'Қате'); }
     setBusy(false);
   };
   return (
@@ -144,11 +144,13 @@ function QRow({ q, label, pts, set, schoolId }: { q: Q; label: string; pts: numb
               </select>)}</Field>
             {m && <>
               <input className={inputCls} aria-label={`${label}: медиа сілтемесі`} placeholder="https://…" value={m.url} onChange={e => setM({ url: e.target.value })} />
-              {m.t === 'image' && schoolId && (
+              {m.t !== 'video' && schoolId && (
                 <label className="inline-flex items-center gap-2 min-h-[44px] px-3 rounded-lg border border-border cursor-pointer text-sm font-semibold hover:bg-surface">
-                  <Upload size={16} aria-hidden="true" />{busy ? 'Жүктелуде…' : 'Суретті жүктеу'}
-                  <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" disabled={busy} onChange={e => upload(e.target.files?.[0])} />
+                  <Upload size={16} aria-hidden="true" />{busy ? 'Жүктелуде…' : m.t === 'audio' ? 'Аудио файлды жүктеу (MP3, ≤10 МБ)' : 'Суретті жүктеу'}
+                  <input type="file" accept={m.t === 'audio' ? 'audio/*' : 'image/png,image/jpeg,image/webp,image/gif'} className="sr-only" disabled={busy}
+                    onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} />
                 </label>)}
+              {m.t === 'image' && <input className={inputCls} aria-label={`${label}: сурет авторы / лицензиясы`} placeholder="Автор, лицензия (міндетті емес)" value={m.credit || ''} onChange={e => setM({ credit: e.target.value })} />}
               {m.t !== 'image' && (
                 <div className="grid grid-cols-2 gap-2">
                   <Field label="Басы, с">{id => <input id={id} type="number" min={0} className={inputCls} value={m.from ?? ''} onChange={e => setM({ from: sec(e.target.value) })} />}</Field>

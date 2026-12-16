@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Түлек қалпағы және оқушылар"><title>Түлек қалпағы және оқушылар</title><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2fb8"/><stop offset="1" stop-color="#060d4a"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".35" r=".6"><stop offset="0" stop-color="#4a6bff" stop-opacity=".55"/><stop offset="1" stop-color="#4a6bff" stop-opacity="0"/></radialGradient></defs>
+<rect width="800" height="500" fill="url(#bg)"/><rect width="800" height="500" fill="url(#glow)"/>
+<rect x="0" y="400" width="800" height="100" fill="#0b1677"/>
+<g transform="translate(400 250)"><polygon points="-230,0 0,-95 230,0 0,95" fill="#0b1677" stroke="#ffd54a" stroke-width="6"/>
+<path d="M-130 40 v90 q130 70 260 0 v-90 l-130 55z" fill="#3557ff"/><line x1="200" y1="10" x2="200" y2="140" stroke="#ffd54a" stroke-width="8"/><circle cx="200" cy="150" r="16" fill="#ffd54a"/></g>
+<circle cx="120" cy="380" r="22" fill="#c9d4ff"/><rect x="94" y="405" width="52" height="60" rx="18" fill="#c9d4ff"/><circle cx="190" cy="380" r="22" fill="#c9d4ff"/><rect x="164" y="405" width="52" height="60" rx="18" fill="#c9d4ff"/><circle cx="610" cy="380" r="22" fill="#c9d4ff"/><rect x="584" y="405" width="52" height="60" rx="18" fill="#c9d4ff"/><circle cx="680" cy="380" r="22" fill="#c9d4ff"/><rect x="654" y="405" width="52" height="60" rx="18" fill="#c9d4ff"/></svg>

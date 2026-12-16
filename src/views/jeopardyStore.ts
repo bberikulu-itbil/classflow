@@ -137,7 +137,7 @@ export async function removeRun({ me, staff }: Ctx, id: string) {
 // ---- the game itself ----
 export type MediaT = 'image' | 'audio' | 'video';
 /** A picture, a song (5–10 s clip) or a film clip: a YouTube link or a direct file link; from/to are seconds. */
-export interface Media { t: MediaT; url: string; from?: number; to?: number }
+export interface Media { t: MediaT; url: string; from?: number; to?: number; credit?: string }
 /** `opts` are the wrong options (the right one is `a`); `kind` marks a DOUBLE or RISK cell. */
 export interface Q { q: string; a: string; opts?: string[]; kind?: 'double' | 'risk'; media?: Media }
 export interface Cat { name: string; qs: Q[] }
@@ -145,7 +145,8 @@ export interface Game { id: string; title: string; cats: Cat[] }
 export const ROWS = 5, MAX_CATS = 6, MAX_OPTS = 3;
 export const points = (row: number) => (row + 1) * 100;
 
-export const isUrl = (s: string) => /^https?:\/\/\S+$/i.test(s.trim());
+/** A web link, or a path to a file this site serves itself (e.g. /jeopardy/otrar.svg). */
+export const isUrl = (s: string) => /^(https?:\/\/\S+|\/[\w\-./%]+)$/i.test(s.trim());
 /** Keeps only what a question may hold; used on save and on everything decoded from a link. */
 export function cleanQ(x: any): Q {
   const q: Q = { q: typeof x?.q === 'string' ? x.q : '', a: typeof x?.a === 'string' ? x.a : '' };
@@ -155,6 +156,7 @@ export function cleanQ(x: any): Q {
   const m = x?.media;
   if (m && ['image', 'audio', 'video'].includes(m.t) && typeof m.url === 'string' && isUrl(m.url)) {
     q.media = { t: m.t, url: m.url.trim() };
+    if (typeof m.credit === 'string' && m.credit.trim()) q.media.credit = m.credit.trim().slice(0, 160);
     const sec = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : undefined);
     if (m.t !== 'image') { const f = sec(m.from), t = sec(m.to); if (f) q.media.from = f; if (t && t > (f || 0)) q.media.to = t; }
   }
