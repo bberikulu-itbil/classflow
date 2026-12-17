@@ -8,10 +8,12 @@ import { byName } from '../views/session';
 
 // The teacher's side of an exam (071): open it for a class for some minutes, close it early, see the results.
 type Exam = { id: string; class_id: string | null; opens_at: string; closes_at: string | null; hide_score?: boolean; shuffle?: boolean };
-type Det = { i: number; ok: boolean; pts: number; max: number; v?: string };
+type Det = { i: number; ok: boolean; pts: number; max: number; v?: string; parts?: number[] };
 type Res = { exam_id: string; student_id: string; points: number; max_points: number; submitted_at: string; answers?: Record<string, string>; detail?: Det[]; profiles?: { full_name: string } | null };
 type Focus = { exam_id: string; student_id: string; kind: string; ms: number | null; at: string };
 const KIND: Record<string, string> = { hidden: 'басқа бетке өтті', blur: 'басқа терезеге өтті', fullscreen_exit: 'толық экраннан шықты', paste: 'мәтін қойды' };
+import { parseAnswer, type PartView } from '../exam/parts';
+import { cellsOf } from '../sheet/engine';
 const secs = (ms: number) => (ms >= 60000 ? `${Math.floor(ms / 60000)} мин ${Math.round((ms % 60000) / 1000)} с` : `${Math.round(ms / 1000)} с`);
 const clock = (iso: string) => new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
@@ -24,6 +26,17 @@ function paper(slides: any[], r: Res) {
       return { d, title: s.title, prompt: q?.prompt ?? '', mine: opt(a), right: q ? opt(String(q.answer)) : '?' };
     }
     const x = vi >= 0 ? s.xvariants?.[vi] : null, t = vi >= 0 ? s.xtext?.[vi] : null;
+    if (s.templateId === 'parts' && t) { // each part: the student's work, what it gave, the key
+      const ans = parseAnswer(a), w = ans?.w || { p: [] };
+      const parts = (t.parts || []).map((p: PartView, k: number) => {
+        const work = p.kind === 'choice' ? (w.p[k] !== undefined && w.p[k] !== '' ? `${String.fromCharCode(65 + +w.p[k])}. ${p.options?.[+w.p[k]] ?? ''}` : '')
+          : p.kind === 'check' && t.ws === 'sheet' ? cellsOf(p.cell || '').map(id => `${id}: ${w.cells?.[id] ?? ''}`).join('  ')
+          : p.kind === 'check' && t.ws === 'py' ? '' : w.p[k] ?? '';
+        const key = x?.parts?.[k]?.accept?.[0] ?? '';
+        return { text: p.text, work, got: ans?.a?.[k] ?? '', key: p.kind === 'choice' ? `${String.fromCharCode(65 + +key)}. ${p.options?.[+key] ?? ''}` : key, pts: d.parts?.[k] ?? 0, max: x?.parts?.[k]?.pts ?? p.points, check: p.kind === 'check' };
+      });
+      return { d, title: s.title, prompt: t.prompt ?? '', mine: '', right: '', parts, code: t.ws === 'py' ? w.code || '' : '' };
+    }
     return { d, title: s.title, prompt: t?.prompt ?? '', mine: a, right: x?.accept?.[0] ?? '?' };
   });
 }
@@ -38,7 +51,14 @@ function Paper({ slides, r, scratch }: { slides: any[]; r: Res; scratch: Sc[] })
       <li key={p.d.i} className={`rounded-lg border-l-4 bg-surface p-2 ${p.d.ok ? 'border-success' : p.d.pts > 0 ? 'border-warning' : 'border-danger'}`}>
         <div className="flex flex-wrap items-baseline gap-2"><b>{p.title}</b>{p.d.v && <span className="rounded bg-accent-soft px-1.5 text-xs font-bold text-on-accent-soft">нұсқа {p.d.v}</span>}<span className="ml-auto font-bold tabular-nums">{p.d.pts} / {p.d.max}</span></div>
         {p.prompt && <p className="text-xs text-text-secondary">{p.prompt}</p>}
-        <p className="mt-0.5 font-mono text-sm">Жауабы: <b className={p.d.ok ? 'text-success' : 'text-danger'}>{p.mine || '— жоқ'}</b>{!p.d.ok && <> · дұрысы: <b>{p.right}</b></>}</p>
+        {'parts' in p && p.parts ? <>
+          {p.code && <pre className="mt-1 max-h-60 overflow-auto rounded bg-surface-2 p-2 font-mono text-xs">{p.code}</pre>}
+          <ol className="mt-1 space-y-1 text-sm">{p.parts.map((q: any, k: number) => (
+            <li key={k} className={q.pts >= q.max ? 'text-success' : 'text-danger'}><b>{String.fromCharCode(97 + k)})</b> <span className="text-text">{q.text}</span> <b className="tabular-nums">{q.pts}/{q.max}</b>
+              {q.work && <div className="font-mono text-xs text-text">{q.work}</div>}
+              {q.check ? (q.pts < q.max && <div className="font-mono text-xs text-text-secondary">нәтижесі: {q.got || '—'} · керек: {q.key}</div>)
+                : (q.pts < q.max && <div className="text-xs text-text-secondary">дұрысы: {q.key}</div>)}</li>))}</ol>
+        </> : <p className="mt-0.5 font-mono text-sm">Жауабы: <b className={p.d.ok ? 'text-success' : 'text-danger'}>{p.mine || '— жоқ'}</b>{!p.d.ok && <> · дұрысы: <b>{p.right}</b></>}</p>}
       </li>))}</ol>
     {(() => { const sh = scratch.filter(x => x.strokes?.length); return sh.length ? <div className="mt-2">
       <p className="mb-1 text-xs font-bold text-text-secondary">Шимай қағаз: {sh.length} парақ</p>

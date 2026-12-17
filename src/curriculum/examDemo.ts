@@ -1,3 +1,4 @@
+import { parseAnswer, scoreParts } from '../exam/parts';
 // The teacher's demo run of an exam: the same paper a student gets (one variant per task, as cf_exam_get builds it),
 // scored in the browser the way cf_exam_submit scores it. Nothing is sent or saved.
 const LANGS = ['ru', 'en'] as const;
@@ -37,6 +38,9 @@ export function demoScore(slides: any[], pick: number[], answers: Record<string,
     if (s.type === 'quiz') {
       const key = s.qvariants?.length ? s.qvariants[vi].answer : s.answer;
       if (key != null) ok = a === String(key);
+    } else if (s.type === 'task' && s.templateId === 'parts' && s.xvariants?.length) {
+      const r = scoreParts(s.xvariants[vi], parseAnswer(answers[String(i)] ?? '')?.a || []);
+      max += r.max; points += r.got; return;
     } else if (s.type === 'task' && s.xvariants?.length) {
       const acc: string[] = s.xvariants[vi].accept || [];
       ok = acc.some(x => norm(x) === norm(a));

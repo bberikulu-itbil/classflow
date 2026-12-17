@@ -9,7 +9,7 @@ export interface SheetCfg { rows?: number; cols?: number; cells?: Cells; fmt?: R
 /** `nf:pct` etc.: the cell has that number format */
 export type Look = 'rule' | 'hidden' | 'merged' | 'wrap' | 'bold' | 'fill' | `nf:${NF}`;
 /** What the lesson page can ask of the sheet: the value a cell shows (formatted, like on screen) and a text copy of the whole work. */
-export interface SheetApi { get: (cells: string) => string; raw: (cell: string) => string; snapshot: () => string; /** '1' or '0' */ look: (cell: string, kind: Look) => string }
+export interface SheetApi { get: (cells: string) => string; raw: (cell: string) => string; snapshot: () => string; /** '1' or '0' */ look: (cell: string, kind: Look) => string; /** every cell as typed and its format (an exam sends these) */ doc?: () => { cells: Cells; fmt: Record<string, Fmt> } }
 type Pos = [number, number];
 
 const T = {
@@ -121,6 +121,7 @@ export default function MiniSheet({ cfg, storageKey, lang = 'kk', readOnly = fal
     if (!apiRef) return;
     apiRef.current = {
       raw: c => cells[c.trim().toUpperCase()] ?? '',
+      doc: () => ({ cells, fmt }),
       get: list => list.split(',').map(x => (x.trim() ? show(x.trim().toUpperCase()) : '')).join(','),
       look: (c, kind) => {
         const id = c.trim().toUpperCase(), f = fmt[id] || {}, p = parseAddr(id);

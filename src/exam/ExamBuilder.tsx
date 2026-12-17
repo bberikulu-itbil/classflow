@@ -1,17 +1,19 @@
 // The exam builder (БЖБ/ТЖБ): not a slide editor. Tasks on the left; the chosen task on the right with its variants A–D
 // (each student gets one variant per task), the right answer marked in place, and the task as the student will see it.
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, CheckCircle2, CircleAlert, ClipboardCheck, Copy, Eye, ListChecks, Plus, Shuffle, TextCursorInput, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, CircleAlert, ClipboardCheck, Copy, Eye, ListChecks, Plus, Shuffle, TextCursorInput, Trash2, ArrowUp, ArrowDown, Layers } from 'lucide-react';
 import { sb, DEMO } from '../config';
 import { Button, ErrorBox, Skeleton } from '../ui';
 import * as st from '../curriculum/store';
 import { getPrefs } from '../prefs';
 import { Match } from '../curriculum/Match';
-import { KIND, blankTask, blankVar, clash, fromSlides, papers, problems, shuffled, toSlides, total, type Exam, type Kind, type Task, type Var } from './model';
+import { KIND, blankTask, blankVar, clash, fromSlides, papers, partsPoints, partsView, problems, shuffled, toSlides, total, withKeys, type Exam, type Kind, type Task, type Var } from './model';
+import { PartsEditor } from './PartsEditor';
+import PartsTask, { TaskPicture } from './PartsTask';
 import { VariantMaker } from './VariantMaker';
 
 type Me = { id: string; school_id: string };
-const ICON: Record<Kind, typeof ListChecks> = { quiz: ListChecks, short: TextCursorInput, match: Shuffle };
+const ICON: Record<Kind, typeof ListChecks> = { quiz: ListChecks, short: TextCursorInput, match: Shuffle, parts: Layers };
 const inp = 'w-full rounded-lg border border-border-input bg-surface px-3 py-2 text-sm';
 const L = (i: number) => String.fromCharCode(65 + i);
 
@@ -61,7 +63,14 @@ export function ExamBuilder({ id, me }: { id: string; me: Me }) {
     if (DEMO) { setErr('Демо режимде сақталмайды'); return; }
     setBusy(true);
     try {
-      const row = { title: e.title.trim(), subject: 'БЖБ', slides: toSlides(e), plan: { ...plan, exam: { minutes: e.minutes, tasks: e.tasks } } };
+      let ex = e;
+      if (e.tasks.some(x => x.kind === 'parts')) { // keys of sheet / SQL / Python parts come from running the teacher's solutions
+        const { browserEngines } = await import('./engines');
+        const r = await withKeys(e, browserEngines);
+        if (r.bad.length) throw new Error('Дұрыс жауабы есептелмеді (формуланы, сұранысты немесе кодты тексеріңіз): ' + r.bad.join('; '));
+        ex = r.exam; setE(ex);
+      }
+      const row = { title: ex.title.trim(), subject: 'БЖБ', slides: toSlides(ex), plan: { ...plan, exam: { minutes: ex.minutes, tasks: ex.tasks } } };
       if (isNew) {
         const r = await sb.from('cf_lessons').insert({ ...row, owner_id: me.id, school_id: me.school_id }).select('id').single();
         if (r.error) throw new Error(r.error.message);
@@ -130,13 +139,14 @@ export function ExamBuilder({ id, me }: { id: string; me: Me }) {
               <label className="flex flex-col text-xs font-bold text-text-secondary">Түрі
                 <select className={inp + ' mt-1 !w-auto'} value={t.kind} onChange={x => { const k = x.target.value as Kind; if (t.vars.some(y => y.q.trim()) && !window.confirm('Түрі өзгерсе, нұсқалардағы жауаптар тазаланады. Жалғастырасыз ба?')) return; setT({ kind: k, vars: t.vars.map(y => ({ ...blankVar(k), q: y.q })) }); }}>
                   {(Object.keys(KIND) as Kind[]).map(k => <option key={k} value={k}>{KIND[k]}</option>)}</select></label>
-              <label className="flex flex-col text-xs font-bold text-text-secondary">Балл<input type="number" min={1} max={20} className={inp + ' mt-1 !w-20'} value={t.points} onChange={x => setT({ points: +x.target.value })} /></label>
+              {t.kind === 'parts' ? <span className="flex flex-col text-xs font-bold text-text-secondary">Балл<span className="mt-1 flex h-10 items-center px-2 text-base">{partsPoints(t.vars[0])}</span></span>
+              : <label className="flex flex-col text-xs font-bold text-text-secondary">Балл<input type="number" min={1} max={20} className={inp + ' mt-1 !w-20'} value={t.points} onChange={x => setT({ points: +x.target.value })} /></label>}
               <button type="button" aria-label="Тапсырманы жоғары" disabled={!at} onClick={() => moveTask(-1)} className="grid h-10 w-10 place-items-center rounded-lg border border-border disabled:opacity-30"><ArrowUp size={16} /></button>
               <button type="button" aria-label="Тапсырманы төмен" disabled={at === e.tasks.length - 1} onClick={() => moveTask(1)} className="grid h-10 w-10 place-items-center rounded-lg border border-border disabled:opacity-30"><ArrowDown size={16} /></button>
               <button type="button" aria-label="Тапсырманы өшіру" onClick={() => { if (!window.confirm(`${at + 1}-тапсырма өшіріледі.`)) return; set({ tasks: e.tasks.filter((_, i) => i !== at) }); setAt(Math.max(0, at - 1)); setVi(0); }} className="grid h-10 w-10 place-items-center rounded-lg border border-border text-danger"><Trash2 size={16} /></button>
             </div>
 
-            <VariantMaker key={at} task={t} onVars={(vars, gen, append) => { setT({ vars: append ? [...t.vars.filter(x => x.q.trim()), ...vars].slice(0, 26) : vars, ...(gen ? { gen } : {}) }); setVi(0); }} />
+            {t.kind !== 'parts' && <VariantMaker key={at} task={t} onVars={(vars, gen, append) => { setT({ vars: append ? [...t.vars.filter(x => x.q.trim()), ...vars].slice(0, 26) : vars, ...(gen ? { gen } : {}) }); setVi(0); }} />}
 
             <div className="rounded-2xl border border-border bg-surface">
               <div role="tablist" aria-label="Нұсқалар" className="flex flex-wrap items-center gap-1 border-b border-border p-2">
@@ -154,6 +164,8 @@ export function ExamBuilder({ id, me }: { id: string; me: Me }) {
               <div className="space-y-3 p-3 sm:p-4">
                 <label className="block text-xs font-bold text-text-secondary">Сұрақ / есептің шарты<textarea rows={3} className={inp + ' mt-1'} value={v.q} onChange={x => setV({ q: x.target.value })} placeholder="Мысалы: 57 санын екілік жүйеге аудар." /></label>
 
+                {t.kind !== 'quiz' && <label className="block text-xs font-bold text-text-secondary">Сурет<span className="font-normal text-text-muted"> · міндетті емес: суреттің сілтемесі (https://…) немесе сайттағы жолы (exam/…png)</span><input className={inp + ' mt-1'} value={v.img || ''} onChange={x => setV({ img: x.target.value })} /></label>}
+                {t.kind === 'parts' && <PartsEditor v={v} setV={setV} name={`t${at}v${vi}`} />}
                 {t.kind !== 'quiz' && <label className="block text-xs font-bold text-text-secondary">Кесте немесе код<span className="font-normal text-text-muted"> · міндетті емес, оқушыға бірдей енді қаріппен көрсетіледі</span><textarea rows={4} className={inp + ' mt-1 font-mono'} value={v.code || ''} onChange={x => setV({ code: x.target.value })} /></label>}
 
                 {t.kind === 'quiz' && (
@@ -189,10 +201,12 @@ export function ExamBuilder({ id, me }: { id: string; me: Me }) {
             </div>
 
             <div className="rounded-2xl border border-dashed border-violet-300 bg-surface p-3 sm:p-4">
-              <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-violet-800"><Eye size={14} aria-hidden="true" />Оқушы көзімен · {at + 1}-тапсырма, {L(vi)} нұсқа · {t.points} балл</p>
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-violet-800"><Eye size={14} aria-hidden="true" />Оқушы көзімен · {at + 1}-тапсырма, {L(vi)} нұсқа · {t.kind === 'parts' ? partsPoints(v) : t.points} балл</p>
               <p className="mb-2 whitespace-pre-wrap font-semibold">{v.q || <span className="text-text-muted">Сұрақ осында шығады</span>}</p>
               {t.kind === 'quiz' && <div className="grid gap-1.5">{v.options.filter(o => o.trim()).map((o, j) => <span key={j} className="flex min-h-[40px] items-center rounded-lg border border-border px-3 text-sm">{L(j)}. {o}</span>)}</div>}
               {v.widget && <p className="mb-2 rounded-lg bg-surface-2 p-2 text-xs text-text-secondary">Бұл нұсқада сурет-схема бар (кодпен жасалған): оқушыға көрсетіледі, мұнда өзгертілмейді.</p>}
+              {t.kind !== 'parts' && v.img && <TaskPicture src={v.img} alt="Тапсырманың суреті" />}
+              {t.kind === 'parts' && <PreviewParts key={`${at}-${vi}`} v={v} />}
               {t.kind === 'short' && <span className="flex min-h-[40px] items-center rounded-lg border border-border px-3 text-sm text-text-muted">Жауабың</span>}
               {t.kind === 'match' && (() => { const p = v.left.map((l, k) => [l.trim(), (v.right[k] || '').trim()]).filter(([a, b]) => a && b);
                 return p.length ? <Match m={{ left: p.map(x => x[0]), right: shuffled(p.map(x => x[1]), vi) }} value="" onChange={() => {}} label="Алдын ала көру" /> : null; })()}
@@ -201,4 +215,11 @@ export function ExamBuilder({ id, me }: { id: string; me: Me }) {
       </div>
     </main>
   );
+}
+
+/** The «parts» task as the student sees it, working: the teacher can try the sheet, a query or the code here (nothing is saved). */
+function PreviewParts({ v }: { v: Var }) {
+  const [val, setVal] = useState(''), [k] = useState(() => `cf_exam_preview_${Math.random().toString(36).slice(2)}`);
+  useEffect(() => () => { try { Object.keys(localStorage).filter(x => x.startsWith(k)).forEach(x => localStorage.removeItem(x)); } catch { /* ignore */ } }, [k]);
+  return <PartsTask v={partsView(v)} value={val} onChange={f => setVal(f)} storageKey={k} lang="kk" />;
 }

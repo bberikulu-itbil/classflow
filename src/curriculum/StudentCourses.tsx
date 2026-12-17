@@ -242,13 +242,21 @@ export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; b
   const left = q.data?.closes_at ? new Date(q.data.closes_at).getTime() - now : null;
   const send = async () => {
     setBusy(true); setErr('');
-    const answers = Object.fromEntries(Object.entries(ans).map(([k, v]) => [k, v]));
+    let answers: Record<string, string>;
+    try { // a «parts» task: its work becomes one token per part here (sheet values, query results, program output)
+      answers = Object.fromEntries(await Promise.all(Object.entries(ans).map(async ([k, v]) => {
+        const it = items.find(y => String(y.i) === k);
+        if (it?.s.templateId !== 'parts') return [k, v];
+        const w = workOf(v), { browserEngines } = await import('../exam/engines');
+        return [k, JSON.stringify({ a: await partTokens(it.s, w, browserEngines), w })];
+      })));
+    } catch (e: any) { setBusy(false); setErr('Жауаптарды тексеру кезінде қате: ' + String(e?.message || e)); return; }
     const r = submit ? await submit(answers).then(data => ({ data, error: null }), (e: Error) => ({ data: null, error: e })) : await sb.rpc('cf_exam_submit', { p_lesson: lesson.id, p_answers: answers });
     setBusy(false);
-    if (r.error) setErr(r.error.message); else { setResult(r.data as { points: number; max: number; hidden?: boolean }); onDone?.(); try { sessionStorage.removeItem(key); } catch { /* ignore */ } }
+    if (r.error) setErr(r.error.message); else { setResult(r.data as { points: number; max: number; hidden?: boolean }); onDone?.(); try { sessionStorage.removeItem(key); Object.keys(localStorage).filter(k => k.startsWith(key + '_')).forEach(k => localStorage.removeItem(k)); } catch { /* ignore */ } }
   };
   if (result) return <div className="space-y-3">{backBtn}<Card className="text-center"><p className="text-sm text-text-secondary">Емтихан тапсырылды</p>{result.hidden ? <p className="mt-1 text-text-secondary">Нәтижені мұғалім кейін көрсетеді.</p> : <p className="text-4xl font-black">{result.points} / {result.max}</p>}</Card></div>;
-  const done = (x: { s: any; i: number }) => (ans[x.i] ?? '').trim() !== '' && !(x.s.match && (ans[x.i] ?? '').includes('-'));
+  const done = (x: { s: any; i: number }) => x.s.templateId === 'parts' ? partsDone(x.s, ans[x.i] ?? '') : (ans[x.i] ?? '').trim() !== '' && !(x.s.match && (ans[x.i] ?? '').includes('-'));
   const answered = items.filter(done).length;
   const review = at >= items.length, x = items[Math.min(at, items.length - 1)];
   const go = (n: number) => { setAt(Math.max(0, Math.min(items.length, n))); window.scrollTo({ top: 0 }); };
@@ -282,6 +290,8 @@ export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; b
         <Card key={x.i} className="space-y-2">
           <p className="text-xs font-bold text-text-muted">{at + 1} / {items.length} · {x.s.title}{x.s.variant ? ` · нұсқа ${x.s.variant}` : ''}</p>
           <p className="whitespace-pre-wrap font-semibold">{x.s.prompt || x.s.q}</p>
+          {x.s.templateId === 'parts' ? <PartsTask v={x.s} value={ans[x.i] ?? ''} onChange={f => setAns(a => ({ ...a, [x.i]: f(a[x.i] ?? '') }))} storageKey={`${key}_${x.i}`} lang={lang} /> : <>
+          {x.s.img && <TaskPicture src={x.s.img} alt="Тапсырманың суреті" />}
           {x.s.code && <pre className="overflow-x-auto rounded-lg border border-border bg-surface-2 p-3 font-mono text-sm">{x.s.code}</pre>}
           {x.s.widget && <Suspense fallback={<Skeleton />}><LabWidget w={x.s.widget} lang={lang} /></Suspense>}
           {x.s.match ? <Match m={x.s.match} value={ans[x.i] ?? ''} onChange={v => setAns(a => ({ ...a, [x.i]: v }))} label={x.s.title} />
@@ -293,6 +303,7 @@ export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; b
                 </label>))}
             </div>
           ) : <input className={inputCls} value={ans[x.i] ?? ''} onChange={e => setAns(a => ({ ...a, [x.i]: e.target.value }))} onKeyDown={e => { if (e.key === 'Enter') go(at + 1); }} placeholder="Жауабың" aria-label={x.s.title} />}
+          </>}
           <div className="flex gap-2 pt-2">
             <button type="button" disabled={at === 0} onClick={() => go(at - 1)} className="min-h-[44px] flex-1 rounded-lg border border-border bg-surface font-semibold disabled:opacity-40 cursor-pointer">← Алдыңғы</button>
             <button type="button" onClick={() => go(at + 1)} className="min-h-[44px] flex-1 rounded-lg bg-violet-600 font-semibold text-white hover:bg-violet-700 cursor-pointer">{at + 1 < items.length ? 'Келесі →' : 'Тексеріп жіберу →'}</button>
@@ -304,4 +315,6 @@ export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; b
 }
 
 import { Match } from './Match';
+import PartsTask, { TaskPicture, workOf } from '../exam/PartsTask';
+import { partsDone, tokens as partTokens } from '../exam/parts';
 export { Match };
