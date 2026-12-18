@@ -7,7 +7,7 @@ import { ClassLogins } from '../journal/ClassLogins';
 import { ClassPhotos } from '../journal/ClassPhotos';
 import { ClassDuties } from '../journal/ClassDuties';
 import type { Me } from '../journal/store';
-import { sb, DEMO } from '../config';
+import { sb, DEMO, LOGIN_VIEWERS } from '../config';
 import { Button, Card, EmptyState, ErrorBox, Skeleton, useLoad } from '../ui';
 import { Tabs } from '../ui/Tabs';
 import { byName } from './session';
@@ -141,8 +141,8 @@ function ClassPage({ me, cls, students, onBack, onProfile, onChanged }: { me?: V
   const attn = rows.filter(needsAttention).length;
   const photos = students.filter(s => s.photo).length;
   const isTeacher = !!me && !!cls.teacher_id && cls.teacher_id === me.id;
-  // the user's rule (11 Dec): stored logins only for this class's class teacher and for admins
-  const canLogins = isTeacher || me?.role === 'admin';
+  // the user's rule (11 Dec): stored logins only for this class's class teacher and for admins; 18 Dec: plus the accounts in LOGIN_VIEWERS, for every class
+  const canLogins = isTeacher || me?.role === 'admin' || (!!me && LOGIN_VIEWERS.includes(me.id));
   const who = isTeacher ? 'Сынып жетекшісі: Сіз' : cls.teacher_id || cls.id === DEMO_CLASS.id ? '' : 'Сынып жетекшісі тағайындалмаған';
   const done = () => { onChanged(); roster.reload(); };
 
