@@ -202,7 +202,7 @@ export function ExamBuilder({ id, me }: { id: string; me: Me }) {
 
             <div className="rounded-2xl border border-dashed border-violet-300 bg-surface p-3 sm:p-4">
               <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-violet-800"><Eye size={14} aria-hidden="true" />Оқушы көзімен · {at + 1}-тапсырма, {L(vi)} нұсқа · {t.kind === 'parts' ? partsPoints(v) : t.points} балл</p>
-              <p className="mb-2 whitespace-pre-wrap font-semibold">{v.q || <span className="text-text-muted">Сұрақ осында шығады</span>}</p>
+              {t.kind !== 'parts' && <p className="mb-2 whitespace-pre-wrap font-semibold">{v.q || <span className="text-text-muted">Сұрақ осында шығады</span>}</p>}
               {t.kind === 'quiz' && <div className="grid gap-1.5">{v.options.filter(o => o.trim()).map((o, j) => <span key={j} className="flex min-h-[40px] items-center rounded-lg border border-border px-3 text-sm">{L(j)}. {o}</span>)}</div>}
               {v.widget && <p className="mb-2 rounded-lg bg-surface-2 p-2 text-xs text-text-secondary">Бұл нұсқада сурет-схема бар (кодпен жасалған): оқушыға көрсетіледі, мұнда өзгертілмейді.</p>}
               {t.kind !== 'parts' && v.img && <TaskPicture src={v.img} alt="Тапсырманың суреті" />}
@@ -221,5 +221,5 @@ export function ExamBuilder({ id, me }: { id: string; me: Me }) {
 function PreviewParts({ v }: { v: Var }) {
   const [val, setVal] = useState(''), [k] = useState(() => `cf_exam_preview_${Math.random().toString(36).slice(2)}`);
   useEffect(() => () => { try { Object.keys(localStorage).filter(x => x.startsWith(k)).forEach(x => localStorage.removeItem(x)); } catch { /* ignore */ } }, [k]);
-  return <PartsTask v={partsView(v)} value={val} onChange={f => setVal(f)} storageKey={k} lang="kk" />;
+  return <PartsTask v={partsView(v)} value={val} onChange={f => setVal(f)} storageKey={k} lang="kk" label="Алдын ала көру" />;
 }

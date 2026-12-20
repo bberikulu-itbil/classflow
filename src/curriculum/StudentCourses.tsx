@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, ClipboardCheck, GraduationCap, Languages, Lock } from 'lucide-react';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, ClipboardCheck, Clock, GraduationCap, Languages, Lock } from 'lucide-react';
 import { sb, DEMO } from '../config';
 import { Card, EmptyState, ErrorBox, Skeleton, inputCls, useLoad } from '../ui';
 import { renderSlide } from '../components/Widgets';
@@ -256,26 +256,39 @@ export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; b
     if (r.error) setErr(r.error.message); else { setResult(r.data as { points: number; max: number; hidden?: boolean }); onDone?.(); try { sessionStorage.removeItem(key); Object.keys(localStorage).filter(k => k.startsWith(key + '_')).forEach(k => localStorage.removeItem(k)); } catch { /* ignore */ } }
   };
   if (result) return <div className="space-y-3">{backBtn}<Card className="text-center"><p className="text-sm text-text-secondary">Емтихан тапсырылды</p>{result.hidden ? <p className="mt-1 text-text-secondary">Нәтижені мұғалім кейін көрсетеді.</p> : <p className="text-4xl font-black">{result.points} / {result.max}</p>}</Card></div>;
-  const done = (x: { s: any; i: number }) => x.s.templateId === 'parts' ? partsDone(x.s, ans[x.i] ?? '') : (ans[x.i] ?? '').trim() !== '' && !(x.s.match && (ans[x.i] ?? '').includes('-'));
+  const parts = (x: { s: any; i: number }) => x.s.templateId === 'parts';
+  const done = (x: { s: any; i: number }) => parts(x) ? partsDone(x.s, ans[x.i] ?? '') : (ans[x.i] ?? '').trim() !== '' && !(x.s.match && (ans[x.i] ?? '').includes('-'));
+  /** The dots of a step: one per part (answered or not); a task without parts is one dot. */
+  const dots = (x: { s: any; i: number }) => parts(x) ? (x.s.parts as any[]).map((_, k) => partAnswered(x.s, workOf(ans[x.i] ?? ''), k)) : [done(x)];
   const answered = items.filter(done).length;
   const review = at >= items.length, x = items[Math.min(at, items.length - 1)];
   const go = (n: number) => { setAt(Math.max(0, Math.min(items.length, n))); window.scrollTo({ top: 0 }); };
+  const nav = { prev: at > 0 ? () => go(at - 1) : undefined, prevLabel: at > 0 ? `${at}. ${shortName(items[at - 1].s.title)}` : 'Алдыңғы',
+    next: () => go(at + 1), nextLabel: at + 1 < items.length ? `${at + 2}. ${shortName(items[at + 1].s.title)}` : 'Тексеріп жіберу' };
+  const label = x ? `${x.s.title || `${at + 1}-тапсырма`}${x.s.variant ? ` · нұсқа ${x.s.variant}` : ''}` : '';
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {backBtn}
-      <div className="sticky top-0 z-10 space-y-2 rounded-xl border border-violet-300 bg-violet-50 p-3">
+      <div className="sticky top-0 z-10 space-y-3 rounded-2xl border border-border bg-surface p-3 shadow-card">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="min-w-0 flex-1 break-words text-lg font-bold">{lesson.title || q.data?.title}</h2>
-          {left !== null && <span className={`rounded-lg px-2 py-1 font-mono text-sm font-bold ${left < 60000 ? 'bg-danger text-white' : 'bg-surface'}`}>{left > 0 ? `${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}` : '0:00'}</span>}
-          <button type="button" onClick={flip} aria-label={`Тіл: ${LANG_LABEL[lang]}`} className="inline-flex min-h-[40px] items-center gap-1 rounded-md border border-border bg-surface px-2 text-sm"><Languages size={15} aria-hidden="true" />{LANG_LABEL[lang]}</button>
+          <h2 className="w-full min-w-0 break-words text-lg font-bold sm:w-auto sm:flex-1">{lesson.title || q.data?.title}</h2>
+          <span className="flex-1 sm:hidden" />
+          {left !== null && <span className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-sm font-semibold ${left < 60000 ? 'bg-danger text-on-danger' : 'bg-accent-soft text-on-accent-soft'}`}><Clock size={15} aria-hidden="true" />Қалды <span className="font-mono">{left > 0 ? `${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}` : '0:00'}</span></span>}
+          <button type="button" onClick={flip} aria-label={`Тіл: ${LANG_LABEL[lang]}`} className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-border bg-surface px-3 text-sm font-semibold"><Languages size={15} aria-hidden="true" />{LANG_LABEL[lang]}</button>
         </div>
         {intro && <p className="w-full rounded-lg bg-accent-soft p-2 text-sm">{(intro.bullets || []).join(' ')}</p>}
-        <nav aria-label="Тапсырмалар" className="flex flex-wrap gap-1.5">
-          {items.map((y, k) => (
-            <button key={y.i} type="button" onClick={() => go(k)} aria-current={k === at ? 'step' : undefined} aria-label={`${k + 1}-тапсырма${done(y) ? ', жауап бар' : ''}`}
-              className={`h-10 w-10 rounded-lg border text-sm font-bold cursor-pointer ${k === at ? 'border-violet-700 bg-violet-600 text-white' : done(y) ? 'border-violet-300 bg-violet-200 text-violet-900' : 'border-border bg-surface text-text-secondary'}`}>{k + 1}</button>))}
+        <nav aria-label="Тапсырмалар" className="flex gap-2 overflow-x-auto">
+          {items.map((y, k) => { const d = dots(y), on = k === at, full = d.every(Boolean), got = d.filter(Boolean).length; return (
+            <button key={y.i} type="button" onClick={() => go(k)} aria-current={on ? 'step' : undefined} aria-label={`${k + 1}-тапсырма, ${shortName(y.s.title)}: ${got} / ${d.length} жауап`}
+              className={`flex min-h-[56px] min-w-[150px] flex-1 items-center gap-2.5 rounded-xl px-3 py-2 text-left cursor-pointer ${on ? 'border-2 border-accent bg-accent-soft' : 'border border-border bg-surface hover:bg-surface-2'}`}>
+              <span aria-hidden="true" className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${on ? 'bg-accent text-on-accent' : full ? 'bg-success-soft text-text' : 'bg-surface-2 text-text-secondary'}`}>{full && !on ? <Check size={15} /> : k + 1}</span>
+              <span className="min-w-0 flex-1 space-y-1">
+                <span className="flex items-baseline justify-between gap-2 text-sm"><b className="truncate">{shortName(y.s.title) || `${k + 1}-тапсырма`}</b><span className="shrink-0 text-xs text-text-secondary">{got}/{d.length}</span></span>
+                <span aria-hidden="true" className="flex gap-1">{d.map((z, j) => <span key={j} className={`h-2 w-2 rounded-full ${z ? 'bg-accent' : 'bg-border'}`} />)}</span>
+              </span>
+            </button>); })}
           <button type="button" onClick={() => go(items.length)} aria-current={review ? 'step' : undefined}
-            className={`h-10 rounded-lg border px-3 text-sm font-bold cursor-pointer ${review ? 'border-violet-700 bg-violet-600 text-white' : 'border-border bg-surface'}`}>✓ {answered}/{items.length}</button>
+            className={`min-h-[56px] shrink-0 rounded-xl px-4 text-sm font-bold cursor-pointer ${review ? 'border-2 border-accent bg-accent-soft' : 'border border-border bg-surface hover:bg-surface-2'}`}>✓ {answered}/{items.length}</button>
         </nav>
       </div>
       {review ? (
@@ -284,37 +297,28 @@ export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; b
           {answered < items.length && <p className="text-sm text-text-secondary">Жауапсыз: {items.map((y, k) => done(y) ? null : k + 1).filter(Boolean).join(', ')}. Нөмірін басып, қайта оралуға болады.</p>}
           {err && <p role="alert" className="text-sm text-danger">{err}</p>}
           <button type="button" disabled={busy} onClick={() => { if (answered < items.length && !window.confirm(`${items.length - answered} сұраққа жауап жоқ. Жібересің бе?`)) return; void send(); }}
-            className="min-h-[48px] w-full rounded-xl bg-violet-600 px-4 font-bold text-white hover:bg-violet-700 disabled:opacity-50 cursor-pointer">{busy ? 'Жіберілуде…' : 'Емтиханды жіберу (бір-ақ рет)'}</button>
+            className="min-h-[48px] w-full rounded-xl bg-accent px-4 font-bold text-on-accent hover:bg-accent-hover disabled:opacity-50 cursor-pointer">{busy ? 'Жіберілуде…' : 'Емтиханды жіберу (бір-ақ рет)'}</button>
         </Card>
-      ) : x && (
-        <Card key={x.i} className="space-y-2">
-          <p className="text-xs font-bold text-text-muted">{at + 1} / {items.length} · {x.s.title}{x.s.variant ? ` · нұсқа ${x.s.variant}` : ''}</p>
-          <p className="whitespace-pre-wrap font-semibold">{x.s.prompt || x.s.q}</p>
-          {x.s.templateId === 'parts' ? <PartsTask v={x.s} value={ans[x.i] ?? ''} onChange={f => setAns(a => ({ ...a, [x.i]: f(a[x.i] ?? '') }))} storageKey={`${key}_${x.i}`} lang={lang} /> : <>
-          {x.s.img && <TaskPicture src={x.s.img} alt="Тапсырманың суреті" />}
-          {x.s.code && <pre className="overflow-x-auto rounded-lg border border-border bg-surface-2 p-3 font-mono text-sm">{x.s.code}</pre>}
+      ) : x && (parts(x)
+        ? <PartsTask key={x.i} v={x.s} value={ans[x.i] ?? ''} onChange={f => setAns(a => ({ ...a, [x.i]: f(a[x.i] ?? '') }))} storageKey={`${key}_${x.i}`} lang={lang} label={label} nav={nav} />
+        : <Frame key={x.i} label={label} prompt={x.s.prompt || x.s.q} code={x.s.code} img={x.s.img} nav={nav}>
           {x.s.widget && <Suspense fallback={<Skeleton />}><LabWidget w={x.s.widget} lang={lang} /></Suspense>}
           {x.s.match ? <Match m={x.s.match} value={ans[x.i] ?? ''} onChange={v => setAns(a => ({ ...a, [x.i]: v }))} label={x.s.title} />
           : x.s.type === 'quiz' ? (
-            <div className="grid gap-1.5" role="radiogroup" aria-label={x.s.title}>
+            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={x.s.title}>
               {(x.s.options || []).map((o: string, j: number) => (
-                <label key={j} className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border px-3 ${ans[x.i] === String(j) ? 'border-accent bg-accent-soft' : 'border-border hover:bg-surface-2'}`}>
-                  <input type="radio" name={`q${x.i}`} checked={ans[x.i] === String(j)} onChange={() => setAns(a => ({ ...a, [x.i]: String(j) }))} />{String.fromCharCode(65 + j)}. {o}
+                <label key={j} className={`flex min-h-[56px] cursor-pointer items-center gap-3 rounded-2xl border-2 px-4 ${ans[x.i] === String(j) ? 'border-accent bg-accent-soft' : 'border-border hover:bg-surface-2'}`}>
+                  <input type="radio" name={`q${x.i}`} checked={ans[x.i] === String(j)} onChange={() => setAns(a => ({ ...a, [x.i]: String(j) }))} /><b>{String.fromCharCode(65 + j)}.</b> {o}
                 </label>))}
             </div>
           ) : <input className={inputCls} value={ans[x.i] ?? ''} onChange={e => setAns(a => ({ ...a, [x.i]: e.target.value }))} onKeyDown={e => { if (e.key === 'Enter') go(at + 1); }} placeholder="Жауабың" aria-label={x.s.title} />}
-          </>}
-          <div className="flex gap-2 pt-2">
-            <button type="button" disabled={at === 0} onClick={() => go(at - 1)} className="min-h-[44px] flex-1 rounded-lg border border-border bg-surface font-semibold disabled:opacity-40 cursor-pointer">← Алдыңғы</button>
-            <button type="button" onClick={() => go(at + 1)} className="min-h-[44px] flex-1 rounded-lg bg-violet-600 font-semibold text-white hover:bg-violet-700 cursor-pointer">{at + 1 < items.length ? 'Келесі →' : 'Тексеріп жіберу →'}</button>
-          </div>
-        </Card>
-      )}
+        </Frame>)}
     </div>
   );
 }
 
 import { Match } from './Match';
-import PartsTask, { TaskPicture, workOf } from '../exam/PartsTask';
+import PartsTask, { Frame, workOf } from '../exam/PartsTask';
+import { partAnswered, shortName } from '../exam/look';
 import { partsDone, tokens as partTokens } from '../exam/parts';
 export { Match };

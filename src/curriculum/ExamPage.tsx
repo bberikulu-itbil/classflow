@@ -100,7 +100,7 @@ export function ExamPage({ lessonId, me, demo = false }: { lessonId: string; me:
   return (
     <main className="min-h-screen bg-bg px-3 pb-24 text-text sm:px-6">
       {who}
-      <div className="mx-auto max-w-3xl space-y-3">
+      <div className="mx-auto max-w-6xl space-y-3">
         {demo && <p className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface px-4 py-2 text-sm">
           Нұсқалар: <b className="font-mono tracking-widest">{pick.filter((_, i) => { const x = slides![i + 1]; return x?.qvariants?.length || x?.xtext?.length; }).map(v => String.fromCharCode(65 + v)).join('')}</b>
           <button type="button" onClick={() => { try { sessionStorage.removeItem('cf_exam_demo:' + lessonId); } catch { /* */ } setRound(n => n + 1); }} className="ml-auto inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-border px-3 font-semibold cursor-pointer hover:bg-surface-2"><RefreshCw size={14} aria-hidden="true" />Басқа нұсқа</button></p>}
