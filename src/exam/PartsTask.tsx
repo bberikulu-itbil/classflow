@@ -8,7 +8,7 @@ import type { SheetApi } from '../sheet/MiniSheet';
 import { imgSrc, parseAnswer, type PartsView, type Work } from './parts';
 import { isMatching, levelOf, parseTable, partAnswered, splitRecall, type Level, type TextTable } from './look';
 import { runPy, warmPy } from '../utils/pyodide';
-import type { Lang } from '../lessons/lang';
+import { pick, type Lang } from '../lessons/lang';
 
 const MiniSheet = lazy(() => import('../sheet/MiniSheet'));
 const SqlBox = lazy(() => import('../sql/SqlBox'));
@@ -18,10 +18,10 @@ const inputCls = 'min-h-[44px] w-full rounded-lg border border-border bg-surface
 export function workOf(value: string): Work { return parseAnswer(value)?.w || { p: [] }; }
 const pack = (w: Work) => JSON.stringify({ a: [], w });
 
-export function TaskPicture({ src, alt }: { src?: string; alt: string }) {
+export function TaskPicture({ src, alt, lang = 'kk' }: { src?: string; alt: string; lang?: Lang }) {
   const [big, setBig] = useState(false);
   if (!src) return null;
-  return <button type="button" onClick={() => setBig(b => !b)} className="block w-full cursor-zoom-in" aria-label={big ? 'Суретті кішірейту' : 'Суретті үлкейту'}>
+  return <button type="button" onClick={() => setBig(b => !b)} className="block w-full cursor-zoom-in" aria-label={big ? pick(lang, 'Суретті кішірейту', 'Уменьшить рисунок', 'Make the picture smaller') : pick(lang, 'Суретті үлкейту', 'Увеличить рисунок', 'Make the picture bigger')}>
     <img src={imgSrc(src)} alt={alt} className={`mx-auto rounded-lg border border-border bg-white ${big ? 'max-h-none w-full' : 'max-h-80 object-contain'}`} /></button>;
 }
 
@@ -31,10 +31,10 @@ const LV_DOT: Record<Level, string> = { e: 'bg-success', m: 'bg-warning', h: 'bg
 const LV_BG: Record<Level, string> = { e: 'bg-success-soft', m: 'bg-warning-soft', h: 'bg-danger-soft' };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** The level and points of a part: a coloured chip instead of «(оңай) (1 балл)». */
-export function LevelChip({ level, word, points }: { level?: Level; word?: string; points?: number }) {
+export function LevelChip({ level, word, points, lang = 'kk' }: { level?: Level; word?: string; points?: number; lang?: Lang }) {
   return <span className="inline-flex flex-wrap items-center gap-2">
     {level && <span className={`inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-text ${LV_BG[level]}`}><span aria-hidden="true" className={`h-2 w-2 rounded-full ${LV_DOT[level]}`} />{cap(word || '')}</span>}
-    {points != null && <span className="whitespace-nowrap text-xs font-medium text-text-secondary">{points} балл</span>}
+    {points != null && <span className="whitespace-nowrap text-xs font-medium text-text-secondary">{points} {pick(lang, 'балл', points === 1 ? 'балл' : points! < 5 ? 'балла' : 'баллов', points === 1 ? 'mark' : 'marks')}</span>}
   </span>;
 }
 
@@ -68,14 +68,14 @@ export function NavBar({ nav }: { nav: Nav }) {
 }
 
 /** One task on screen: the note and the data on the left (stacked on a phone), the task with its buttons on the right. */
-export function Frame({ label, prompt, code, img, aside, nav, children }: { label: string; prompt?: string; code?: string; img?: string; aside?: ReactNode; nav: Nav; children: ReactNode }) {
+export function Frame({ label, prompt, code, img, aside, nav, children, lang = 'kk' }: { label: string; prompt?: string; code?: string; img?: string; aside?: ReactNode; nav: Nav; children: ReactNode; lang?: Lang }) {
   const { recall, text } = splitRecall(prompt || ''), t = code ? parseTable(code) : null;
   const side = !!(recall || t || aside);
   return (
     <div className={side ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]' : ''}>
       {side && <aside className="space-y-3">
         {recall && <section className="space-y-1.5 rounded-2xl bg-warning-soft p-4">
-          <h3 className="flex items-center gap-2 text-sm font-bold"><Lightbulb size={17} aria-hidden="true" />Еске сал</h3>
+          <h3 className="flex items-center gap-2 text-sm font-bold"><Lightbulb size={17} aria-hidden="true" />{pick(lang, 'Еске сал', 'Вспомни', 'Remember')}</h3>
           <p className="whitespace-pre-wrap text-sm leading-relaxed">{recall}</p></section>}
         {t && <section className="rounded-2xl border border-border bg-surface p-3"><DataTable t={t} /></section>}
         {aside}
@@ -85,7 +85,7 @@ export function Frame({ label, prompt, code, img, aside, nav, children }: { labe
           <p className="text-xs font-bold uppercase tracking-wide text-accent">{label}</p>
           {text && <p className="whitespace-pre-wrap text-text-secondary">{text}</p>}
         </div>
-        {img && <TaskPicture src={img} alt="Тапсырманың суреті" />}
+        {img && <TaskPicture src={img} alt={pick(lang, 'Тапсырманың суреті', 'Рисунок к заданию', 'Picture for the task')} lang={lang} />}
         {code && !t && <pre className="overflow-x-auto rounded-lg border border-border bg-surface-2 p-3 font-mono text-sm">{code}</pre>}
         {children}
         <NavBar nav={nav} />
@@ -98,6 +98,8 @@ export function Frame({ label, prompt, code, img, aside, nav, children }: { labe
 
 export default function PartsTask({ v, value, onChange, storageKey, lang, label, nav = { prevLabel: 'Алдыңғы', nextLabel: 'Келесі' } }: { v: PartsView; value: string; onChange: (f: (old: string) => string) => void; storageKey: string; lang: Lang; label: string; nav?: Nav }) {
   const w = workOf(value);
+  const T = (kk: string, ru: string, en: string) => pick(lang, kk, ru, en);
+  const Q = (k: number) => T(`${L(k)} сұрақ`, `вопрос ${L(k)}`, `question ${L(k)}`);
   const set = (f: (w: Work) => Work) => onChange(old => pack(f(workOf(old))));
   const setP = (k: number, x: string) => set(w => { const p = [...w.p]; while (p.length < v.parts.length) p.push(''); p[k] = x; return { ...w, p }; });
   const api = useRef<SheetApi | null>(null);
@@ -119,23 +121,23 @@ export default function PartsTask({ v, value, onChange, storageKey, lang, label,
   const stepped = (mode === 'test' || mode === 'tabs') && many;
   const go = (k: number) => setSub(Math.max(0, Math.min(n - 1, k)));
   const navHere: Nav = !stepped ? nav : {
-    prev: sub > 0 ? () => go(sub - 1) : nav.prev, prevLabel: sub > 0 ? `${L(sub - 1)} сұрақ` : nav.prevLabel,
-    next: sub < n - 1 ? () => go(sub + 1) : nav.next, nextLabel: sub < n - 1 ? `${L(sub + 1)} сұрақ` : nav.nextLabel,
+    prev: sub > 0 ? () => go(sub - 1) : nav.prev, prevLabel: sub > 0 ? Q(sub - 1) : nav.prevLabel,
+    next: sub < n - 1 ? () => go(sub + 1) : nav.next, nextLabel: sub < n - 1 ? Q(sub + 1) : nav.nextLabel,
   };
   const subHead = (p: typeof parts[number]) => <div className="flex flex-wrap items-center gap-2">
-    {many && <span className="text-sm font-bold">{L(p.k)} сұрақ <span className="font-normal text-text-secondary">· {n}-тен {p.k + 1}-сі</span></span>}
-    <span className="flex-1" /><LevelChip level={p.level} word={p.word} points={p.points} /></div>;
+    {many && <span className="text-sm font-bold">{T(`${L(p.k)} сұрақ`, `Вопрос ${L(p.k)}`, `Question ${L(p.k)}`)} <span className="font-normal text-text-secondary">· {T(`${n}-тен ${p.k + 1}-сі`, `${p.k + 1} из ${n}`, `${p.k + 1} of ${n}`)}</span></span>}
+    <span className="flex-1" /><LevelChip level={p.level} word={p.word} points={p.points} lang={lang} /></div>;
 
   let aside: ReactNode = null, body: ReactNode;
 
   if (mode === 'test') {
     const p = parts[sub];
-    if (many) aside = <nav aria-label="Сұрақтар" className="space-y-1 rounded-2xl border border-border bg-surface p-2">
-      <p className="px-2 py-1 text-xs font-bold text-text-secondary">{n} сұрақ · {parts.filter(x => x.done).length} жауап берілді</p>
+    if (many) aside = <nav aria-label={T('Сұрақтар', 'Вопросы', 'Questions')} className="space-y-1 rounded-2xl border border-border bg-surface p-2">
+      <p className="px-2 py-1 text-xs font-bold text-text-secondary">{T(`${n} сұрақ · ${parts.filter(x => x.done).length} жауап берілді`, `Вопросов: ${n} · отвечено: ${parts.filter(x => x.done).length}`, `${n} questions · ${parts.filter(x => x.done).length} answered`)}</p>
       {parts.map(x => <button key={x.k} type="button" onClick={() => go(x.k)} aria-current={x.k === sub ? 'step' : undefined}
         className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-xl border-2 px-2.5 py-1.5 text-left text-sm cursor-pointer ${x.k === sub ? 'border-accent bg-accent-soft' : 'border-transparent hover:bg-surface-2'}`}>
         <Letter k={x.k} on={x.done} /><span className="min-w-0 flex-1">{x.text}</span>
-        {x.level && <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${LV_DOT[x.level]}`} />}<span className="sr-only">{x.done ? 'жауап бар' : 'жауап жоқ'}</span></button>)}
+        {x.level && <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${LV_DOT[x.level]}`} />}<span className="sr-only">{x.done ? T('жауап бар', 'есть ответ', 'answered') : T('жауап жоқ', 'нет ответа', 'not answered')}</span></button>)}
     </nav>;
     body = <div key={sub} className="space-y-4">
       {subHead(p)}
@@ -148,7 +150,7 @@ export default function PartsTask({ v, value, onChange, storageKey, lang, label,
             <span className="min-w-0 flex-1 text-lg font-semibold">{o}</span>{on && <Check size={18} aria-hidden="true" className="shrink-0 text-accent" />}
           </label>); })}
       </div>
-      {many && <p className="text-sm text-text-secondary">Жауапты кейін өзгертуге болады. Тізімнен кез келген сұраққа өтіңіз.</p>}
+      {many && <p className="text-sm text-text-secondary">{T('Жауапты кейін өзгертуге болады. Тізімнен кез келген сұраққа өтіңіз.', 'Ответ можно изменить позже. Из списка можно перейти к любому вопросу.', 'You can change an answer later. Use the list to go to any question.')}</p>}
     </div>;
   } else if (mode === 'match') {
     const opts = v.parts[0].options || [];
@@ -162,52 +164,52 @@ export default function PartsTask({ v, value, onChange, storageKey, lang, label,
     const long = opts.some(o => o.length > 6);
     body = <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,auto)]">
       <div className="space-y-2">
-        <p className="text-xs font-bold text-text-secondary">Сол жағын таңдаңыз, содан кейін оң жақтан жауабын басыңыз</p>
+        <p className="text-xs font-bold text-text-secondary">{T('Сол жағын таңдаңыз, содан кейін оң жақтан жауабын басыңыз', 'Выберите слева, затем нажмите ответ справа', 'Choose an item on the left, then click its answer on the right')}</p>
         {parts.map(x => { const on = sel === x.k, j = w.p[x.k]; return (
           <div key={x.k} className={`flex flex-wrap items-center gap-3 rounded-2xl border-2 p-2.5 ${on ? 'border-accent bg-accent-soft' : 'border-border'}`}>
             <button type="button" onClick={() => setSel(on ? null : x.k)} aria-pressed={on} className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 text-left cursor-pointer">
-              <Letter k={x.k} /><span className="min-w-0 flex-1 font-mono font-semibold">{x.text}</span><LevelChip level={x.level} word={x.word} /></button>
-            {j ? <button type="button" onClick={() => setP(x.k, '')} aria-label={`${L(x.k)}: ${opts[+j]}. Жұпты бұзу`} className="min-h-[44px] max-w-[220px] rounded-xl bg-accent px-3 text-left font-bold text-on-accent cursor-pointer">{opts[+j]}</button>
-              : <span className={`grid min-h-[44px] min-w-[72px] place-items-center rounded-xl border-2 border-dashed px-3 text-sm font-semibold ${on ? 'border-accent text-accent' : 'border-border text-text-muted'}`}>{on ? 'таңда' : '?'}</span>}
+              <Letter k={x.k} /><span className="min-w-0 flex-1 font-mono font-semibold">{x.text}</span><LevelChip level={x.level} word={x.word} lang={lang} /></button>
+            {j ? <button type="button" onClick={() => setP(x.k, '')} aria-label={`${L(x.k)}: ${opts[+j]}. ${T('Жұпты бұзу', 'Убрать пару', 'Remove the pair')}`} className="min-h-[44px] max-w-[220px] rounded-xl bg-accent px-3 text-left font-bold text-on-accent cursor-pointer">{opts[+j]}</button>
+              : <span className={`grid min-h-[44px] min-w-[72px] place-items-center rounded-xl border-2 border-dashed px-3 text-sm font-semibold ${on ? 'border-accent text-accent' : 'border-border text-text-muted'}`}>{on ? T('таңда', 'выбери', 'pick') : '?'}</span>}
           </div>); })}
       </div>
       <div className="space-y-2 md:w-[260px]">
-        <p className="text-xs font-bold text-text-secondary">Жауаптар</p>
+        <p className="text-xs font-bold text-text-secondary">{T('Жауаптар', 'Ответы', 'Answers')}</p>
         <div className={`grid gap-2 ${long ? '' : 'grid-cols-2'}`}>
           {opts.map((o, j) => { const by = owner(j); return (
-            <button key={j} type="button" onClick={() => pick(j)} aria-label={`${o}${by >= 0 ? `, ${L(by)} сұрағына берілді` : ''}`}
+            <button key={j} type="button" onClick={() => pick(j)} aria-label={`${o}${by >= 0 ? `, ${T(`${L(by)} сұрағына берілді`, `отдан вопросу ${L(by)}`, `given to question ${L(by)}`)}` : ''}`}
               className={`relative min-h-[52px] rounded-xl border-2 px-3 py-2 font-bold cursor-pointer ${long ? 'text-left text-sm' : 'text-xl'} ${by >= 0 ? 'border-border bg-surface-2 text-text-muted' : 'border-border bg-surface hover:border-accent'}`}>
               {o}{by >= 0 && <span className="absolute right-1.5 top-1 text-xs font-semibold text-text-secondary">→ {L(by)}</span>}</button>); })}
         </div>
-        <p className="text-xs leading-relaxed text-text-secondary">Қолданылған жауап сұр түске боялады. Жұпты бұзу үшін сол жақтағы жауапты қайта басыңыз.</p>
+        <p className="text-xs leading-relaxed text-text-secondary">{T('Қолданылған жауап сұр түске боялады. Жұпты бұзу үшін сол жақтағы жауапты қайта басыңыз.', 'Использованный ответ становится серым. Чтобы убрать пару, нажмите на ответ слева ещё раз.', 'A used answer turns grey. To remove a pair, click the answer on the left again.')}</p>
       </div>
     </div>;
   } else if (mode === 'short') {
     body = <ol className="space-y-2.5">{parts.map(x => (
       <li key={x.k} className="flex flex-wrap items-center gap-3 rounded-2xl border border-border p-3 sm:flex-nowrap">
         {many && <Letter k={x.k} on={x.done} />}
-        <div className="min-w-0 flex-1 space-y-1.5"><label htmlFor={`${storageKey}-p${x.k}`} className="block whitespace-pre-wrap font-semibold">{x.text}</label><LevelChip level={x.level} word={x.word} points={x.points} /></div>
-        <input id={`${storageKey}-p${x.k}`} className={`${inputCls} font-mono font-semibold sm:w-56`} value={w.p[x.k] ?? ''} onChange={e => setP(x.k, e.target.value)} placeholder="Жауап" />
+        <div className="min-w-0 flex-1 space-y-1.5"><label htmlFor={`${storageKey}-p${x.k}`} className="block whitespace-pre-wrap font-semibold">{x.text}</label><LevelChip level={x.level} word={x.word} points={x.points} lang={lang} /></div>
+        <input id={`${storageKey}-p${x.k}`} className={`${inputCls} font-mono font-semibold sm:w-56`} value={w.p[x.k] ?? ''} onChange={e => setP(x.k, e.target.value)} placeholder={T('Жауап', 'Ответ', 'Answer')} />
       </li>))}</ol>;
   } else if (mode === 'sheet') {
-    aside = <ol aria-label="Тапсырмалар" className="space-y-1.5 rounded-2xl border border-border bg-surface p-2">{parts.map(x => (
+    aside = <ol aria-label={T('Тапсырмалар', 'Задания', 'Tasks')} className="space-y-1.5 rounded-2xl border border-border bg-surface p-2">{parts.map(x => (
       <li key={x.k} className="flex items-start gap-2.5 rounded-xl border border-border p-2.5">
         {many && <Letter k={x.k} on={x.done} />}
         <div className="min-w-0 flex-1 space-y-1"><p className="whitespace-pre-wrap text-sm font-semibold">{x.cell ? x.text.replace(/^\s*\$?[A-Z]+\$?\d+(:\$?[A-Z]+\$?\d+)?\s*:\s*/i, '') : x.text}</p>
-          <div className="flex flex-wrap items-center gap-2">{x.cell && <span className="rounded-md bg-accent-soft px-1.5 py-0.5 font-mono text-xs font-bold text-on-accent-soft">{x.bold ? 'қалың: ' : ''}{x.cell}</span>}<LevelChip level={x.level} word={x.word} points={x.points} /></div>
-          {x.kind === 'text' && <input className={inputCls} value={w.p[x.k] ?? ''} onChange={e => setP(x.k, e.target.value)} placeholder="Жауап" aria-label={`${L(x.k)} бөлімінің жауабы`} />}
-          {x.kind === 'choice' && <select className={inputCls} value={w.p[x.k] ?? ''} onChange={e => setP(x.k, e.target.value)} aria-label={`${L(x.k)} бөлімінің жауабы`}><option value="">—</option>{(x.options || []).map((o, j) => <option key={j} value={String(j)}>{String.fromCharCode(65 + j)}. {o}</option>)}</select>}
+          <div className="flex flex-wrap items-center gap-2">{x.cell && <span className="rounded-md bg-accent-soft px-1.5 py-0.5 font-mono text-xs font-bold text-on-accent-soft">{x.bold ? T('қалың: ', 'жирный: ', 'bold: ') : ''}{x.cell}</span>}<LevelChip level={x.level} word={x.word} points={x.points} lang={lang} /></div>
+          {x.kind === 'text' && <input className={inputCls} value={w.p[x.k] ?? ''} onChange={e => setP(x.k, e.target.value)} placeholder={T('Жауап', 'Ответ', 'Answer')} aria-label={T(`${L(x.k)} бөлімінің жауабы`, `Ответ на часть ${L(x.k)}`, `Answer to part ${L(x.k)}`)} />}
+          {x.kind === 'choice' && <select className={inputCls} value={w.p[x.k] ?? ''} onChange={e => setP(x.k, e.target.value)} aria-label={T(`${L(x.k)} бөлімінің жауабы`, `Ответ на часть ${L(x.k)}`, `Answer to part ${L(x.k)}`)}><option value="">—</option>{(x.options || []).map((o, j) => <option key={j} value={String(j)}>{String.fromCharCode(65 + j)}. {o}</option>)}</select>}
         </div></li>))}</ol>;
     body = <div className="space-y-1">
-      <p className="text-sm text-text-secondary">Ұяшықты таңдап, формуланы (= белгісінен бастап) жазыңыз, Enter басыңыз. Жауап ұяшықтары сол жақта көрсетілген. Жұмысыңыз автоматты түрде сақталады.</p>
-      <Suspense fallback={<p className="text-sm">Кесте жүктелуде…</p>}>
+      <p className="text-sm text-text-secondary">{T('Ұяшықты таңдап, формуланы (= белгісінен бастап) жазыңыз, Enter басыңыз. Жауап ұяшықтары сол жақта көрсетілген. Жұмысыңыз автоматты түрде сақталады.', 'Выберите ячейку, введите формулу (начиная со знака =) и нажмите Enter. Ячейки для ответов указаны слева. Работа сохраняется автоматически.', 'Select a cell, type the formula (starting with =) and press Enter. The answer cells are listed on the left. Your work is saved automatically.')}</p>
+      <Suspense fallback={<p className="text-sm">{T('Кесте жүктелуде…', 'Таблица загружается…', 'Loading the spreadsheet…')}</p>}>
         <MiniSheet cfg={{ rows: v.grid?.rows, cols: v.grid?.cols, cells: v.grid?.cells, fmt: v.grid?.fmt as any }} storageKey={`${storageKey}:sheet`} lang={lang === 'ru' ? 'ru' : lang === 'en' ? 'en' : 'kk'} apiRef={api} onChange={onSheet} />
       </Suspense>
     </div>;
   } else {
     // SQL in tabs (all mounted, so a query and its result stay when you switch) or a plain list (Python, mixed)
     const one = (x: typeof parts[number]) => <>
-      {x.kind === 'text' && <input className={inputCls} value={w.p[x.k] ?? ''} onChange={e => setP(x.k, e.target.value)} placeholder="Жауабыңыз" aria-label={`${L(x.k)} бөлімінің жауабы`} />}
+      {x.kind === 'text' && <input className={inputCls} value={w.p[x.k] ?? ''} onChange={e => setP(x.k, e.target.value)} placeholder={T('Жауабыңыз', 'Ваш ответ', 'Your answer')} aria-label={T(`${L(x.k)} бөлімінің жауабы`, `Ответ на часть ${L(x.k)}`, `Answer to part ${L(x.k)}`)} />}
       {x.kind === 'choice' && (
         <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={x.text}>
           {(x.options || []).map((o, j) => (
@@ -215,42 +217,42 @@ export default function PartsTask({ v, value, onChange, storageKey, lang, label,
               <input type="radio" name={`${storageKey}-p${x.k}`} checked={w.p[x.k] === String(j)} onChange={() => setP(x.k, String(j))} /><b>{String.fromCharCode(65 + j)}.</b> {o}
             </label>))}
         </div>)}
-      {x.kind === 'check' && v.ws === 'sheet' && <p className="text-sm text-text-secondary">Жауапты кестедегі <b className="font-mono text-text">{x.cell}</b> ұяшығына жазыңыз.</p>}
-      {x.kind === 'check' && v.ws === 'py' && <p className="text-sm text-text-secondary">Жоғарыдағы кодыңыз тексеріледі.</p>}
+      {x.kind === 'check' && v.ws === 'sheet' && <p className="text-sm text-text-secondary">{T('Жауапты кестедегі ұяшыққа жазыңыз:', 'Запишите ответ в ячейку таблицы:', 'Write the answer in the cell:')} <b className="font-mono text-text">{x.cell}</b></p>}
+      {x.kind === 'check' && v.ws === 'py' && <p className="text-sm text-text-secondary">{T('Жоғарыдағы кодыңыз тексеріледі.', 'Проверяется ваш код выше.', 'Your code above is checked.')}</p>}
       {x.kind === 'check' && v.ws === 'sql' && (
-        <Suspense fallback={<p className="text-sm">Деректер қоры жүктелуде…</p>}>
+        <Suspense fallback={<p className="text-sm">{T('Деректер қоры жүктелуде…', 'База данных загружается…', 'Loading the database…')}</p>}>
           <SqlBox cfg={{ setup: v.setup || '', start: x.start, ordered: x.ordered }} lang={lang} storageKey={`${storageKey}:q${x.k}`} onResult={r => { if (r) setP(x.k, r.sql); }} />
-          {w.p[x.k] && <p className="text-xs text-text-secondary">Жіберілетін сұраныс: <code className="font-mono">{w.p[x.k]}</code></p>}
+          {w.p[x.k] && <p className="text-xs text-text-secondary">{T('Жіберілетін сұраныс:', 'Будет отправлен запрос:', 'Query to send:')} <code className="font-mono">{w.p[x.k]}</code></p>}
         </Suspense>)}
     </>;
     body = <>
       {v.ws === 'py' && (
         <div className="space-y-2 rounded-xl border border-border bg-surface p-3">
-          <label htmlFor={`${storageKey}-code`} className="text-sm font-semibold">Python коды (бастапқы кодты толықтырыңыз)</label>
+          <label htmlFor={`${storageKey}-code`} className="text-sm font-semibold">{T('Python коды (бастапқы кодты толықтырыңыз)', 'Код Python (дополните начальный код)', 'Python code (complete the starter code)')}</label>
           <textarea id={`${storageKey}-code`} value={code} spellCheck={false} onChange={e => setCode(e.target.value)}
             onKeyDown={e => { if (e.key === 'Tab') { e.preventDefault(); const t = e.currentTarget, a = t.selectionStart, b = t.selectionEnd; const n = code.slice(0, a) + '    ' + code.slice(b); setCode(n); requestAnimationFrame(() => { t.selectionStart = t.selectionEnd = a + 4; }); } if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); void run(); } }}
             className="h-56 w-full resize-y rounded-lg border border-border bg-bg p-3 font-mono text-sm leading-snug outline-none focus:border-accent" />
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => void run()} disabled={running} className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-accent px-4 text-sm font-bold text-on-accent disabled:opacity-50 cursor-pointer"><Play size={15} aria-hidden="true" />{running ? 'Орындалуда…' : 'Іске қосу'}</button>
-            <button type="button" onClick={() => { if (window.confirm('Кодты бастапқы күйге қайтарасыз ба?')) setCode(v.starter ?? ''); }} className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-border px-4 text-sm font-semibold cursor-pointer hover:bg-surface-2"><RotateCcw size={15} aria-hidden="true" />Бастапқы код</button>
-            <span className="self-center text-xs text-text-secondary">Ctrl + Enter. Код жібергенде өзі тексеріледі.</span>
+            <button type="button" onClick={() => void run()} disabled={running} className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-accent px-4 text-sm font-bold text-on-accent disabled:opacity-50 cursor-pointer"><Play size={15} aria-hidden="true" />{running ? T('Орындалуда…', 'Выполняется…', 'Running…') : T('Іске қосу', 'Запустить', 'Run')}</button>
+            <button type="button" onClick={() => { if (window.confirm(T('Кодты бастапқы күйге қайтарасыз ба?', 'Вернуть начальный код?', 'Restore the starter code?'))) setCode(v.starter ?? ''); }} className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-border px-4 text-sm font-semibold cursor-pointer hover:bg-surface-2"><RotateCcw size={15} aria-hidden="true" />{T('Бастапқы код', 'Начальный код', 'Starter code')}</button>
+            <span className="self-center text-xs text-text-secondary">Ctrl + Enter. {T('Код жібергенде өзі тексеріледі.', 'Код проверяется при отправке.', 'The code is checked when you send it.')}</span>
           </div>
-          {out && <pre aria-live="polite" className={`max-h-56 overflow-auto rounded-lg p-3 font-mono text-sm ${out.ok ? 'bg-surface-2' : 'bg-danger-soft text-danger'}`}>{out.out || '(ештеңе шықпады)'}</pre>}
+          {out && <pre aria-live="polite" className={`max-h-56 overflow-auto rounded-lg p-3 font-mono text-sm ${out.ok ? 'bg-surface-2' : 'bg-danger-soft text-danger'}`}>{out.out || T('(ештеңе шықпады)', '(ничего не выведено)', '(no output)')}</pre>}
         </div>
       )}
       {mode === 'tabs' ? <>
-        <div role="tablist" aria-label="Сұрақтар" className="flex flex-wrap gap-2">{parts.map(x => (
+        <div role="tablist" aria-label={T('Сұрақтар', 'Вопросы', 'Questions')} className="flex flex-wrap gap-2">{parts.map(x => (
           <button key={x.k} type="button" role="tab" aria-selected={x.k === sub} onClick={() => go(x.k)}
             className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 px-4 font-bold cursor-pointer ${x.k === sub ? 'border-accent bg-accent-soft' : 'border-border hover:bg-surface-2'}`}>
-            {L(x.k)}<span aria-hidden="true" className={`h-2 w-2 rounded-full ${x.done ? 'bg-accent' : 'bg-border'}`} /><span className="sr-only">{x.done ? 'жауап бар' : 'жауап жоқ'}</span></button>))}</div>
+            {L(x.k)}<span aria-hidden="true" className={`h-2 w-2 rounded-full ${x.done ? 'bg-accent' : 'bg-border'}`} /><span className="sr-only">{x.done ? T('жауап бар', 'есть ответ', 'answered') : T('жауап жоқ', 'нет ответа', 'not answered')}</span></button>))}</div>
         {parts.map(x => <div key={x.k} role="tabpanel" hidden={x.k !== sub} className="space-y-3">
           {subHead(x)}<h3 className="whitespace-pre-wrap text-xl font-bold leading-snug">{x.text}</h3>{one(x)}</div>)}
       </> : <ol className="space-y-3">{parts.map(x => (
         <li key={x.k} className="space-y-2 rounded-2xl border border-border p-3">
-          <div className="flex flex-wrap items-start gap-2">{many && <Letter k={x.k} on={x.done} />}<p className="min-w-0 flex-1 whitespace-pre-wrap font-semibold">{x.text}</p><LevelChip level={x.level} word={x.word} points={x.points} /></div>
+          <div className="flex flex-wrap items-start gap-2">{many && <Letter k={x.k} on={x.done} />}<p className="min-w-0 flex-1 whitespace-pre-wrap font-semibold">{x.text}</p><LevelChip level={x.level} word={x.word} points={x.points} lang={lang} /></div>
           {one(x)}</li>))}</ol>}
     </>;
   }
 
-  return <Frame label={label} prompt={v.prompt} code={v.code} img={v.img} aside={aside} nav={navHere}>{body}</Frame>;
+  return <Frame label={label} prompt={v.prompt} code={v.code} img={v.img} aside={aside} nav={navHere} lang={lang}>{body}</Frame>;
 }

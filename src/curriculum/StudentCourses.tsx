@@ -3,7 +3,7 @@ import { ArrowLeft, Check, ChevronLeft, ChevronRight, ClipboardCheck, Clock, Gra
 import { sb, DEMO } from '../config';
 import { Card, EmptyState, ErrorBox, Skeleton, inputCls, useLoad } from '../ui';
 import { renderSlide } from '../components/Widgets';
-import { tr, useLang, LANG_LABEL } from '../lessons/lang';
+import { tr, useLang, pick, LANG_LABEL } from '../lessons/lang';
 import { stageName } from '../lessons/stages';
 
 const LabWidget = lazy(() => import('../components/LabWidgets').then(m => ({ default: m.LabWidget })));
@@ -225,6 +225,7 @@ type ExamData = { title?: string; closes_at: string | null; shuffle?: boolean; s
 export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; back: () => void; onDone?: () => void;
   load?: () => Promise<ExamData>; submit?: (answers: Record<string, string>) => Promise<{ points: number; max: number; hidden?: boolean }> }) {
   const [lang, flip] = useLang();
+  const T = (kk: string, ru: string, en: string) => pick(lang, kk, ru, en);
   const q = useLoad(async () => { if (load) return load(); const r = await sb.rpc('cf_exam_get', { p_lesson: lesson.id }); if (r.error) throw new Error(r.error.message); return r.data as ExamData; }, [lesson.id, load]);
   const key = `cf_exam_${lesson.id}`;
   // Answers survive a reload or a dropped connection until the exam is sent.
@@ -234,7 +235,7 @@ export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; b
   const [result, setResult] = useState<{ points: number; max: number; hidden?: boolean } | null>(null);
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
-  const backBtn = <button type="button" onClick={back} className="inline-flex min-h-[44px] items-center gap-1 text-sm text-accent underline"><ArrowLeft size={16} aria-hidden="true" />Курсқа оралу</button>;
+  const backBtn = <button type="button" onClick={back} className="inline-flex min-h-[44px] items-center gap-1 text-sm text-accent underline"><ArrowLeft size={16} aria-hidden="true" />{T('Курсқа оралу', 'Назад к курсу', 'Back to the course')}</button>;
   if (q.loading && !q.data) return <div className="space-y-3">{backBtn}<Skeleton /></div>;
   if (q.error) return <div className="space-y-3">{backBtn}<ErrorBox message={q.error} onRetry={q.reload} /></div>;
   const items = shuffled((q.data?.slides || []).map((s, i) => ({ s: tr(s, lang) as any, i })).filter(x => x.s.type === 'quiz' || (x.s.type === 'task' && !x.s.criteria && !x.s.levels && !x.s.sql)), key, !!q.data?.shuffle);
@@ -250,12 +251,12 @@ export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; b
         const w = workOf(v), { browserEngines } = await import('../exam/engines');
         return [k, JSON.stringify({ a: await partTokens(it.s, w, browserEngines), w })];
       })));
-    } catch (e: any) { setBusy(false); setErr('Жауаптарды тексеру кезінде қате: ' + String(e?.message || e)); return; }
+    } catch (e: any) { setBusy(false); setErr(T('Жауаптарды тексеру кезінде қате: ', 'Ошибка при проверке ответов: ', 'Error while checking the answers: ') + String(e?.message || e)); return; }
     const r = submit ? await submit(answers).then(data => ({ data, error: null }), (e: Error) => ({ data: null, error: e })) : await sb.rpc('cf_exam_submit', { p_lesson: lesson.id, p_answers: answers });
     setBusy(false);
     if (r.error) setErr(r.error.message); else { setResult(r.data as { points: number; max: number; hidden?: boolean }); onDone?.(); try { sessionStorage.removeItem(key); Object.keys(localStorage).filter(k => k.startsWith(key + '_')).forEach(k => localStorage.removeItem(k)); } catch { /* ignore */ } }
   };
-  if (result) return <div className="space-y-3">{backBtn}<Card className="text-center"><p className="text-sm text-text-secondary">Емтихан тапсырылды</p>{result.hidden ? <p className="mt-1 text-text-secondary">Нәтижені мұғалім кейін көрсетеді.</p> : <p className="text-4xl font-black">{result.points} / {result.max}</p>}</Card></div>;
+  if (result) return <div className="space-y-3">{backBtn}<Card className="text-center"><p className="text-sm text-text-secondary">{T('Емтихан тапсырылды', 'Экзамен сдан', 'Exam submitted')}</p>{result.hidden ? <p className="mt-1 text-text-secondary">{T('Нәтижені мұғалім кейін көрсетеді.', 'Результат учитель покажет позже.', 'Your teacher will show the result later.')}</p> : <p className="text-4xl font-black">{result.points} / {result.max}</p>}</Card></div>;
   const parts = (x: { s: any; i: number }) => x.s.templateId === 'parts';
   const done = (x: { s: any; i: number }) => parts(x) ? partsDone(x.s, ans[x.i] ?? '') : (ans[x.i] ?? '').trim() !== '' && !(x.s.match && (ans[x.i] ?? '').includes('-'));
   /** The dots of a step: one per part (answered or not); a task without parts is one dot. */
@@ -263,9 +264,9 @@ export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; b
   const answered = items.filter(done).length;
   const review = at >= items.length, x = items[Math.min(at, items.length - 1)];
   const go = (n: number) => { setAt(Math.max(0, Math.min(items.length, n))); window.scrollTo({ top: 0 }); };
-  const nav = { prev: at > 0 ? () => go(at - 1) : undefined, prevLabel: at > 0 ? `${at}. ${shortName(items[at - 1].s.title)}` : 'Алдыңғы',
-    next: () => go(at + 1), nextLabel: at + 1 < items.length ? `${at + 2}. ${shortName(items[at + 1].s.title)}` : 'Тексеріп жіберу' };
-  const label = x ? `${x.s.title || `${at + 1}-тапсырма`}${x.s.variant ? ` · нұсқа ${x.s.variant}` : ''}` : '';
+  const nav = { prev: at > 0 ? () => go(at - 1) : undefined, prevLabel: at > 0 ? `${at}. ${shortName(items[at - 1].s.title)}` : T('Алдыңғы', 'Назад', 'Back'),
+    next: () => go(at + 1), nextLabel: at + 1 < items.length ? `${at + 2}. ${shortName(items[at + 1].s.title)}` : T('Тексеріп жіберу', 'Проверить и отправить', 'Review and send') };
+  const label = x ? `${x.s.title || T(`${at + 1}-тапсырма`, `Задание ${at + 1}`, `Task ${at + 1}`)}${x.s.variant ? ` · ${T('нұсқа', 'вариант', 'version')} ${x.s.variant}` : ''}` : '';
   return (
     <div className="space-y-4">
       {backBtn}
@@ -273,17 +274,17 @@ export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; b
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="w-full min-w-0 break-words text-lg font-bold sm:w-auto sm:flex-1">{lesson.title || q.data?.title}</h2>
           <span className="flex-1 sm:hidden" />
-          {left !== null && <span className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-sm font-semibold ${left < 60000 ? 'bg-danger text-on-danger' : 'bg-accent-soft text-on-accent-soft'}`}><Clock size={15} aria-hidden="true" />Қалды <span className="font-mono">{left > 0 ? `${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}` : '0:00'}</span></span>}
-          <button type="button" onClick={flip} aria-label={`Тіл: ${LANG_LABEL[lang]}`} className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-border bg-surface px-3 text-sm font-semibold"><Languages size={15} aria-hidden="true" />{LANG_LABEL[lang]}</button>
+          {left !== null && <span className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-sm font-semibold ${left < 60000 ? 'bg-danger text-on-danger' : 'bg-accent-soft text-on-accent-soft'}`}><Clock size={15} aria-hidden="true" />{T('Қалды', 'Осталось', 'Left')} <span className="font-mono">{left > 0 ? `${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}` : '0:00'}</span></span>}
+          <button type="button" onClick={flip} aria-label={`${T('Тіл', 'Язык', 'Language')}: ${LANG_LABEL[lang]}`} className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-border bg-surface px-3 text-sm font-semibold"><Languages size={15} aria-hidden="true" />{LANG_LABEL[lang]}</button>
         </div>
         {intro && <p className="w-full rounded-lg bg-accent-soft p-2 text-sm">{(intro.bullets || []).join(' ')}</p>}
-        <nav aria-label="Тапсырмалар" className="flex gap-2 overflow-x-auto">
+        <nav aria-label={T('Тапсырмалар', 'Задания', 'Tasks')} className="flex gap-2 overflow-x-auto">
           {items.map((y, k) => { const d = dots(y), on = k === at, full = d.every(Boolean), got = d.filter(Boolean).length; return (
-            <button key={y.i} type="button" onClick={() => go(k)} aria-current={on ? 'step' : undefined} aria-label={`${k + 1}-тапсырма, ${shortName(y.s.title)}: ${got} / ${d.length} жауап`}
+            <button key={y.i} type="button" onClick={() => go(k)} aria-current={on ? 'step' : undefined} aria-label={`${T(`${k + 1}-тапсырма`, `Задание ${k + 1}`, `Task ${k + 1}`)}, ${shortName(y.s.title)}: ${got} / ${d.length}`}
               className={`flex min-h-[56px] min-w-[150px] flex-1 items-center gap-2.5 rounded-xl px-3 py-2 text-left cursor-pointer ${on ? 'border-2 border-accent bg-accent-soft' : 'border border-border bg-surface hover:bg-surface-2'}`}>
               <span aria-hidden="true" className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${on ? 'bg-accent text-on-accent' : full ? 'bg-success-soft text-text' : 'bg-surface-2 text-text-secondary'}`}>{full && !on ? <Check size={15} /> : k + 1}</span>
               <span className="min-w-0 flex-1 space-y-1">
-                <span className="flex items-baseline justify-between gap-2 text-sm"><b className="truncate">{shortName(y.s.title) || `${k + 1}-тапсырма`}</b><span className="shrink-0 text-xs text-text-secondary">{got}/{d.length}</span></span>
+                <span className="flex items-baseline justify-between gap-2 text-sm"><b className="truncate">{shortName(y.s.title) || T(`${k + 1}-тапсырма`, `Задание ${k + 1}`, `Task ${k + 1}`)}</b><span className="shrink-0 text-xs text-text-secondary">{got}/{d.length}</span></span>
                 <span aria-hidden="true" className="flex gap-1">{d.map((z, j) => <span key={j} className={`h-2 w-2 rounded-full ${z ? 'bg-accent' : 'bg-border'}`} />)}</span>
               </span>
             </button>); })}
@@ -293,15 +294,15 @@ export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; b
       </div>
       {review ? (
         <Card className="space-y-3">
-          <p className="font-semibold">Жауап берілген: {answered} / {items.length}</p>
-          {answered < items.length && <p className="text-sm text-text-secondary">Жауапсыз: {items.map((y, k) => done(y) ? null : k + 1).filter(Boolean).join(', ')}. Нөмірін басып, қайта оралуға болады.</p>}
+          <p className="font-semibold">{T('Жауап берілген', 'Отвечено', 'Answered')}: {answered} / {items.length}</p>
+          {answered < items.length && <p className="text-sm text-text-secondary">{T('Жауапсыз', 'Без ответа', 'Not answered')}: {items.map((y, k) => done(y) ? null : k + 1).filter(Boolean).join(', ')}. {T('Нөмірін басып, қайта оралуға болады.', 'Нажмите на номер, чтобы вернуться.', 'Click a number to go back.')}</p>}
           {err && <p role="alert" className="text-sm text-danger">{err}</p>}
-          <button type="button" disabled={busy} onClick={() => { if (answered < items.length && !window.confirm(`${items.length - answered} сұраққа жауап жоқ. Жібересің бе?`)) return; void send(); }}
-            className="min-h-[48px] w-full rounded-xl bg-accent px-4 font-bold text-on-accent hover:bg-accent-hover disabled:opacity-50 cursor-pointer">{busy ? 'Жіберілуде…' : 'Емтиханды жіберу (бір-ақ рет)'}</button>
+          <button type="button" disabled={busy} onClick={() => { if (answered < items.length && !window.confirm(T(`${items.length - answered} сұраққа жауап жоқ. Жібересің бе?`, `Без ответа: ${items.length - answered}. Отправить?`, `${items.length - answered} not answered. Send anyway?`))) return; void send(); }}
+            className="min-h-[48px] w-full rounded-xl bg-accent px-4 font-bold text-on-accent hover:bg-accent-hover disabled:opacity-50 cursor-pointer">{busy ? T('Жіберілуде…', 'Отправляется…', 'Sending…') : T('Емтиханды жіберу (бір-ақ рет)', 'Отправить экзамен (только один раз)', 'Send the exam (once only)')}</button>
         </Card>
       ) : x && (parts(x)
         ? <PartsTask key={x.i} v={x.s} value={ans[x.i] ?? ''} onChange={f => setAns(a => ({ ...a, [x.i]: f(a[x.i] ?? '') }))} storageKey={`${key}_${x.i}`} lang={lang} label={label} nav={nav} />
-        : <Frame key={x.i} label={label} prompt={x.s.prompt || x.s.q} code={x.s.code} img={x.s.img} nav={nav}>
+        : <Frame key={x.i} label={label} prompt={x.s.prompt || x.s.q} code={x.s.code} img={x.s.img} nav={nav} lang={lang}>
           {x.s.widget && <Suspense fallback={<Skeleton />}><LabWidget w={x.s.widget} lang={lang} /></Suspense>}
           {x.s.match ? <Match m={x.s.match} value={ans[x.i] ?? ''} onChange={v => setAns(a => ({ ...a, [x.i]: v }))} label={x.s.title} />
           : x.s.type === 'quiz' ? (
@@ -311,7 +312,7 @@ export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; b
                   <input type="radio" name={`q${x.i}`} checked={ans[x.i] === String(j)} onChange={() => setAns(a => ({ ...a, [x.i]: String(j) }))} /><b>{String.fromCharCode(65 + j)}.</b> {o}
                 </label>))}
             </div>
-          ) : <input className={inputCls} value={ans[x.i] ?? ''} onChange={e => setAns(a => ({ ...a, [x.i]: e.target.value }))} onKeyDown={e => { if (e.key === 'Enter') go(at + 1); }} placeholder="Жауабың" aria-label={x.s.title} />}
+          ) : <input className={inputCls} value={ans[x.i] ?? ''} onChange={e => setAns(a => ({ ...a, [x.i]: e.target.value }))} onKeyDown={e => { if (e.key === 'Enter') go(at + 1); }} placeholder={T('Жауабың', 'Твой ответ', 'Your answer')} aria-label={x.s.title} />}
         </Frame>)}
     </div>
   );
