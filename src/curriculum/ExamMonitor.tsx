@@ -78,7 +78,8 @@ export function LiveView({ d, exam, title, act, busy, back, openStudent }: { d: 
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border p-3">
         <div className="min-w-0 flex-1"><p className="text-xs text-text-secondary">{title} · {hm(exam.opens_at)} басталды</p><h4 className="text-lg font-black">Тікелей бақылау</h4></div>
         {left !== null && <div className="text-right"><p className="text-xs text-text-secondary">{live ? 'Қалды' : 'Жабылды'}</p><p className="font-mono text-2xl font-bold">{live ? mmss(Math.max(0, left)) : hm(exam.closes_at!)}</p></div>}
-        {live && exam.closes_at && <Button variant="secondary" disabled={busy} onClick={() => act(() => sb.rpc('cf_exam_extend', { p_exam: exam.id, p_minutes: 5 }))} className="gap-1"><Plus size={14} aria-hidden="true" />5 мин</Button>}
+        {exam.per_student_mins && <div className="text-right"><p className="text-xs text-text-secondary">Әрқайсысына</p><p className="text-2xl font-bold">{exam.per_student_mins} мин</p></div>}
+        {live && (exam.closes_at || exam.per_student_mins) && <Button variant="secondary" disabled={busy} onClick={() => act(() => sb.rpc('cf_exam_extend', { p_exam: exam.id, p_minutes: 5 }))} className="gap-1"><Plus size={14} aria-hidden="true" />5 мин</Button>}
         {live && <Button variant="secondary" disabled={busy} onClick={() => act(() => sb.rpc('cf_exam_close', { p_exam: exam.id }))} className="gap-1.5"><Lock size={14} aria-hidden="true" />Жабу</Button>}
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -101,7 +102,7 @@ export function LiveView({ d, exam, title, act, busy, back, openStudent }: { d: 
               </div>
               <div className="flex justify-between gap-2 text-xs">
                 <span className={s.leaves ? 'font-semibold text-danger' : 'text-text-secondary'}>Тыс: {s.leaves ? `${s.leaves} рет${s.awayMs ? ` · ${mmss(s.awayMs)}` : ''}` : 'жоқ'}</span>
-                <span className="truncate text-text-secondary">{last ? hm(last.at) : ''}</span>
+                <span className="truncate text-text-secondary">{exam.per_student_mins && s.start && !s.res ? `қалды ${mmss(Math.max(0, +new Date(s.start) + exam.per_student_mins * 60000 - now))}` : last ? hm(last.at) : ''}</span>
               </div>
               {t.k === 'lock' && <><p className="text-xs text-text-secondary">{s.lock?.reason}</p>
                 <Button disabled={busy} onClick={() => act(() => sb.rpc('cf_exam_unlock', { p_exam: exam.id, p_student: t.id }))} className="w-full !min-h-[40px] text-sm">Рұқсат беру</Button></>}
