@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, ClipboardCheck, Clock, GraduationCap, Languages, Lock } from 'lucide-react';
 import { sb, DEMO } from '../config';
 import { Card, EmptyState, ErrorBox, Skeleton, inputCls, useLoad } from '../ui';
@@ -222,14 +222,31 @@ function ExamItem({ l, onTake }: { l: L; onTake: () => void }) {
 import { shuffled } from './shuffle';
 type ExamData = { title?: string; closes_at: string | null; shuffle?: boolean; slides: any[] };
 /** `load` / `submit` replace the server calls (the teacher's demo run: their own variant, scored in the browser, nothing saved). */
-export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; back: () => void; onDone?: () => void;
-  load?: () => Promise<ExamData>; submit?: (answers: Record<string, string>) => Promise<{ points: number; max: number; hidden?: boolean }> }) {
+export function ExamTaker({ lesson, back, onDone, load, submit, onAnswer, closesAt }: { lesson: L; back: () => void; onDone?: () => void;
+  load?: () => Promise<ExamData>; submit?: (answers: Record<string, string>) => Promise<{ points: number; max: number; hidden?: boolean }>;
+  /** an item ('<task>' or '<task>.<part>') got a new answer; `closesAt`: a later closing time from the server */
+  onAnswer?: (item: string) => void; closesAt?: string | null }) {
   const [lang, flip] = useLang();
   const q = useLoad(async () => { if (load) return load(); const r = await sb.rpc('cf_exam_get', { p_lesson: lesson.id }); if (r.error) throw new Error(r.error.message); return r.data as ExamData; }, [lesson.id, load]);
   const key = `cf_exam_${lesson.id}`;
   // Answers survive a reload or a dropped connection until the exam is sent.
   const [ans, setAnsRaw] = useState<Record<number, string>>(() => { try { return JSON.parse(sessionStorage.getItem(key) || '{}'); } catch { return {}; } });
   const setAns = (f: (a: Record<number, string>) => Record<number, string>) => setAnsRaw(a => { const n = f(a); try { sessionStorage.setItem(key, JSON.stringify(n)); } catch { /* private mode */ } return n; });
+  const prev = useRef(ans);
+  useEffect(() => { // which items changed: a task, or each part of a «parts» task
+    const was = prev.current; prev.current = ans;
+    if (!onAnswer || !q.data) return;
+    for (const k of Object.keys(ans)) {
+      if (ans[+k] === was[+k]) continue;
+      const s = q.data.slides[+k];
+      if (s?.templateId !== 'parts') { onAnswer(k); continue; }
+      const a = workOf(ans[+k] ?? ''), b = workOf(was[+k] ?? '');
+      (s.parts || []).forEach((p: any, j: number) => {
+        const sig = (w: any) => JSON.stringify([w.p?.[j], p.cell ? cellsOf(p.cell).map((id: string) => w.cells?.[id]) : null, p.kind === 'check' && !p.cell ? w.code : null]);
+        if (sig(a) !== sig(b)) onAnswer(`${k}.${j}`);
+      });
+    }
+  }, [ans]); // eslint-disable-line react-hooks/exhaustive-deps
   const [at, setAt] = useState(0); // the task on screen; items.length = the review page
   const [result, setResult] = useState<{ points: number; max: number; hidden?: boolean } | null>(null);
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [now, setNow] = useState(Date.now());
@@ -239,7 +256,7 @@ export function ExamTaker({ lesson, back, onDone, load, submit }: { lesson: L; b
   if (q.error) return <div className="space-y-3">{backBtn}<ErrorBox message={q.error} onRetry={q.reload} /></div>;
   const items = shuffled((q.data?.slides || []).map((s, i) => ({ s: tr(s, lang) as any, i })).filter(x => x.s.type === 'quiz' || (x.s.type === 'task' && !x.s.criteria && !x.s.levels && !x.s.sql)), key, !!q.data?.shuffle);
   const intro = (q.data?.slides || []).map(s => tr(s, lang) as any).find(s => s.intro);
-  const left = q.data?.closes_at ? new Date(q.data.closes_at).getTime() - now : null;
+  const close = closesAt || q.data?.closes_at, left = close ? new Date(close).getTime() - now : null;
   const send = async () => {
     setBusy(true); setErr('');
     let answers: Record<string, string>;
@@ -321,4 +338,5 @@ import { Match } from './Match';
 import PartsTask, { Frame, workOf } from '../exam/PartsTask';
 import { partAnswered, shortName } from '../exam/look';
 import { partsDone, tokens as partTokens } from '../exam/parts';
+import { cellsOf } from '../sheet/engine';
 export { Match };
