@@ -8,7 +8,7 @@ import { byName } from '../views/session';
 import { LiveView, ResultsView, StudentView, type Data, type Lk } from './ExamMonitor';
 
 // The teacher's side of an exam (071, 107): open it for a class or chosen students, watch it live, see the results and each student's time line.
-export type Exam = { id: string; class_id: string | null; opens_at: string; closes_at: string | null; hide_score?: boolean; shuffle?: boolean; student_ids?: string[] | null; lock_after?: number | null; lock_secs?: number | null; block_paste?: boolean };
+export type Exam = { id: string; class_id: string | null; opens_at: string; closes_at: string | null; hide_score?: boolean; shuffle?: boolean; student_ids?: string[] | null; lock_after?: number | null; lock_secs?: number | null; block_paste?: boolean; per_student_mins?: number | null };
 type Det = { i: number; ok: boolean; pts: number; max: number; v?: string; parts?: number[] };
 export type Res = { exam_id: string; student_id: string; points: number; max_points: number; submitted_at: string; answers?: Record<string, string>; detail?: Det[]; profiles?: { full_name: string } | null };
 export type Focus = { exam_id: string; student_id: string; kind: string; ms: number | null; at: string; item?: string | null };
@@ -97,6 +97,7 @@ export function ExamDialog({ lessonId, title, onClose }: { lessonId: string; tit
   // who: the whole class, or chosen students of it (107)
   const [one, setOne] = useState(false), [pick, setPick] = useState<Set<string>>(new Set()), [kids, setKids] = useState<Stu[]>([]), [q, setQ] = useState('');
   const [lockOn, setLockOn] = useState(true), [lockN, setLockN] = useState(3), [lockS, setLockS] = useState(30), [noPaste, setNoPaste] = useState(false);
+  const [own, setOwn] = useState(false); // timer mode (108): each student from their own start, or everyone from the opening
   const [d, setD] = useState<Data>({ exams: [], res: [], focus: [], locks: [], scratch: [], names: {}, roster: {}, slides: [] });
   const [view, setView] = useState<View>({ k: 'open' });
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false);
@@ -106,7 +107,7 @@ export function ExamDialog({ lessonId, title, onClose }: { lessonId: string; tit
   useEffect(() => { sb.from('cf_lessons').select('plan,slides').eq('id', lessonId).maybeSingle().then(({ data }: any) => { const m = data?.plan?.exam?.minutes; if (m > 0) setMins(m); setD(x => ({ ...x, slides: data?.slides || [] })); }); }, [lessonId]);
   useEffect(() => { setPick(new Set()); if (cls) sb.from('profiles').select('id,full_name').eq('role', 'student').eq('class_id', cls).is('removed_at', null).order('full_name').then(({ data }: any) => setKids(data || [])); else setKids([]); }, [cls]);
   const load = async () => {
-    const e = await sb.from('cf_exams').select('id,class_id,opens_at,closes_at,hide_score,shuffle,student_ids,lock_after,lock_secs,block_paste').eq('lesson_id', lessonId).order('opens_at', { ascending: false });
+    const e = await sb.from('cf_exams').select('id,class_id,opens_at,closes_at,hide_score,shuffle,student_ids,lock_after,lock_secs,block_paste,per_student_mins').eq('lesson_id', lessonId).order('opens_at', { ascending: false });
     if (e.error) { setErr(/cf_exams/.test(e.error.message) ? 'Емтихан базада әлі қосылмаған (071 миграциясы керек).' : e.error.message); return; }
     const exams = (e.data || []) as Exam[], ids = exams.map(x => x.id);
     const [r, f, lk, sc] = await Promise.all([
@@ -141,7 +142,7 @@ export function ExamDialog({ lessonId, title, onClose }: { lessonId: string; tit
   const shown = kids.filter(k => k.full_name.toLowerCase().includes(q.trim().toLowerCase()));
   const openIt = () => act(async () => {
     const r = await sb.rpc('cf_exam_open', { p_lesson: lessonId, p_class: cls || null, p_minutes: mins, p_hide: hide, p_shuffle: mix,
-      p_students: one ? [...pick] : null, p_lock_after: lockOn ? lockN : null, p_lock_secs: lockOn ? lockS : null, p_block_paste: noPaste });
+      p_students: one ? [...pick] : null, p_lock_after: lockOn ? lockN : null, p_lock_secs: lockOn ? lockS : null, p_block_paste: noPaste, p_own_timer: own });
     if (!r.error && r.data) setView({ k: 'live', exam: (r.data as any).id });
     return r;
   });
@@ -184,6 +185,13 @@ export function ExamDialog({ lessonId, title, onClose }: { lessonId: string; tit
                     {[...new Set([15, 20, 25, 30, 40, 45, 60, 90, mins || 45])].sort((a, b) => a - b).map(m => <option key={m} value={m}>{m} минут</option>)}<option value={0}>Мен жапқанша</option>
                   </select></label>
               </div>
+              {mins > 0 && <fieldset className="space-y-1.5">
+                <legend className="mb-1 text-xs font-medium text-text-secondary">Уақыт қашаннан саналады</legend>
+                {[[false, 'Ашылған сәттен, бәріне бірдей', 'Кеш кірген оқушының уақыты аз болады'], [true, 'Әр оқушы «Бастау» басқан сәттен', `Әрқайсысына өз ${mins} минуты; ашылым сіз жапқанша тұрады`]].map(([v, t, h]) => (
+                  <label key={String(v)} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-2.5 text-sm ${own === v ? 'border-accent bg-accent-soft' : 'border-border'}`}>
+                    <input type="radio" name="timer" className={chk + ' mt-0.5'} checked={own === v} onChange={() => setOwn(v as boolean)} />
+                    <span><b className="font-semibold">{t}</b><br /><span className="text-text-secondary">{h}</span></span></label>))}
+              </fieldset>}
               {one ? <>
                 <label className="flex min-h-[44px] items-center gap-2 rounded-lg border border-border-input px-3"><Search size={16} aria-hidden="true" className="text-text-muted" />
                   <input value={q} onChange={e => setQ(e.target.value)} placeholder="Оқушыны іздеу…" aria-label="Оқушыны іздеу" className="min-w-0 flex-1 bg-transparent text-sm outline-none" /></label>
@@ -217,7 +225,7 @@ export function ExamDialog({ lessonId, title, onClose }: { lessonId: string; tit
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button onClick={() => void openIt()} loading={busy} disabled={one && !pick.size} className="gap-1.5 !min-h-[48px] px-5"><Play size={15} aria-hidden="true" />
-              Ашу · {one ? `${pick.size} оқушыға` : name(cls || null)} · {mins ? `${mins} мин` : 'жапқанша'}</Button>
+              Ашу · {one ? `${pick.size} оқушыға` : name(cls || null)} · {mins ? `${mins} мин${own ? ' әрқайсысына' : ''}` : 'жапқанша'}</Button>
             <a href={'#exam-try/' + lessonId} className="inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border border-border px-4 text-sm font-semibold hover:bg-surface-2"><FlaskConical size={15} aria-hidden="true" />Демо оқушы ретінде тапсыру</a>
             {d.res.length > 0 && <button type="button" onClick={() => setView({ k: 'results' })} className="ml-auto min-h-[48px] rounded-lg bg-accent-soft px-4 text-sm font-semibold text-on-accent-soft cursor-pointer">Нәтижелер · {d.res.length} →</button>}
           </div>
@@ -231,6 +239,7 @@ export function ExamDialog({ lessonId, title, onClose }: { lessonId: string; tit
                 <b>{e.student_ids ? `Жеке: ${e.student_ids.map(id => d.names[id] || '…').join(', ')}` : name(e.class_id)}</b>
                 <span className="text-text-secondary">{when(e.opens_at)} → {e.closes_at ? when(e.closes_at) : 'жабылғанша'} · тапсырды {n}{roster.length ? ` / ${roster.length}` : ''}</span>
                 {e.shuffle && <span className="inline-flex items-center gap-1 text-xs text-text-secondary"><Shuffle size={13} aria-hidden="true" />орны ауысады</span>}
+                {e.per_student_mins && <span className="text-xs text-text-secondary">әрқайсысына {e.per_student_mins} мин</span>}
                 {e.lock_after && <span className="inline-flex items-center gap-1 text-xs text-text-secondary"><Lock size={13} aria-hidden="true" />{e.lock_after} рет / {e.lock_secs} с</span>}
                 {locked > 0 && <span className="text-xs font-semibold text-danger">{locked} бұғатталды</span>}
                 <button type="button" onClick={() => act(() => sb.rpc('cf_exam_set_hidden', { p_exam: e.id, p_hide: !e.hide_score }))} disabled={busy}
