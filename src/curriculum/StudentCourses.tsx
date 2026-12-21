@@ -147,6 +147,9 @@ export function StudentCourses() {
   // The home page can send the student straight to a course (and an exam in it): sessionStorage cf_open = {course, lesson?}.
   const [want] = useState<{ course?: string; lesson?: string }>(() => { try { const v = JSON.parse(sessionStorage.getItem('cf_open') || '{}'); sessionStorage.removeItem('cf_open'); return v; } catch { return {}; } });
   const [cid, setCid] = useState(want.course || ''), [les, setLes] = useState<L | null>(null);
+  // an exam the teacher opens after this page was loaded shows up without a manual reload
+  const waiting = !!data?.some(c => c.modules.some(m => m.lessons.some(l => l.exam && !l.done)));
+  useEffect(() => { if (!waiting || les) return; const t = setInterval(reload, 20000); return () => clearInterval(t); }, [waiting, les]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (want.lesson && data && !les) { const l = data.find(c => c.id === want.course)?.modules.flatMap(m => m.lessons).find(x => x.id === want.lesson); if (l) { if (l.exam) window.location.hash = 'exam-take/' + l.id; else read(want.course!, l.id); } } }, [data]);
   if (loading && !data) return <Skeleton rows={3} />;
   if (error) return <ErrorBox message={error} onRetry={reload} />;
