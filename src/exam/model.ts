@@ -34,7 +34,7 @@ export const partsView = (v: Var): PartsView => ({
   ...(v.ws === 'sheet' ? { grid: gridOf(v.grid) } : {}), ...(v.ws === 'sql' ? { setup: v.setup || '' } : {}), ...(v.ws === 'py' ? { starter: v.starter || '' } : {}),
   parts: (v.parts || []).map(p => { const o: any = { kind: p.kind, text: p.text.trim(), points: Math.max(0, Math.round(Number(p.points) || 0)) };
     if (p.kind === 'choice') o.options = (p.options || []).map(x => x.trim());
-    if (p.kind === 'check' && v.ws === 'sheet') { o.cell = (p.cell || '').trim().toUpperCase(); if (p.bold) o.bold = true; else if (p.fn !== undefined) o.fn = p.fn.trim().toUpperCase(); }
+    if (p.kind === 'check' && v.ws === 'sheet') { o.cell = (p.cell || '').trim().toUpperCase(); if (p.bold) o.bold = true; else if (p.rule) o.rule = true; else if (p.fn !== undefined) o.fn = p.fn.trim().toUpperCase(); }
     if (p.kind === 'check' && v.ws === 'sql') { if (p.start) o.start = p.start; if (p.ordered) o.ordered = true; }
     if (p.kind === 'check' && v.ws === 'py' && p.check?.trim()) o.check = p.check;
     return o; }),
@@ -171,7 +171,7 @@ export async function withKeys(e: Exam, eng: import('./parts').Engines): Promise
       if (p.kind === 'choice') return [String(p.answer ?? 0)];
       if (p.kind === 'check' && !(v.ws === 'sheet' && p.bold) && !(p.ref || '').trim() && !(v.ws === 'py' && (v.solution || '').trim())) return v.keys?.[n] || [];
       return x; });
-    keys.forEach((x, n) => { const p = parts[n]; if (p.kind === 'check' && (!x[0] || x[0].startsWith('✗') || x[0].includes('#') || (v.ws === 'sheet' && p.bold && x[0] !== '1'))) bad.push(`${i + 1}-тапсырма, ${L(j)} нұсқа, ${n + 1}-бөлім`); });
+    keys.forEach((x, n) => { const p = parts[n]; if (p.kind === 'check' && (!x[0] || x[0].startsWith('✗') || x[0].includes('#') || (v.ws === 'sheet' && p.bold && x[0] !== '1') || (v.ws === 'sheet' && p.rule && !x[0].includes('1')))) bad.push(`${i + 1}-тапсырма, ${L(j)} нұсқа, ${n + 1}-бөлім`); });
     return { ...v, keys };
   })) }));
   return { exam: { ...e, tasks }, bad };

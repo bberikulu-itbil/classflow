@@ -104,7 +104,7 @@ export default function PartsTask({ v, value, onChange, storageKey, lang, label,
   const setP = (k: number, x: string) => set(w => { const p = [...w.p]; while (p.length < v.parts.length) p.push(''); p[k] = x; return { ...w, p }; });
   const api = useRef<SheetApi | null>(null);
   // the sheet is the student's from the start; its cells reach the answer on every change
-  const onSheet = () => { const d = api.current?.doc?.(); if (d) set(w => ({ ...w, cells: d.cells, fmt: Object.fromEntries(Object.entries(d.fmt).filter(([, f]) => f.b).map(([id]) => [id, { b: true }])) })); };
+  const onSheet = () => { const d = api.current?.doc?.(); if (d) set(w => ({ ...w, cells: d.cells, fmt: Object.fromEntries(Object.entries(d.fmt).filter(([, f]) => f.b).map(([id]) => [id, { b: true }])), ...(d.rules?.length ? { rules: d.rules } : { rules: undefined }) })); };
   const [code, setCode] = useState(() => w.code ?? v.starter ?? '');
   const [out, setOut] = useState<{ ok: boolean; out: string } | null>(null), [running, setRunning] = useState(false);
   const [sub, setSub] = useState(0), [sel, setSel] = useState<number | null>(null);
@@ -196,7 +196,7 @@ export default function PartsTask({ v, value, onChange, storageKey, lang, label,
       <li key={x.k} className="flex items-start gap-2.5 rounded-xl border border-border p-2.5">
         {many && <Letter k={x.k} on={x.done} />}
         <div className="min-w-0 flex-1 space-y-1"><p className="whitespace-pre-wrap text-sm font-semibold">{x.cell ? x.text.replace(/^\s*\$?[A-Z]+\$?\d+(:\$?[A-Z]+\$?\d+)?\s*:\s*/i, '') : x.text}</p>
-          <div className="flex flex-wrap items-center gap-2">{x.cell && <span className="rounded-md bg-accent-soft px-1.5 py-0.5 font-mono text-xs font-bold text-on-accent-soft">{x.bold ? T('қалың: ', 'жирный: ', 'bold: ') : ''}{x.cell}</span>}<LevelChip level={x.level} word={x.word} points={x.points} lang={lang} /></div>
+          <div className="flex flex-wrap items-center gap-2">{x.cell && <span className="rounded-md bg-accent-soft px-1.5 py-0.5 font-mono text-xs font-bold text-on-accent-soft">{x.bold ? T('қалың: ', 'жирный: ', 'bold: ') : x.rule ? T('шартты пішім: ', 'усл. формат: ', 'conditional: ') : ''}{x.cell}</span>}<LevelChip level={x.level} word={x.word} points={x.points} lang={lang} /></div>
           {x.kind === 'text' && <input className={inputCls} value={w.p[x.k] ?? ''} onChange={e => setP(x.k, e.target.value)} placeholder={T('Жауап', 'Ответ', 'Answer')} aria-label={T(`${L(x.k)} бөлімінің жауабы`, `Ответ на часть ${L(x.k)}`, `Answer to part ${L(x.k)}`)} />}
           {x.kind === 'choice' && <select className={inputCls} value={w.p[x.k] ?? ''} onChange={e => setP(x.k, e.target.value)} aria-label={T(`${L(x.k)} бөлімінің жауабы`, `Ответ на часть ${L(x.k)}`, `Answer to part ${L(x.k)}`)}><option value="">—</option>{(x.options || []).map((o, j) => <option key={j} value={String(j)}>{String.fromCharCode(65 + j)}. {o}</option>)}</select>}
         </div></li>))}</ol>;
