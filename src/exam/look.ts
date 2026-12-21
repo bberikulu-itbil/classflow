@@ -47,6 +47,7 @@ export function partAnswered(v: PartsView, w: Work, k: number): boolean {
   const p: PartView = v.parts[k];
   if (p.kind === 'check' && v.ws === 'sheet') {
     const ids = cellsOf((p.cell || '').toUpperCase());
+    if (p.rule) return !!w.rules?.some(r => r.range.trim()); // shortcut: any rule counts as answered, its range is not compared
     return ids.length > 0 && ids.every(id => p.bold ? !!w.fmt?.[id]?.b : !!(w.cells?.[id] || '').trim());
   }
   if (p.kind === 'check' && v.ws === 'py') return !!w.code?.trim();
