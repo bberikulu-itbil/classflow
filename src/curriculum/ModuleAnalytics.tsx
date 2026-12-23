@@ -159,7 +159,7 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
                             className="w-full rounded-md px-1 py-1 hover:bg-surface-2 cursor-pointer">{titleOf(c.lesson_id).split(' ')[0]}<span className="block text-[10px] font-normal text-text-muted">{day(c.started_at).slice(0, 5)}</span></button>
                         </th>
                       ))}
-                      {shownEx.map(e => <th key={e.id} title={titleOf(e.id)} className="min-w-[3.5rem] border-l-2 border-accent/40 px-1 font-semibold text-accent">{e.kind === 'tzb' ? 'ТЖБ' : 'БЖБ'}<span className="block text-[10px] font-normal text-text-muted">{titleOf(e.id).split(' ')[0]}</span></th>)}
+                      {shownEx.map(e => <th key={e.id} title={titleOf(e.id)} className="min-w-[3.5rem] border-l-2 border-accent/40 px-1 font-semibold text-accent">{e.kind === 'tzb' ? 'ТЖБ' : 'БЖБ'}<span className="block text-[10px] font-normal text-text-muted">{(titleOf(e.id).split(':')[1] || titleOf(e.id)).trim().split(' ')[0]}</span></th>)}
                       <th className="px-1 text-right font-semibold" title="Сабақтардағы орташа пайыз">Орташа</th>
                       {multi && <><th className="px-1 text-right font-semibold" title="БЖБ ұпайларының қосындысы / ең көп ұпай">БЖБ %</th><th className="px-1 text-right font-semibold">ТЖБ %</th>
                         <th className="border-l-2 border-accent/40 px-1 text-right font-semibold" title="Сабақтар 25% + БЖБ 25% + ТЖБ 50%">Қорытынды</th></>}
