@@ -1,4 +1,5 @@
 // Turning lesson points into a formative mark (1-10): by a percent scale, by the place in the class (percentile) or the better of both.
+import { percents, quarter } from '../journal/grades';
 export type Method = 'scale' | 'percentile' | 'mixed' | 'points';
 export const METHODS: { k: Method; name: string; hint: string }[] = [
   { k: 'scale', name: 'Шкала', hint: 'Пайыз → балл: 95% → 10, 84% → 8' },
@@ -15,3 +16,10 @@ export const percentiles = (vals: number[]) => vals.map(v => {
 });
 export const markOf = (m: Method, pct: number, pr: number): number | null =>
   m === 'points' ? null : m === 'scale' ? clamp(Math.round(pct / 10)) : m === 'percentile' ? clamp(Math.ceil(pr / 10)) : Math.max(clamp(Math.round(pct / 10)), clamp(Math.ceil(pr / 10)));
+
+/** One student's course result: the mean lesson percent stands in for ҚБ, exams add БЖБ and ТЖБ, then the journal's 25/25/50 rule. */
+export function courseTotal(lessonPcts: number[], exams: { kind: 'bzb' | 'tzb'; points: number; max: number }[]) {
+  const kb = lessonPcts.length ? lessonPcts.reduce((a, b) => a + b, 0) / lessonPcts.length : null;
+  const p = percents([...(kb === null ? [] : [{ kind: 'kb' as const, max: 100, points: kb }]), ...exams.filter(e => e.max > 0)]);
+  return { ...p, total: quarter(p) };
+}

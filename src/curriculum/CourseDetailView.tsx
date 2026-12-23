@@ -1296,7 +1296,7 @@ export function CourseDetailView({ courseId, me }: { courseId: string; me: Me })
           </div>
 
           <ModuleAnalytics reloadKey={sessTick} me={me} courseId={course.id} onChanged={() => setSessTick(n => n + 1)}
-            modules={modules.map(m => ({ id: m.id, title: moduleTitle(m, lang), lessonIds: inModule(m).map(p => p.lesson_id) }))}
+            modules={modules.map(m => ({ id: m.id, title: moduleTitle(m, lang), quarter: m.quarter, lessonIds: inModule(m).map(p => p.lesson_id) }))}
             titleOf={id => { const l = lesson(id); return l ? lessonTitle(l, lang) : '—'; }} />
 
           {/* Lessons Progress Map */}

@@ -5,13 +5,16 @@ import { sb } from '../config';
 import { addCol, setMark } from '../journal/store';
 import { quarterOf, schoolYear } from '../lessons/model';
 import { byName } from '../views/session';
-import { METHODS, markOf, pctOf, percentiles, type Method } from './grading';
+import { METHODS, courseTotal, markOf, pctOf, percentiles, type Method } from './grading';
+import { gradeOfPct } from '../journal/grades';
 
 // Data: cf_module_results / cf_module_task_stats / cf_delete_session (migration 066).
 type Row = { session_id: string; lesson_id: string; class_id: string | null; class_name: string | null; started_at: string; student_id: string; full_name: string; points: number; max_points: number; done: number; tasks: number; /** the partner's name when the work was done in a pair (099) */ pair_with?: string | null };
 type Stat = { task_id: string; session_id: string; lesson_id: string; class_id: string | null; kind: string; prompt: string | null; options: string[] | null; points: number; subs: number; correct: number; wrong_answer: string | null; wrong_count: number | null };
 type Col = { key: string; session_id: string; lesson_id: string; started_at: string; max: number; tasks: number };
 type Me = { id: string; school_id: string };
+type Exam = { id: string; kind: 'bzb' | 'tzb'; res: Map<string, { points: number; max: number }> };
+const ALL = 'all'; // the whole course; 'q:2' = one quarter's modules
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('ru-RU'); // 04.11.2026, as in the school journal
 const avgOf = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : 0);
@@ -21,9 +24,9 @@ const LEGEND: [string, string][] = [['<50', '#FCA5A5'], ['50–69', '#FDE68A'], 
 
 export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, reloadKey = 0 }: {
   /** changes when the page changed sessions (class assigned, deleted) */ reloadKey?: number;
-  me: Me; courseId: string; modules: { id: string; title: string; lessonIds: string[] }[]; titleOf: (lessonId: string) => string; onChanged?: () => void;
+  me: Me; courseId: string; modules: { id: string; title: string; lessonIds: string[]; quarter?: number | null }[]; titleOf: (lessonId: string) => string; onChanged?: () => void;
 }) {
-  const [modId, setModId] = useState(modules[0]?.id || '');
+  const [modId, setModId] = useState(modules.length > 1 ? ALL : modules[0]?.id || '');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [stats, setStats] = useState<Stat[]>([]);
   const [err, setErr] = useState('');
@@ -34,19 +37,26 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
   const [peek, setPeek] = useState<{ col: Col; student: string; name: string } | null>(null);
   const [tick, setTick] = useState(0);
   const [paper, setPaper] = useState<{ lessonId: string; student: string; name: string } | null>(null);
-  /** БЖБ of this module: lesson id → student → latest result */
-  const [exams, setExams] = useState<{ id: string; res: Map<string, { points: number; max: number }> }[]>([]);
+  /** БЖБ / ТЖБ of the chosen modules: lesson id → student → latest result */
+  const [exams, setExams] = useState<Exam[]>([]);
+  const multi = !modules.some(m => m.id === modId);
+  const sel = modId === ALL ? modules : modId.startsWith('q:') ? modules.filter(m => m.quarter === +modId.slice(2)) : modules.filter(m => m.id === modId);
+  const quarters = [...new Set(modules.map(m => m.quarter).filter((q): q is number => !!q))].sort();
 
   useEffect(() => {
     if (!modId) return;
     setRows(null);
     (async () => {
-      const [r, s] = await Promise.all([sb.rpc('cf_module_results', { p_module: modId }), sb.rpc('cf_module_task_stats', { p_module: modId })]);
-      if (r.error) { setErr(r.error.message); setRows([]); return; }
-      setErr(''); setRows((r.data || []) as Row[]); setStats(((s.data || []) as Stat[]));
-      const ex = ((await sb.from('cf_curr_lessons').select('lesson_id').eq('module_id', modId).eq('exam', true)).data || []).map(x => x.lesson_id as string);
-      const res = ex.length ? (await sb.from('cf_exam_results').select('lesson_id,student_id,points,max_points,submitted_at').in('lesson_id', ex).order('submitted_at')).data || [] : [];
-      setExams(ex.map(id => ({ id, res: new Map(res.filter(x => x.lesson_id === id).map(x => [x.student_id as string, { points: x.points as number, max: x.max_points as number }])) }))); // ordered by time: the latest attempt wins
+      const ids = sel.map(m => m.id); // shortcut: one call per module, fine for courses of a few modules; a course-wide SQL function if courses grow large
+      const got = await Promise.all(ids.map(id => Promise.all([sb.rpc('cf_module_results', { p_module: id }), sb.rpc('cf_module_task_stats', { p_module: id })])));
+      const bad = got.find(([r]) => r.error);
+      if (bad) { setErr(bad[0].error!.message); setRows([]); return; }
+      setErr(''); setRows(got.flatMap(([r]) => (r.data || []) as Row[])); setStats(got.flatMap(([, s]) => (s.data || []) as Stat[]));
+      const ex = ((await sb.from('cf_curr_lessons').select('lesson_id,module_id,position').in('module_id', ids).eq('exam', true)).data || [])
+        .sort((a, b) => ids.indexOf(a.module_id) - ids.indexOf(b.module_id) || a.position - b.position);
+      const res = ex.length ? (await sb.from('cf_exam_results').select('lesson_id,student_id,points,max_points,submitted_at').in('lesson_id', ex.map(x => x.lesson_id)).order('submitted_at')).data || [] : [];
+      const isT = (x: { lesson_id: string; module_id: string }) => /ТЖБ/i.test(titleOf(x.lesson_id) + ' ' + (modules.find(m => m.id === x.module_id)?.title || '')); // ТЖБ = an exam named so, or in a module named so
+      setExams(ex.map(x => ({ id: x.lesson_id as string, kind: isT(x) ? 'tzb' : 'bzb', res: new Map(res.filter(y => y.lesson_id === x.lesson_id).map(y => [y.student_id as string, { points: y.points as number, max: y.max_points as number }])) }))); // ordered by time: the latest attempt wins
     })();
   }, [modId, tick, reloadKey]);
 
@@ -60,7 +70,7 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
       .then(({ data }) => setRoster(r => ({ ...r, [cur]: (data || []) as { id: string; full_name: string }[] })));
   }, [cur]);
 
-  const mod = modules.find(m => m.id === modId);
+  const examIds = new Set(exams.map(e => e.id)), planned = [...new Set(sel.flatMap(m => m.lessonIds))].filter(id => !examIds.has(id));
   const mine = (rows || []).filter(r => (r.class_id || '-') === cur);
   const cols: Col[] = [...new Map(mine.map(r => [`${r.session_id}:${r.lesson_id}`, { key: `${r.session_id}:${r.lesson_id}`, session_id: r.session_id, lesson_id: r.lesson_id, started_at: r.started_at, max: r.max_points, tasks: r.tasks }])).values()]
     .sort((a, b) => a.started_at.localeCompare(b.started_at));
@@ -73,7 +83,7 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
   // the numbers on top: mastery and its change from the lesson before, lessons taught, attendance, who needs attention
   const allP = students.flatMap(([id]) => cols.map(c => pct(id, c))).filter((p): p is number => typeof p === 'number');
   const mastery = avgOf(allP), delta = colAvg.length > 1 ? colAvg[colAvg.length - 1] - colAvg[colAvg.length - 2] : null;
-  const taught = new Set(cols.map(c => c.lesson_id)), left = (mod?.lessonIds || []).filter(id => !taught.has(id));
+  const taught = new Set(cols.map(c => c.lesson_id)), left = planned.filter(id => !taught.has(id));
   const seen = students.reduce((n, [id]) => n + cols.filter(c => cell.has(`${id}|${c.key}`)).length, 0), slots = students.length * cols.length;
   const attention = students.flatMap(([id, name]) => {
     const ps = cols.map(c => pct(id, c)), missed = ps.filter(p => p === undefined).length, got = ps.filter((p): p is number => typeof p === 'number');
@@ -86,6 +96,10 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
     const last = got[got.length - 1], before = avgOf(got.slice(0, -1));
     return last - before >= 5 ? 1 : before - last >= 5 ? -1 : 0;
   };
+  const totalOf = (id: string) => courseTotal(cols.map(c => pct(id, c)).filter((p): p is number => typeof p === 'number'),
+    exams.flatMap(e => { const x = e.res.get(id); return x ? [{ kind: e.kind, points: x.points, max: x.max }] : []; }));
+  const shownEx = multi ? exams.filter(e => students.some(([id]) => e.res.has(id))) : exams; // course view: hide another class's exam
+  const fmt = (p: number | null) => (p === null ? '—' : `${Math.round(p)}%`);
   const hard = stats.filter(s => (s.class_id || '-') === cur && s.subs > 0).map(s => ({ ...s, rate: Math.round((s.correct / s.subs) * 100) }))
     .sort((a, b) => a.rate - b.rate).slice(0, 3);
   const wrongText = (s: Stat) => {
@@ -100,9 +114,11 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
   return (
     <section aria-label="Модуль талдауы" className="space-y-4" data-testid="module-analytics">
       <div className="flex flex-wrap items-center gap-3">
-        <label className="flex min-w-0 flex-col text-xs text-text-muted">Модуль
+        <label className="flex min-w-0 flex-col text-xs text-text-muted">Көрсету
           <select value={modId} onChange={e => { setModId(e.target.value); setGrade(null); setPeek(null); }} className="mt-0.5 min-h-[40px] max-w-[22rem] rounded-lg border border-border-input bg-surface px-2 text-sm font-semibold text-text">
-            {modules.map(m => <option key={m.id} value={m.id}>{m.title}</option>)}
+            {modules.length > 1 && <option value={ALL}>Бүкіл курс (барлық модуль)</option>}
+            {modules.length > 1 && quarters.map(q => <option key={q} value={`q:${q}`}>{q}-тоқсан</option>)}
+            <optgroup label="Модульдер">{modules.map(m => <option key={m.id} value={m.id}>{m.title}</option>)}</optgroup>
           </select>
         </label>
         {classes.length > 0 && (
@@ -119,9 +135,9 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
         : view === 'compare' ? <Compare rows={rows} classes={classes} titleOf={titleOf} />
         : (<>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Kpi icon={<Target size={14} aria-hidden="true" />} label="Модуль меңгерілуі" value={`${mastery}%`}
+            <Kpi icon={<Target size={14} aria-hidden="true" />} label={multi ? "Меңгерілуі" : "Модуль меңгерілуі"} value={`${mastery}%`}
               sub={delta === null ? 'орташа пайыз' : delta === 0 ? 'алдыңғы сабақпен бірдей' : <span className={`inline-flex items-center gap-0.5 ${delta >= 0 ? 'text-success' : 'text-danger'}`}>{delta >= 0 ? <ArrowUpRight size={12} aria-hidden="true" /> : <ArrowDownRight size={12} aria-hidden="true" />}алдыңғы сабақтан {delta >= 0 ? '+' : '−'}{Math.abs(delta)}%</span>} />
-            <Kpi icon={<BookOpen size={14} aria-hidden="true" />} label="Өтілді" value={`${taught.size} / ${mod?.lessonIds.length || taught.size}`} sub={left.length ? `қалды: ${left.slice(0, 2).map(titleOf).map(t => t.split(' ')[0]).join(', ')}${left.length > 2 ? '…' : ''}` : 'модуль толық өтілді'} />
+            <Kpi icon={<BookOpen size={14} aria-hidden="true" />} label="Өтілді" value={`${taught.size} / ${planned.length || taught.size}`} sub={left.length ? `қалды: ${left.slice(0, 2).map(titleOf).map(t => t.split(' ')[0]).join(', ')}${left.length > 2 ? '…' : ''}` : multi ? 'барлығы өтілді' : 'модуль толық өтілді'} />
             <Kpi icon={<Users size={14} aria-hidden="true" />} label="Қатысу" value={slots ? `${Math.round((seen / slots) * 100)}%` : '—'} sub={`${students.length} оқушы × ${cols.length} сабақ`} />
             <Kpi icon={<AlertTriangle size={14} aria-hidden="true" />} label="Назар керек" value={String(attention.length)} sub="төмен нәтиже немесе қатыспау" tone={attention.length ? 'text-danger' : 'text-success'} />
           </div>
@@ -143,13 +159,16 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
                             className="w-full rounded-md px-1 py-1 hover:bg-surface-2 cursor-pointer">{titleOf(c.lesson_id).split(' ')[0]}<span className="block text-[10px] font-normal text-text-muted">{day(c.started_at).slice(0, 5)}</span></button>
                         </th>
                       ))}
-                      {exams.map(e => <th key={e.id} title={titleOf(e.id)} className="min-w-[3.5rem] border-l-2 border-accent/40 px-1 font-semibold text-accent">БЖБ<span className="block text-[10px] font-normal text-text-muted">{titleOf(e.id).split(' ')[0]}</span></th>)}
-                      <th className="px-1 text-right font-semibold">Орташа</th><th className="px-1 font-semibold">Үрдіс</th>
+                      {shownEx.map(e => <th key={e.id} title={titleOf(e.id)} className="min-w-[3.5rem] border-l-2 border-accent/40 px-1 font-semibold text-accent">{e.kind === 'tzb' ? 'ТЖБ' : 'БЖБ'}<span className="block text-[10px] font-normal text-text-muted">{titleOf(e.id).split(' ')[0]}</span></th>)}
+                      <th className="px-1 text-right font-semibold" title="Сабақтардағы орташа пайыз">Орташа</th>
+                      {multi && <><th className="px-1 text-right font-semibold" title="БЖБ ұпайларының қосындысы / ең көп ұпай">БЖБ %</th><th className="px-1 text-right font-semibold">ТЖБ %</th>
+                        <th className="border-l-2 border-accent/40 px-1 text-right font-semibold" title="Сабақтар 25% + БЖБ 25% + ТЖБ 50%">Қорытынды</th></>}
+                      <th className="px-1 font-semibold">Үрдіс</th>
                     </tr>
                   </thead>
                   <tbody>
                     {students.map(([id, name]) => {
-                      const got = cols.map(c => pct(id, c)).filter((p): p is number => typeof p === 'number'), t = trend(id);
+                      const got = cols.map(c => pct(id, c)).filter((p): p is number => typeof p === 'number'), t = trend(id), tot = totalOf(id);
                       return (
                         <tr key={id} className="hover:bg-surface-2/40">
                           <td className="sticky left-0 bg-surface py-0.5 pr-2 font-medium whitespace-nowrap">{name}</td>
@@ -162,9 +181,11 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
                               </td>
                             );
                           })}
-                          {exams.map(e => { const x = e.res.get(id), p = x && x.max > 0 ? Math.round(pctOf(x.points, x.max)) : undefined;
+                          {shownEx.map(e => { const x = e.res.get(id), p = x && x.max > 0 ? Math.round(pctOf(x.points, x.max)) : undefined;
                             return <td key={e.id} className="border-l-2 border-accent/40 p-0.5"><button type="button" disabled={!x} onClick={() => setPaper({ lessonId: e.id, student: id, name })} aria-label={`${name}, ${titleOf(e.id)}: ${x ? `${x.points} / ${x.max}` : 'тапсырмады'}`} className="grid h-8 w-full place-items-center rounded-md text-xs font-bold tabular-nums enabled:cursor-pointer enabled:hover:ring-2 enabled:hover:ring-accent" style={{ background: p === undefined ? '#E2E8F0' : heat(p), color: '#0f172a' }}>{x ? `${x.points}/${x.max}` : '—'}</button></td>; })}
                           <td className="px-1 text-right font-black tabular-nums">{got.length ? `${avgOf(got)}%` : '—'}</td>
+                          {multi && <><td className="px-1 text-right tabular-nums">{fmt(tot.bzb)}</td><td className="px-1 text-right tabular-nums">{fmt(tot.tzb)}</td>
+                            <td className="border-l-2 border-accent/40 px-1 text-right tabular-nums" title={tot.total?.provisional ? 'Уақытша: бір бөлігі (мысалы ТЖБ) әлі жоқ' : undefined}>{tot.total ? <><b>{Math.round(tot.total.pct)}%</b> · «{tot.total.grade}»{tot.total.provisional && <span className="text-text-muted">*</span>}</> : '—'}</td></>}
                           <td className="px-1 text-center">{t > 0 ? <ArrowUpRight size={16} className="inline text-success" aria-label="өсуде" /> : t < 0 ? <ArrowDownRight size={16} className="inline text-danger" aria-label="төмендеуде" /> : <Minus size={14} className="inline text-text-muted" aria-label="тұрақты" />}</td>
                         </tr>
                       );
@@ -172,13 +193,17 @@ export function ModuleAnalytics({ me, courseId, modules, titleOf, onChanged, rel
                     <tr className="border-t border-border text-xs text-text-secondary">
                       <td className="sticky left-0 bg-surface py-1.5 font-semibold">Сынып орташасы</td>
                       {colAvg.map((a, j) => <td key={j} className="text-center font-bold">{a}%</td>)}
-                      {exams.map(e => { const ps = students.map(([id]) => e.res.get(id)).filter((x): x is { points: number; max: number } => !!x && x.max > 0).map(x => pctOf(x.points, x.max));
-                        return <td key={e.id} className="border-l-2 border-accent/40 text-center font-bold">{ps.length ? `${avgOf(ps)}%` : '—'}</td>; })}<td /><td />
+                      {shownEx.map(e => { const ps = students.map(([id]) => e.res.get(id)).filter((x): x is { points: number; max: number } => !!x && x.max > 0).map(x => pctOf(x.points, x.max));
+                        return <td key={e.id} className="border-l-2 border-accent/40 text-center font-bold">{ps.length ? `${avgOf(ps)}%` : '—'}</td>; })}<td />
+                      {multi && (() => { const ts = students.map(([id]) => totalOf(id)), m = (xs: (number | null)[]) => { const v = xs.filter((x): x is number => x !== null); return v.length ? avgOf(v) : null; };
+                        const all = m(ts.map(x => x.total?.pct ?? null));
+                        return <><td className="text-right font-bold">{fmt(m(ts.map(x => x.bzb)))}</td><td className="text-right font-bold">{fmt(m(ts.map(x => x.tzb)))}</td><td className="border-l-2 border-accent/40 text-right font-bold">{all === null ? '—' : `${all}% · «${gradeOfPct(all)}»`}</td></>; })()}<td />
                     </tr>
                   </tbody>
                 </table>
               </div>
-              <p className="text-[11px] text-text-muted">Сабақ атауын бассаңыз — бағалау терезесі (балл, персентиль, журналға жіберу); ұяшықты бассаңыз — оқушының жауаптары. БЖБ бағандары «Орташа»-ға кірмейді: олар — ұпай / ең көп ұпай.</p>
+              {multi && <p className="text-[11px] text-text-muted">«Қорытынды» = сабақтардағы орташа пайыз 25% + БЖБ 25% + ТЖБ 50% (сабақ орташасы ҚБ орнына алынады). 0–39% «2», 40–64% «3», 65–84% «4», 85%+ «5». * — уақытша: ТЖБ немесе БЖБ әлі жоқ.</p>}
+              <p className="text-[11px] text-text-muted">Сабақ атауын бассаңыз — бағалау терезесі (балл, персентиль, журналға жіберу); ұяшықты бассаңыз — оқушының жауаптары. БЖБ / ТЖБ бағандары «Орташа»-ға кірмейді: олар — ұпай / ең көп ұпай.</p>
             </div>
 
             <div className="space-y-4">
